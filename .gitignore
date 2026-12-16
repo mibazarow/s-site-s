@@ -1,0 +1,15 @@
+# Системные файлы
+.DS_Store
+
+# Конфиг с секретами генерит установщик
+config/config.php
+
+# Загрузки и логи
+storage/logs/*
+!storage/logs/.gitkeep
+storage/uploads/*
+!storage/uploads/.gitkeep
+
+# Временные файлы
+*.tmp
+*.bak
