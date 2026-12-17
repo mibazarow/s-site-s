@@ -1,23 +1,24 @@
 <?php
 /**
  * Веб-установщик: требования → БД → схема → админ + демо → готово.
- * Запускается до existence config.php; после установки блокируется lock-файлом.
+ * Запускается до появления config.php; после установки блокируется lock-файлом.
  */
 
 session_start();
 
-$root = dirname(__DIR__);
+$installDir = dirname(realpath(__FILE__));
+$root = dirname($installDir);
 $configFile = $root . '/config/config.php';
-$lockFile = __DIR__ . '/lock';
+$lockFile = $installDir . '/lock';
 
 function e($v): string
 {
     return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 }
 
-if (is_file($lockFile)) {
+if (is_file($lockFile) || is_file($configFile)) {
     http_response_code(403);
-    exit('Система уже установлена. Удалите install/lock для переустановки.');
+    exit('Система уже установлена. Для переустановки удалите install/lock и config/config.php.');
 }
 
 $step = (int)($_REQUEST['step'] ?? 1);
@@ -35,7 +36,7 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo = new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4", $user, $pass, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         ]);
-        $pdo->exec(file_get_contents(__DIR__ . '/schema.sql'));
+        $pdo->exec(file_get_contents($installDir . '/schema.sql'));
         $_SESSION['install_db'] = compact('host', 'name', 'user', 'pass');
         header('Location: ?step=3');
         exit;
@@ -101,7 +102,7 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Демо-ёлка
             if (!empty($_POST['load_demo'])) {
-                $pdo->exec(file_get_contents(__DIR__ . '/demo-data.sql'));
+                $pdo->exec(file_get_contents($installDir . '/demo-data.sql'));
             }
 
             // robots.txt с доменом

@@ -11,6 +11,7 @@ rsync -az --delete \
   --exclude 'storage/uploads' \
   --exclude 'config/config.php' \
   --exclude 'public/uploads' \
+  --exclude 'public/install' \
   --exclude '*.tmp' \
   --exclude '*.bak' \
   --exclude '.DS_Store' \
