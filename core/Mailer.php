@@ -65,19 +65,15 @@ class Mailer
      */
     public static function sendPasswordReset(string $to, string $name, string $link): bool
     {
-        $hello = $name !== '' ? '<p>Здравствуйте, ' . htmlspecialchars($name) . '!</p>' : '<p>Здравствуйте!</p>';
+        $hello = $name !== '' ? '<p>Здравствуйте, ' . htmlspecialchars($name) . '!</p>' : '';
+        $content = self::template('password-reset', [
+            '{name}' => $hello,
+            '{link}' => htmlspecialchars($link),
+        ]);
         return self::send(
             $to,
             'Восстановление пароля — ' . Settings::get('site_name', ''),
-            self::wrap(
-                'Смена пароля',
-                $hello
-                . '<p>Для смены пароля нажмите на кнопку (ссылка действительна 1 час):</p>'
-                . '<p><a href="' . htmlspecialchars($link) . '" style="display:inline-block;padding:10px 18px;background:#2e7d32;color:#ffffff;text-decoration:none;border-radius:6px">Сменить пароль</a></p>'
-                . '<p>Или скопируйте ссылку в браузер:</p>'
-                . '<p>' . htmlspecialchars($link) . '</p>'
-                . '<p>Если вы не запрашивали смену пароля — просто проигнорируйте это письмо.</p>'
-            )
+            self::wrap('Смена пароля', $content)
         );
     }
 
@@ -100,41 +96,59 @@ class Mailer
         $rows = '';
         foreach ($items as $item) {
             $sum = (float)$item['price_snapshot'] * (int)$item['qty'];
-            $rows .= '<tr><td style="padding:6px;border-bottom:1px solid #eee">' . htmlspecialchars($item['name_snapshot']) . '</td>'
+            $rows .= '<tr><td style="padding:6px;border-bottom:1px solid #eee">' . htmlspecialchars((string)$item['name_snapshot']) . '</td>'
                 . '<td style="padding:6px;border-bottom:1px solid #eee">' . (int)$item['qty'] . ' шт</td>'
                 . '<td style="padding:6px;border-bottom:1px solid #eee">' . number_format($sum, 0, '', ' ') . ' ₽</td></tr>';
         }
-        return self::wrap(
-            'Новый заказ ' . htmlspecialchars($order['number']),
-            '<p><strong>Клиент:</strong> ' . htmlspecialchars($order['customer_name']) . ', ' . htmlspecialchars($order['phone']) . ', ' . htmlspecialchars($order['email']) . '</p>'
-            . '<p><strong>Адрес:</strong> ' . htmlspecialchars($order['address']) . '</p>'
-            . ($order['comment'] ? '<p><strong>Комментарий:</strong> ' . htmlspecialchars($order['comment']) . '</p>' : '')
-            . '<table style="border-collapse:collapse;margin:12px 0">' . $rows
-            . '<tr><th style="padding:6px;text-align:right">Итого</th><th colspan="2" style="padding:6px">' . number_format((float)$order['total'], 0, '', ' ') . ' ₽</th></tr></table>'
-        );
+        $comment = !empty($order['comment'])
+            ? '<p><strong>Комментарий:</strong> ' . htmlspecialchars((string)$order['comment']) . '</p>'
+            : '';
+        $content = self::template('order-seller', [
+            '{number}' => htmlspecialchars((string)$order['number']),
+            '{customer}' => htmlspecialchars((string)$order['customer_name']),
+            '{phone}' => htmlspecialchars((string)$order['phone']),
+            '{email}' => htmlspecialchars((string)$order['email']),
+            '{address}' => htmlspecialchars((string)$order['address']),
+            '{comment}' => $comment,
+            '{items}' => $rows,
+            '{total}' => number_format((float)$order['total'], 0, '', ' ') . ' ₽',
+        ]);
+        return self::wrap('Новый заказ ' . htmlspecialchars((string)$order['number']), $content);
     }
 
     private static function buyerTemplate(array $order, array $items): string
     {
         $rows = '';
         foreach ($items as $item) {
-            $rows .= '<li>' . htmlspecialchars($item['name_snapshot']) . ' — ' . (int)$item['qty'] . ' шт</li>';
+            $rows .= '<li>' . htmlspecialchars((string)$item['name_snapshot']) . ' — ' . (int)$item['qty'] . ' шт</li>';
         }
-        return self::wrap(
-            'Заказ ' . htmlspecialchars($order['number']) . ' принят',
-            '<p>Спасибо за покупку! Мы свяжемся с вами для подтверждения доставки.</p>'
-            . '<ul>' . $rows . '</ul>'
-            . '<p><strong>Сумма к оплате при получении:</strong> ' . number_format((float)$order['total'], 0, '', ' ') . ' ₽</p>'
-        );
+        $content = self::template('order-buyer', [
+            '{number}' => htmlspecialchars((string)$order['number']),
+            '{items}' => $rows,
+            '{total}' => number_format((float)$order['total'], 0, '', ' ') . ' ₽',
+        ]);
+        return self::wrap('Заказ ' . htmlspecialchars((string)$order['number']) . ' принят', $content);
     }
 
-    private static function wrap(string $title, string $body): string
+    private static function wrap(string $title, string $content): string
     {
-        return '<!DOCTYPE html><html><head><meta charset="UTF-8"></head>'
-            . '<body style="font-family:system-ui,sans-serif;color:#263238;max-width:600px;margin:0 auto;padding:20px">'
-            . '<h1 style="color:#1b5e20;font-size:1.4rem">' . $title . '</h1>'
-            . $body
-            . '<p style="color:#607d60;font-size:0.85rem;margin-top:24px">' . htmlspecialchars(Settings::get('site_name', '')) . '</p>'
-            . '</body></html>';
+        return self::template('mail-layout', [
+            '{title}' => $title,
+            '{content}' => $content,
+            '{sitename}' => htmlspecialchars(Settings::get('site_name', '')),
+        ]);
+    }
+
+    /**
+     * Загружает HTML-шаблон из /core/mail-templates/ и подставляет {плейсхолдеры} (SPEC п.4.9).
+     */
+    private static function template(string $name, array $vars): string
+    {
+        $file = APP_ROOT . '/core/mail-templates/' . $name . '.html';
+        $html = is_file($file) ? (string)file_get_contents($file) : '';
+        if (trim($html) === '') {
+            throw new RuntimeException('Шаблон письма не найден или пуст: ' . $name);
+        }
+        return strtr($html, $vars);
     }
 }
