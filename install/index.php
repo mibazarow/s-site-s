@@ -110,6 +110,14 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->exec(file_get_contents($installDir . '/demo-data.sql'));
             }
 
+            // Пункты меню: сид из веток первого уровня и страниц (SPEC п.4.5)
+            if ((int)$pdo->query('SELECT COUNT(*) FROM menu_items')->fetchColumn() === 0) {
+                $pdo->exec("INSERT INTO menu_items (title, type, slug, url, sort, is_active)
+                    SELECT name, 'category', slug, NULL, sort, is_active FROM categories WHERE parent_id IS NOT NULL");
+                $pdo->exec("INSERT INTO menu_items (title, type, slug, url, sort, is_active)
+                    SELECT title, 'page', slug, NULL, sort + 1000, is_visible FROM pages");
+            }
+
             // robots.txt с доменом (не критично — не блокируем установку)
             $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
             $hostHeader = $_SERVER['HTTP_HOST'] ?? 'localhost';

@@ -27,6 +27,11 @@ return [
     '/admin/pages/edit'   => ['Controllers\Admin\Pages', 'editForm'],
     '/admin/pages/save'   => ['Controllers\Admin\Pages', 'save'],
 
+    '/admin/menu'         => ['Controllers\Admin\Menu', 'index'],
+    '/admin/menu/edit'    => ['Controllers\Admin\Menu', 'editForm'],
+    '/admin/menu/save'    => ['Controllers\Admin\Menu', 'save'],
+    '/admin/menu/delete'  => ['Controllers\Admin\Menu', 'delete'],
+
     '/admin/settings'     => ['Controllers\Admin\Settings', 'index'],
     '/admin/settings/save' => ['Controllers\Admin\Settings', 'save'],
     '/admin/settings/test-email' => ['Controllers\Admin\Settings', 'testEmail'],

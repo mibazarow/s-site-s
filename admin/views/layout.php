@@ -22,6 +22,7 @@
             <a href="/admin/categories">Категории</a>
             <a href="/admin/orders">Заказы</a>
             <a href="/admin/pages">Страницы</a>
+            <a href="/admin/menu">Меню</a>
             <a href="/admin/settings">Настройки</a>
         </nav>
         <div class="admin-sidebar-footer">

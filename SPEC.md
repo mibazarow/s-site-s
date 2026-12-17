@@ -231,6 +231,7 @@ Self-hosted система управления сайтом для интерн
 - `users` (id, login, password_hash, role) — в MVP одна запись (админ)
 - `customers` (id, email, password_hash, name, phone, reset_token, reset_expires, created_at) — покупатели; `user_carts` (customer_id, product_id, qty) — корзина авторизованных; гостевая корзина — cookie+сессия.
 - `media` (id, path, mime, created_at)
+- `menu_items` (id, title, type [category|page|link], slug, url, sort, is_active) — управляемые в админке пункты меню (SPEC п.4.5, 5); при установке сидируется из веток первого уровня и страниц.
 
 ## 8. Roadmap / перспективы (вне MVP, зафиксировать в ТЗ)
 
