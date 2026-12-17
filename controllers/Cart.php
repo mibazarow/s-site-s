@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 
 namespace Controllers;
 
@@ -124,7 +125,7 @@ class Cart
                     'order' => $order,
                     'items' => $orderItems,
                 ]);
-            } catch (RuntimeException $ex) {
+            } catch (\RuntimeException $ex) {
                 View::render('checkout', [
                     'menu' => \Category::menu(),
                     'items' => $items,

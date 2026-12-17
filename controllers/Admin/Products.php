@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 
 namespace Controllers\Admin;
 
@@ -55,11 +56,12 @@ class Products
         }
 
         $id = (int)($_POST['id'] ?? 0);
+        $name = trim($_POST['name'] ?? '');
         $data = [
             'category_id' => (int)($_POST['category_id'] ?? 0),
-            'name' => trim($_POST['name'] ?? ''),
-            'slug' => trim($_POST['slug'] ?? '') !== '' ? $this->slug($_POST['slug']) : $this->slug(translit($data['name'])),
-            'price' => (float)str_replace(',', '.', $_POST['price'] ?? '0'),
+            'name' => $name,
+            'slug' => trim($_POST['slug'] ?? '') !== '' ? $this->slug((string)($_POST['slug'] ?? '')) : $this->slug(translit($name)),
+            'price' => (float)str_replace(',', '.', (string)($_POST['price'] ?? '0')),
             'quantity' => (int)($_POST['quantity'] ?? 0),
             'description_short' => trim($_POST['description_short'] ?? ''),
             'description_full' => trim($_POST['description_full'] ?? ''),
@@ -162,7 +164,7 @@ class Products
     {
         $text = mb_strtolower(trim($text));
         $text = strtr($text, ['ё' => 'e', 'ъ' => '', 'ь' => '', ' ' => '-', '—' => '-']);
-        $text = preg_replace('/[^a-z0-9-]+/', '-', $text);
+        $text = (string)preg_replace('/[^a-z0-9-]+/', '-', $text);
         return trim($text, '-') ?: 'tovar';
     }
 
