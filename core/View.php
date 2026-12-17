@@ -5,11 +5,11 @@
 
 class View
 {
-    public static function render(string $view, array $data = [], string $base = 'themes/default'): void
+    public static function render(string $view, array $data = [], string $base = 'themes/default', bool $withLayout = true): void
     {
         $content = self::capture($view, $data, $base);
         $layoutFile = APP_ROOT . '/' . $base . '/layout.php';
-        if (is_file($layoutFile)) {
+        if ($withLayout && is_file($layoutFile)) {
             $data['content'] = $content;
             extract($data, EXTR_SKIP);
             require $layoutFile;

@@ -13,6 +13,7 @@ if (!APP_INSTALLED) {
 
 $router = new Router();
 $router->load(APP_ROOT . '/routes.php');
+$router->load(APP_ROOT . '/routes-admin.php');
 
 foreach (modules() as $manifest) {
     if (!empty($manifest['routes']) && is_array($manifest['routes'])) {

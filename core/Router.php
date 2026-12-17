@@ -9,7 +9,7 @@ class Router
 
     public function load(string $file): void
     {
-        $this->routes = require $file;
+        $this->routes = array_merge($this->routes, require $file);
     }
 
     public function add(array $routes): void
