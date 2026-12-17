@@ -1,0 +1,130 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Whitlist-фильтр HTML из редактора (SPEC п.4.6, 6): защита от XSS.
+ * Оставляет только безопасные теги и атрибуты из allowlist; script, iframe, inline-обработчики и javascript:-ссылки вырезаются.
+ * Хранение — чистый HTML (интерфейс редактора сменяем, см. SPEC п.6).
+ */
+
+class Html
+{
+    private const ALLOWED_TAGS = [
+        'p', 'br', 'hr', 'span', 'div', 'strong', 'b', 'em', 'i', 'u', 's',
+        'small', 'sub', 'sup', 'mark',
+        'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+        'ul', 'ol', 'li', 'blockquote', 'pre', 'code',
+        'a', 'img',
+        'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+    ];
+
+    /** теги, которые удаляются целиком вместе с содержимым */
+    private const DROP_TAGS = ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'link', 'meta'];
+
+    /** тег => разрешённые атрибуты */
+    private const ALLOWED_ATTRS = [
+        'a' => ['href', 'title', 'target', 'rel'],
+        'img' => ['src', 'alt', 'title', 'width', 'height'],
+        'td' => ['colspan', 'rowspan'],
+        'th' => ['colspan', 'rowspan', 'scope'],
+    ];
+
+    public static function filter(string $html): string
+    {
+        $html = trim($html);
+        if ($html === '') {
+            return '';
+        }
+
+        $doc = new DOMDocument();
+        $prev = libxml_use_internal_errors(true);
+        $doc->loadHTML(
+            '<html><head><meta charset="utf-8"></head><body>' . $html . '</body></html>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_COMPACT
+        );
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+
+        $body = $doc->getElementsByTagName('body')->item(0);
+        if ($body === null) {
+            return '';
+        }
+
+        self::clean($doc, $body);
+
+        $out = '';
+        foreach (iterator_to_array($body->childNodes) as $node) {
+            $out .= $doc->saveHTML($node);
+        }
+        return trim($out);
+    }
+
+    private static function clean(DOMDocument $doc, DOMNode $node): void
+    {
+        $children = iterator_to_array($node->childNodes);
+        foreach ($children as $child) {
+            if ($child instanceof DOMComment) {
+                $node->removeChild($child);
+                continue;
+            }
+            if (!$child instanceof DOMElement) {
+                continue; // DOMText и прочее оставляем как есть
+            }
+
+            $tag = strtolower($child->nodeName);
+
+            if (in_array($tag, self::DROP_TAGS, true)) {
+                $node->removeChild($child);
+                continue;
+            }
+
+            if (!in_array($tag, self::ALLOWED_TAGS, true)) {
+                // Неизвестный тег: чистим содержимое и разворачиваем — сам тег убираем, текст сохраняем
+                self::clean($doc, $child);
+                self::unwrap($node, $child);
+                continue;
+            }
+
+            self::filterAttrs($child, $tag);
+            self::clean($doc, $child);
+        }
+    }
+
+    private static function filterAttrs(DOMElement $el, string $tag): void
+    {
+        $allowed = self::ALLOWED_ATTRS[$tag] ?? [];
+        $names = [];
+        foreach (iterator_to_array($el->attributes) as $attr) {
+            $names[] = strtolower($attr->nodeName);
+        }
+        foreach ($names as $name) {
+            if (!in_array($name, $allowed, true)) {
+                $el->removeAttribute($name);
+                continue;
+            }
+            $attr = $el->getAttributeNode($name);
+            if ($attr !== null && in_array($name, ['href', 'src'], true) && self::isUnsafeUrl($attr->value)) {
+                $el->removeAttribute($name);
+            }
+        }
+    }
+
+    private static function isUnsafeUrl(string $url): bool
+    {
+        $clean = strtolower(preg_replace('/[\s\x00-\x1F]+/', '', $url) ?? '');
+        foreach (['javascript:', 'vbscript:', 'data:'] as $scheme) {
+            if (str_starts_with($clean, $scheme)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function unwrap(DOMNode $parent, DOMNode $child): void
+    {
+        while ($child->firstChild !== null) {
+            $parent->insertBefore($child->firstChild, $child);
+        }
+        $parent->removeChild($child);
+    }
+}

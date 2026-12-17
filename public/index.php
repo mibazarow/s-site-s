@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Единая точка входа: bootstrap → роутер → контроллер.
  */

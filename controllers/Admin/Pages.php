@@ -41,7 +41,7 @@ class Pages
         $id = (int)($_POST['id'] ?? 0);
         $title = trim($_POST['title'] ?? '');
         $slug = trim($_POST['slug'] ?? '') !== '' ? translit($_POST['slug']) : translit($title);
-        $content = $_POST['content_html'] ?? '';
+        $content = \Html::filter((string)($_POST['content_html'] ?? ''));
         $sort = (int)($_POST['sort'] ?? 0);
 
         if ($title === '') {

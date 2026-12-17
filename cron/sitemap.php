@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Cron: регенерация sitemap.xml (SPEC п.4.10).
  * Запускается планировщиком хостинга: php /путь/cron/sitemap.php
