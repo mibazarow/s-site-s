@@ -18,7 +18,7 @@ class Catalog
             'menu' => \Category::menu(),
             'category' => $category,
             'breadcrumbs' => \Category::path($category),
-            'products' => \Product::byCategory((int)$category['id']),
+            'products' => \Product::byCategoryTree((int)$category['id']),
             'cart_count' => \Cart::count(),
             'meta_title' => $category['meta_title'] ?: $category['name'],
             'meta_description' => $category['meta_description'] ?? '',

@@ -36,16 +36,44 @@ class Category
     }
 
     /**
-     * Пункты меню: активные корневые категории.
+     * ID категории и всех её потомков (обход дерева в PHP).
+     */
+    public static function subtreeIds(int $categoryId): array
+    {
+        $all = Database::conn()->query('SELECT id, parent_id FROM categories WHERE is_active = 1')->fetchAll();
+        $children = [];
+        foreach ($all as $row) {
+            $children[(int)($row['parent_id'] ?? 0)][] = (int)$row['id'];
+        }
+        $ids = [];
+        $stack = [$categoryId];
+        while ($stack) {
+            $id = array_pop($stack);
+            $ids[] = $id;
+            foreach ($children[$id] ?? [] as $child) {
+                $stack[] = $child;
+            }
+        }
+        return $ids;
+    }
+
+    /**
+     * Пункты меню: ветки первого уровня + видимые статичные страницы.
      */
     public static function menu(): array
     {
-        $stmt = Database::conn()->query(
-            'SELECT name, slug FROM categories WHERE parent_id IS NULL AND is_active = 1 ORDER BY sort'
-        );
         $menu = [];
+        $stmt = Database::conn()->query(
+            'SELECT name, slug FROM categories WHERE parent_id IS NOT NULL AND is_active = 1 ORDER BY sort LIMIT 12'
+        );
         foreach ($stmt->fetchAll() as $row) {
             $menu[] = ['title' => $row['name'], 'url' => '/kategoriya/' . $row['slug']];
+        }
+        $stmt = Database::conn()->query(
+            'SELECT title, slug FROM pages WHERE is_visible = 1 ORDER BY sort LIMIT 6'
+        );
+        foreach ($stmt->fetchAll() as $row) {
+            $menu[] = ['title' => $row['title'], 'url' => '/stranica/' . $row['slug']];
         }
         return $menu;
     }

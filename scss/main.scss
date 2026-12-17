@@ -338,6 +338,27 @@ h1 {
   text-align: right;
 }
 
+// ---------- Ошибки и успех ----------
+.errors {
+  background: #fdecea;
+  border: 1px solid $red;
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin: 14px 0;
+
+  p { margin: 4px 0; color: $red; font-weight: 600; }
+}
+
+.order-success {
+  background: #fff;
+  border-radius: $radius;
+  box-shadow: $shadow;
+  padding: 28px 32px;
+  margin: 20px 0 40px;
+
+  h1 { color: $green; }
+}
+
 // ---------- Секции главной ----------
 .home-section {
   margin: 36px 0;

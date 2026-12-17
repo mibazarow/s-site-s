@@ -30,6 +30,20 @@ class Product
         return $stmt->fetchAll();
     }
 
+    /**
+     * Товары категории и всех её подразделов (для страницы корневой категории).
+     */
+    public static function byCategoryTree(int $categoryId): array
+    {
+        $ids = Category::subtreeIds($categoryId);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = Database::conn()->prepare(
+            'SELECT *, ' . self::IMAGE_SUB . " FROM products WHERE category_id IN ($placeholders) AND is_active = 1 ORDER BY created_at DESC"
+        );
+        $stmt->execute($ids);
+        return $stmt->fetchAll();
+    }
+
     public static function latest(int $limit = 4): array
     {
         $stmt = Database::conn()->prepare(

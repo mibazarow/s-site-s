@@ -39,9 +39,72 @@ class Cart
 
     public function checkout(array $params = []): void
     {
+        $items = \Cart::items();
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!\Csrf::check($_POST['csrf'] ?? null)) {
+                http_response_code(403);
+                exit('Неверный CSRF-токен');
+            }
+            if (empty($items)) {
+                header('Location: /korzina');
+                exit;
+            }
+
+            $data = [
+                'customer_name' => trim($_POST['customer_name'] ?? ''),
+                'phone' => trim($_POST['phone'] ?? ''),
+                'email' => trim($_POST['email'] ?? ''),
+                'address' => trim($_POST['address'] ?? ''),
+                'comment' => trim($_POST['comment'] ?? ''),
+            ];
+
+            $errors = [];
+            if ($data['customer_name'] === '') $errors[] = 'Укажите имя';
+            if ($data['phone'] === '') $errors[] = 'Укажите телефон';
+            if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) $errors[] = 'Укажите корректный email';
+            if ($data['address'] === '') $errors[] = 'Укажите адрес доставки';
+
+            if ($errors) {
+                View::render('checkout', [
+                    'menu' => \Category::menu(),
+                    'items' => $items,
+                    'cart_count' => \Cart::count(),
+                    'delivery_price' => \Settings::get('delivery_price', '0'),
+                    'errors' => $errors,
+                    'form' => $data,
+                ]);
+                return;
+            }
+
+            try {
+                $orderId = \Order::create($data, array_map(
+                    fn($item) => ['product' => $item, 'qty' => $item['qty']],
+                    $items
+                ));
+                $_SESSION['cart'] = [];
+                $order = \Order::byNumber('ЕЛ-' . str_pad((string)$orderId, 6, '0', STR_PAD_LEFT));
+                View::render('order-success', [
+                    'menu' => \Category::menu(),
+                    'order' => $order,
+                    'items' => \Order::items($orderId),
+                ]);
+            } catch (RuntimeException $ex) {
+                View::render('checkout', [
+                    'menu' => \Category::menu(),
+                    'items' => $items,
+                    'cart_count' => \Cart::count(),
+                    'delivery_price' => \Settings::get('delivery_price', '0'),
+                    'errors' => [$ex->getMessage()],
+                    'form' => $data,
+                ]);
+            }
+            return;
+        }
+
         View::render('checkout', [
             'menu' => \Category::menu(),
-            'items' => \Cart::items(),
+            'items' => $items,
             'cart_count' => \Cart::count(),
             'delivery_price' => \Settings::get('delivery_price', '0'),
         ]);

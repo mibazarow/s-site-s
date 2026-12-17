@@ -327,6 +327,30 @@ h1 {
   text-align: right;
 }
 
+.errors {
+  background: #fdecea;
+  border: 1px solid #c62828;
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin: 14px 0;
+}
+.errors p {
+  margin: 4px 0;
+  color: #c62828;
+  font-weight: 600;
+}
+
+.order-success {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(27, 94, 32, 0.12);
+  padding: 28px 32px;
+  margin: 20px 0 40px;
+}
+.order-success h1 {
+  color: #2e7d32;
+}
+
 .home-section {
   margin: 36px 0;
 }
