@@ -61,6 +61,27 @@ class Mailer
     }
 
     /**
+     * Письмо со ссылкой на смену пароля (SPEC п.4.7).
+     */
+    public static function sendPasswordReset(string $to, string $name, string $link): bool
+    {
+        $hello = $name !== '' ? '<p>Здравствуйте, ' . htmlspecialchars($name) . '!</p>' : '<p>Здравствуйте!</p>';
+        return self::send(
+            $to,
+            'Восстановление пароля — ' . Settings::get('site_name', ''),
+            self::wrap(
+                'Смена пароля',
+                $hello
+                . '<p>Для смены пароля нажмите на кнопку (ссылка действительна 1 час):</p>'
+                . '<p><a href="' . htmlspecialchars($link) . '" style="display:inline-block;padding:10px 18px;background:#2e7d32;color:#ffffff;text-decoration:none;border-radius:6px">Сменить пароль</a></p>'
+                . '<p>Или скопируйте ссылку в браузер:</p>'
+                . '<p>' . htmlspecialchars($link) . '</p>'
+                . '<p>Если вы не запрашивали смену пароля — просто проигнорируйте это письмо.</p>'
+            )
+        );
+    }
+
+    /**
      * Уведомления о новом заказе: продавцу и покупателю. Ошибки не блокируют заказ.
      */
     public static function notifyOrder(array $order, array $items): void

@@ -24,4 +24,9 @@ return [
     '/account'             => ['Controllers\Account', 'index'],
     '/account/orders'      => ['Controllers\Account', 'orders'],
     '/account/reorder'     => ['Controllers\Account', 'reorder'],
+
+    '/forgot'              => ['Controllers\Account', 'forgotForm'],
+    '/forgot/post'         => ['Controllers\Account', 'forgot'],
+    '/reset'               => ['Controllers\Account', 'resetForm'],
+    '/reset/post'          => ['Controllers\Account', 'reset'],
 ];
