@@ -20,9 +20,11 @@
     ?>
     <link rel="canonical" href="<?= e($canonicalUrl) ?>">
     <meta name="csrf" content="<?= \Csrf::token() ?>">
-    <?php $favicon = Settings::get('favicon_path', ''); if ($favicon !== ''): ?>
-    <link rel="icon" href="<?= e($favicon) ?>">
-    <?php endif; ?>
+    <?php
+    $favicon = Settings::get('favicon_path', '') ?: '/assets/img/favicon.svg';
+    $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($favicon, '.png') ? 'image/png' : 'image/x-icon');
+    ?>
+    <link rel="icon" type="<?= $favType ?>" href="<?= e($favicon) ?>">
     <link rel="stylesheet" href="/assets/css/main.min.css">
     <?php
     $accent = Settings::get('accent_color', '#2e7d32');
