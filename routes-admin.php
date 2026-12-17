@@ -29,4 +29,6 @@ return [
 
     '/admin/settings'     => ['Controllers\Admin\Settings', 'index'],
     '/admin/settings/save' => ['Controllers\Admin\Settings', 'save'],
+
+    '/admin/backup'       => ['Controllers\Admin\Backup', 'download'],
 ];

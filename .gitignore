@@ -9,6 +9,7 @@ storage/logs/*
 !storage/logs/.gitkeep
 storage/uploads/*
 !storage/uploads/.gitkeep
+storage/backups/
 
 # Временные файлы
 *.tmp

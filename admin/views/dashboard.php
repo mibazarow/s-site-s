@@ -3,7 +3,10 @@
  * Сводка админки.
  */
 ?>
-<h1>Сводка</h1>
+<div class="page-head">
+    <h1>Сводка</h1>
+    <a class="btn" href="/admin/backup">⬇ Создать бэкап</a>
+</div>
 
 <div class="cards">
     <?php foreach (($counts ?? []) as $label => $count): ?>

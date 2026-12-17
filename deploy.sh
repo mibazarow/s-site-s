@@ -9,6 +9,7 @@ rsync -az --delete \
   --exclude '.gitignore' \
   --exclude 'storage/logs' \
   --exclude 'storage/uploads' \
+  --exclude 'storage/backups' \
   --exclude 'config/config.php' \
   --exclude 'public/uploads' \
   --exclude 'public/install' \
@@ -19,7 +20,7 @@ rsync -az --delete \
   -e ssh \
   ./ sites-camouf:/srv/www/s-site-s/
 
-# Права для php-fpm (группа si-te-s, setgid на каталогах)
-ssh sites-camouf 'sudo find /srv/www/s-site-s -type d -exec chmod g+s {} + 2>/dev/null || true'
+# Права для php-fpm: setgid + group-write на каталогах (www-data в группе si-te-s)
+ssh sites-camouf 'sudo find /srv/www/s-site-s -type d -exec chmod 2775 {} + 2>/dev/null || true'
 
 echo "=== Деплой завершён: $(date) ==="
