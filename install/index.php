@@ -79,7 +79,9 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 'db' => $db,
                 'debug' => false,
             ], true);
-            file_put_contents($configFile, "<?php\nreturn $cfg;\n");
+            if (file_put_contents($configFile, "<?php\nreturn $cfg;\n") === false) {
+                throw new RuntimeException('Не удалось записать config/config.php — проверьте права на запись в каталог config/');
+            }
 
             // Админ
             $stmt = $pdo->prepare('INSERT INTO users (login, password_hash, role) VALUES (?, ?, "admin")');
@@ -105,14 +107,16 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->exec(file_get_contents($installDir . '/demo-data.sql'));
             }
 
-            // robots.txt с доменом
+            // robots.txt с доменом (не критично — не блокируем установку)
             $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
             $hostHeader = $_SERVER['HTTP_HOST'] ?? 'localhost';
             $robots = "User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: $scheme://$hostHeader/sitemap.xml\n";
-            file_put_contents($root . '/public/robots.txt', $robots);
+            @file_put_contents($root . '/public/robots.txt', $robots);
 
-            // Блокировка установщика
-            file_put_contents($lockFile, 'installed at ' . date('c'));
+            // Блокировка установщика (критично: без lock установщик reste доступен)
+            if (file_put_contents($lockFile, 'installed at ' . date('c')) === false) {
+                throw new RuntimeException('Не удалось записать install/lock — проверьте права на запись в каталог install/');
+            }
 
             $info = 'Установка завершена.';
             $step = 4;
