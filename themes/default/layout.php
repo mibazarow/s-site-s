@@ -25,6 +25,11 @@
                 <a href="<?= e($item['url']) ?>"><?= e($item['title']) ?></a>
             <?php endforeach; ?>
             <a class="cart-link" href="/korzina">&#128722; Корзина<?= !empty($cart_count) ? ' (' . (int)$cart_count . ')' : '' ?></a>
+            <?php if (\Auth::isCustomer()): ?>
+                <a href="/account">&#128100; Кабинет</a>
+            <?php else: ?>
+                <a href="/login">Войти</a>
+            <?php endif; ?>
         </nav>
     </div>
 </header>

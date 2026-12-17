@@ -13,4 +13,13 @@ return [
     '/korzina/add'         => ['Controllers\Cart', 'add'],
     '/oformlenie'          => ['Controllers\Cart', 'checkout'],
     '/stranica/{slug}'     => ['Controllers\Page', 'show'],
+
+    '/register'            => ['Controllers\Account', 'registerForm'],
+    '/register/post'       => ['Controllers\Account', 'register'],
+    '/login'               => ['Controllers\Account', 'loginForm'],
+    '/login/post'          => ['Controllers\Account', 'login'],
+    '/logout'              => ['Controllers\Account', 'logout'],
+    '/account'             => ['Controllers\Account', 'index'],
+    '/account/orders'      => ['Controllers\Account', 'orders'],
+    '/account/reorder'     => ['Controllers\Account', 'reorder'],
 ];

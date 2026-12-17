@@ -359,6 +359,36 @@ h1 {
   h1 { color: $green; }
 }
 
+// ---------- Кабинет и статусы ----------
+.order-card-store {
+  background: #fff;
+  border-radius: $radius;
+  box-shadow: $shadow;
+  padding: 14px 20px;
+  margin: 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+
+  p { margin: 0; }
+}
+
+.status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  &--new { background: #fff3e0; color: #e65100; }
+  &--collecting { background: #e3f2fd; color: #1565c0; }
+  &--shipped { background: #ede7f6; color: #4527a0; }
+  &--delivered { background: #e8f5e9; color: $green-deep; }
+  &--cancelled { background: #fdecea; color: $red; }
+}
+
 // ---------- Секции главной ----------
 .home-section {
   margin: 36px 0;

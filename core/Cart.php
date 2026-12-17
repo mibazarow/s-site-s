@@ -1,15 +1,21 @@
 <?php
 /**
  * Корзина: гость — сессия, авторизованный — БД (user_carts).
+ * При входе гостевая корзина мигрирует в аккаунт (SPEC п.4.7).
  */
 
 class Cart
 {
     public static function count(): int
     {
-        $items = $_SESSION['cart'] ?? [];
+        $cid = Auth::customerId();
+        if ($cid) {
+            $stmt = Database::conn()->prepare('SELECT COALESCE(SUM(qty), 0) FROM user_carts WHERE customer_id = ?');
+            $stmt->execute([$cid]);
+            return (int)$stmt->fetchColumn();
+        }
         $n = 0;
-        foreach ($items as $qty) {
+        foreach (($_SESSION['cart'] ?? []) as $qty) {
             $n += (int)$qty;
         }
         return $n;
@@ -17,13 +23,27 @@ class Cart
 
     public static function items(): array
     {
+        $cid = Auth::customerId();
+        if ($cid) {
+            $stmt = Database::conn()->prepare(
+                'SELECT p.*, uc.qty, (SELECT path FROM product_images WHERE product_id = p.id ORDER BY sort LIMIT 1) AS image
+                 FROM user_carts uc JOIN products p ON p.id = uc.product_id
+                 WHERE uc.customer_id = ? AND p.is_active = 1'
+            );
+            $stmt->execute([$cid]);
+            return $stmt->fetchAll();
+        }
+
         $items = $_SESSION['cart'] ?? [];
         if (!$items) {
             return [];
         }
         $ids = array_map('intval', array_keys($items));
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = Database::conn()->prepare("SELECT * FROM products WHERE id IN ($placeholders)");
+        $stmt = Database::conn()->prepare(
+            'SELECT *, (SELECT path FROM product_images WHERE product_id = products.id ORDER BY sort LIMIT 1) AS image
+             FROM products WHERE id IN (' . $placeholders . ')'
+        );
         $stmt->execute($ids);
         $result = [];
         foreach ($stmt->fetchAll() as $product) {
@@ -35,6 +55,43 @@ class Cart
 
     public static function add(int $productId, int $qty = 1): void
     {
+        $cid = Auth::customerId();
+        if ($cid) {
+            Database::conn()->prepare(
+                'INSERT INTO user_carts (customer_id, product_id, qty) VALUES (?, ?, ?)
+                 ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)'
+            )->execute([$cid, $productId, $qty]);
+            return;
+        }
         $_SESSION['cart'][$productId] = (int)(($_SESSION['cart'][$productId] ?? 0) + $qty);
+    }
+
+    public static function clear(): void
+    {
+        $cid = Auth::customerId();
+        if ($cid) {
+            Database::conn()->prepare('DELETE FROM user_carts WHERE customer_id = ?')->execute([$cid]);
+            return;
+        }
+        unset($_SESSION['cart']);
+    }
+
+    /**
+     * Перенос гостевой корзины в аккаунт при входе/регистрации.
+     */
+    public static function migrateGuestToCustomer(int $customerId): void
+    {
+        $guest = $_SESSION['cart'] ?? [];
+        if (!$guest) {
+            return;
+        }
+        $stmt = Database::conn()->prepare(
+            'INSERT INTO user_carts (customer_id, product_id, qty) VALUES (?, ?, ?)
+             ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)'
+        );
+        foreach ($guest as $productId => $qty) {
+            $stmt->execute([$customerId, (int)$productId, (int)$qty]);
+        }
+        unset($_SESSION['cart']);
     }
 }
