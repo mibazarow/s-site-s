@@ -14,12 +14,23 @@
     <?php endif; ?>
     <link rel="canonical" href="<?= e(($canonical ?? '')) ?>">
     <meta name="csrf" content="<?= \Csrf::token() ?>">
+    <?php $favicon = Settings::get('favicon_path', ''); if ($favicon !== ''): ?>
+    <link rel="icon" href="<?= e($favicon) ?>">
+    <?php endif; ?>
     <link rel="stylesheet" href="/assets/css/main.min.css">
+    <?php
+    $accent = Settings::get('accent_color', '#2e7d32');
+    if (!preg_match('/^#[0-9a-fA-F]{3,8}$/', $accent)) {
+        $accent = '#2e7d32';
+    }
+    ?>
+    <style>:root{--accent:<?= e($accent) ?>}</style>
 </head>
 <body>
 <header class="site-header">
     <div class="container">
-        <a class="logo" href="/">&#127876; <?= e(Settings::get('site_name', 'Ёлочный дворик')) ?></a>
+        <?php $logo = Settings::get('logo_path', ''); ?>
+        <a class="logo" href="/"><?php if ($logo !== ''): ?><img src="<?= e($logo) ?>" alt="" style="height:32px;vertical-align:middle"><?php else: ?>&#127876;<?php endif; ?> <?= e(Settings::get('site_name', 'Ёлочный дворик')) ?></a>
         <nav class="menu">
             <?php foreach (($menu ?? []) as $item): ?>
                 <a href="<?= e($item['url']) ?>"><?= e($item['title']) ?></a>

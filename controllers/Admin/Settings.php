@@ -54,9 +54,43 @@ class Settings
             }
         }
 
+        // Логотип и favicon (SPEC п.5): загрузка файла + сохранение пути
+        $this->saveUpload('logo', 'logo_path', $stmt);
+        $this->saveUpload('favicon', 'favicon_path', $stmt);
+
         \Settings::flush();
         header('Location: /admin/settings?saved=1');
         exit;
+    }
+
+    /**
+     * Загружает изображение (логотип/favicon): проверка MIME и лимита 5 МБ, своё имя, путь в настройки.
+     * SVG не принимается (риск XSS при отдаче из того же домена).
+     */
+    private function saveUpload(string $field, string $settingKey, \PDOStatement $stmt): void
+    {
+        if (empty($_FILES[$field]['name']) || (int)($_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return;
+        }
+        if ((int)$_FILES[$field]['size'] > 5 * 1024 * 1024) {
+            return;
+        }
+        $mime = (string)mime_content_type((string)$_FILES[$field]['tmp_name']);
+        $allowed = [
+            'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif',
+            'image/x-icon' => 'ico', 'image/vnd.microsoft.icon' => 'ico',
+        ];
+        if (!isset($allowed[$mime])) {
+            return;
+        }
+        $dir = APP_ROOT . '/storage/uploads/settings';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        $name = $field . '-' . bin2hex(random_bytes(6)) . '.' . $allowed[$mime];
+        if (move_uploaded_file((string)$_FILES[$field]['tmp_name'], $dir . '/' . $name)) {
+            $stmt->execute([$settingKey, '/uploads/settings/' . $name]);
+        }
     }
 
     public function testEmail(array $params = []): void

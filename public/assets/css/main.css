@@ -17,7 +17,7 @@ body {
 }
 
 a {
-  color: #2e7d32;
+  color: var(--accent, #2e7d32);
   text-decoration: none;
 }
 
@@ -30,7 +30,7 @@ h1, h2, h3 {
 }
 
 .site-header {
-  background: linear-gradient(135deg, #1b5e20, #2e7d32);
+  background: linear-gradient(135deg, #1b5e20, var(--accent, #2e7d32));
   color: #fffde7;
   box-shadow: 0 2px 8px rgba(27, 94, 32, 0.12);
   position: sticky;
@@ -188,7 +188,7 @@ h1, h2, h3 {
 
 button, .button {
   display: inline-block;
-  background: #2e7d32;
+  background: var(--accent, #2e7d32);
   color: #fff;
   border: 0;
   padding: 10px 18px;
@@ -223,7 +223,7 @@ input[type=text], input[type=tel], input[type=email], input[type=password], text
 }
 input[type=text]:focus, input[type=tel]:focus, input[type=email]:focus, input[type=password]:focus, textarea:focus, select:focus {
   outline: 2px solid #4caf50;
-  border-color: #2e7d32;
+  border-color: var(--accent, #2e7d32);
 }
 
 label {
@@ -247,7 +247,7 @@ form {
   margin: 18px 0 6px;
 }
 .breadcrumbs a {
-  color: #2e7d32;
+  color: var(--accent, #2e7d32);
 }
 
 h1 {
@@ -378,7 +378,7 @@ h1 {
   background: #e8f5e9;
 }
 .pagination .page-link.active {
-  background: #2e7d32;
+  background: var(--accent, #2e7d32);
   color: #fff;
 }
 
@@ -424,7 +424,7 @@ h1 {
 .btn-small-link {
   background: none;
   border: 0;
-  color: #2e7d32;
+  color: var(--accent, #2e7d32);
   cursor: pointer;
   font-size: 0.85rem;
   text-decoration: underline;
@@ -467,7 +467,7 @@ h1 {
   margin: 20px 0 40px;
 }
 .order-success h1 {
-  color: #2e7d32;
+  color: var(--accent, #2e7d32);
 }
 
 .order-card-store {
