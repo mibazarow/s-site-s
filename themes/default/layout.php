@@ -12,7 +12,13 @@
     <?php if (!empty($meta_description)): ?>
     <meta name="description" content="<?= e($meta_description) ?>">
     <?php endif; ?>
-    <link rel="canonical" href="<?= e(($canonical ?? '')) ?>">
+    <?php
+    $canonicalUrl = (string)($canonical ?? '');
+    if ($canonicalUrl === '') {
+        $canonicalUrl = \Seo::baseUrl() . ($_SERVER['REQUEST_URI'] ?? '/');
+    }
+    ?>
+    <link rel="canonical" href="<?= e($canonicalUrl) ?>">
     <meta name="csrf" content="<?= \Csrf::token() ?>">
     <?php $favicon = Settings::get('favicon_path', ''); if ($favicon !== ''): ?>
     <link rel="icon" href="<?= e($favicon) ?>">
