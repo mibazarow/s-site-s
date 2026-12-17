@@ -1,0 +1,46 @@
+# Пример конфигурации nginx для CMS «Ёлочный дворик» (SPEC п.2).
+# Замените домен и пути на свои. Для Apache используется public/.htaccess (уже в архиве).
+# Вебрут обязан указывать на каталог public/ — единственная точка входа index.php.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name example.ru www.example.ru;
+    return 301 https://example.ru$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name example.ru www.example.ru;
+
+    # Вебрут = public/ (не корень проекта!)
+    root /var/www/example.ru/public;
+    index index.php;
+
+    # SSL-сертификаты (Let's Encrypt / certbot или свой)
+    ssl_certificate     /etc/letsencrypt/live/example.ru/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.ru/privkey.pem;
+
+    # Лимит загрузки медиа — 5 МБ (SPEC п.4.8)
+    client_max_body_size 5m;
+
+    # Все запросы — через index.php (роутер приложения)
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # PHP через FPM (unix-сокет или tcp — зависит от хостинга)
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.5-fpm.sock;
+    }
+
+    # Запрет скрытых файлов (.htaccess, .git и т.п.)
+    location ~ /\. {
+        deny all;
+    }
+
+    access_log /var/log/nginx/example.ru.access.log;
+    error_log  /var/log/nginx/example.ru.error.log;
+}

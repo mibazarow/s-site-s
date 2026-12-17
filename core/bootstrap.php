@@ -17,6 +17,17 @@ if (is_file(APP_ROOT . '/config/config.php')) {
     define('APP_INSTALLED', false);
 }
 
+// Логирование в /storage/logs/ (вне public) + простая ротация по размеру (SPEC п.4.12)
+$logDir = APP_ROOT . '/storage/logs';
+if (!is_dir($logDir)) {
+    @mkdir($logDir, 0775, true);
+}
+@ini_set('error_log', $logDir . '/php-error.log');
+@ini_set('log_errors', '1');
+if (is_file($logDir . '/php-error.log') && filesize($logDir . '/php-error.log') > 5 * 1024 * 1024) {
+    @rename($logDir . '/php-error.log', $logDir . '/php-error.log.1');
+}
+
 // PSR-4: Modules\<Имя>\... → /modules/<имя>/...; Controllers\... → /controllers/...; иначе /core/<Класс>.php, затем /models/
 spl_autoload_register(function (string $class): void {
     if (str_starts_with($class, 'Modules\\')) {
