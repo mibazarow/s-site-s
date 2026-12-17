@@ -135,7 +135,9 @@ Self-hosted система управления сайтом для интерн
 │   ├── .htaccess      rewrite для Apache (ЧПУ)
 │   ├── robots.txt     генерит установщик
 │   ├── sitemap.xml    генерит cron/движок
-│   └── uploads → ../storage/uploads   симлинк для отдачи загрузок
+│   ├── uploads → ../storage/uploads   симлинк для отдачи загрузок
+│   ├── css/ js/ img/  ассеты (из scss/ и js/ корня; на shared-хостинге видны из вебрута)
+│   └── vendor/        TinyMCE, PHPMailer (+ лицензии)
 ├── routes.php         таблица маршрутов: URL → контроллер/действие
 ├── core/              ядро (без магии, один класс на файл)
 │   ├── bootstrap.php  конфиг, autoloader, сессии, APP_DEBUG
@@ -167,12 +169,7 @@ Self-hosted система управления сайтом для интерн
 │   ├── cart.php, checkout.php, account/*.php
 │   └── partials/      product-card, breadcrumbs, tree (ёлка)
 ├── admin/views/       вьюхи админки (свой layout)
-├── assets/
-│   ├── css/           компиляция из scss/ (css + min.css)
-│   ├── js/            минификация из js/ (min.js)
-│   ├── img/           статика темы (логотип, ёлка)
-│   └── vendor/        TinyMCE, PHPMailer (+ лицензии)
-├── scss/  js/         исходники ассетов (на маке компилируются в assets/)
+├── scss/  js/         исходники ассетов (на маке компилируются в public/assets/)
 ├── lang/ru.php        строки интерфейса
 ├── install/           веб-установщик + schema.sql + demo-data.sql
 ├── cron/              sitemap.php (крон хостинга)

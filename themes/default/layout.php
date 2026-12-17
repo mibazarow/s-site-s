@@ -12,16 +12,19 @@
     <?php if (!empty($meta_description)): ?>
     <meta name="description" content="<?= e($meta_description) ?>">
     <?php endif; ?>
-    <link rel="stylesheet" href="/assets/css/main.css">
+    <link rel="canonical" href="<?= e(($canonical ?? '')) ?>">
+    <meta name="csrf" content="<?= \Csrf::token() ?>">
+    <link rel="stylesheet" href="/assets/css/main.min.css">
 </head>
 <body>
 <header class="site-header">
     <div class="container">
-        <a class="logo" href="/"><?= e(Settings::get('site_name', 'Ёлочный дворик')) ?></a>
+        <a class="logo" href="/">&#127876; <?= e(Settings::get('site_name', 'Ёлочный дворик')) ?></a>
         <nav class="menu">
             <?php foreach (($menu ?? []) as $item): ?>
                 <a href="<?= e($item['url']) ?>"><?= e($item['title']) ?></a>
             <?php endforeach; ?>
+            <a class="cart-link" href="/korzina">&#128722; Корзина<?= !empty($cart_count) ? ' (' . (int)$cart_count . ')' : '' ?></a>
         </nav>
     </div>
 </header>
@@ -32,7 +35,7 @@
 
 <footer class="site-footer">
     <div class="container">
-        <p>&copy; <?= date('Y') ?> <?= e(Settings::get('site_name', 'Ёлочный дворик')) ?></p>
+        <p>&copy; <?= date('Y') ?> <?= e(Settings::get('site_name', 'Ёлочный дворик')) ?> — мастерская новогодних игрушек. <?= e(Settings::get('phone', '')) ?></p>
     </div>
 </footer>
 <script src="/assets/js/main.min.js"></script>
