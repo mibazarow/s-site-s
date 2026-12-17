@@ -11,6 +11,8 @@ return [
     '/poisk'               => ['Controllers\Catalog', 'search'],
     '/korzina'             => ['Controllers\Cart', 'index'],
     '/korzina/add'         => ['Controllers\Cart', 'add'],
+    '/korzina/update'      => ['Controllers\Cart', 'update'],
+    '/korzina/remove'      => ['Controllers\Cart', 'remove'],
     '/oformlenie'          => ['Controllers\Cart', 'checkout'],
     '/stranica/{slug}'     => ['Controllers\Page', 'show'],
 

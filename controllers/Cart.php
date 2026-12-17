@@ -37,6 +37,39 @@ class Cart
         ]);
     }
 
+    public function update(array $params = []): void
+    {
+        if (!\Csrf::check($_POST['csrf'] ?? null)) {
+            http_response_code(403);
+            exit('Неверный CSRF-токен');
+        }
+
+        $id = (int)($_POST['id'] ?? 0);
+        $qty = (int)($_POST['qty'] ?? 0);
+        if ($id > 0) {
+            \Cart::update($id, $qty);
+        }
+
+        header('Location: /korzina');
+        exit;
+    }
+
+    public function remove(array $params = []): void
+    {
+        if (!\Csrf::check($_POST['csrf'] ?? null)) {
+            http_response_code(403);
+            exit('Неверный CSRF-токен');
+        }
+
+        $id = (int)($_POST['id'] ?? 0);
+        if ($id > 0) {
+            \Cart::remove($id);
+        }
+
+        header('Location: /korzina');
+        exit;
+    }
+
     public function checkout(array $params = []): void
     {
         $items = \Cart::items();

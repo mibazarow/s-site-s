@@ -76,6 +76,31 @@ class Cart
         unset($_SESSION['cart']);
     }
 
+    public static function update(int $productId, int $qty): void
+    {
+        $cid = Auth::customerId();
+        if ($cid) {
+            if ($qty <= 0) {
+                Database::conn()->prepare('DELETE FROM user_carts WHERE customer_id = ? AND product_id = ?')
+                    ->execute([$cid, $productId]);
+                return;
+            }
+            Database::conn()->prepare('UPDATE user_carts SET qty = ? WHERE customer_id = ? AND product_id = ?')
+                ->execute([$qty, $cid, $productId]);
+            return;
+        }
+        if ($qty <= 0) {
+            unset($_SESSION['cart'][$productId]);
+            return;
+        }
+        $_SESSION['cart'][$productId] = $qty;
+    }
+
+    public static function remove(int $productId): void
+    {
+        self::update($productId, 0);
+    }
+
     /**
      * Перенос гостевой корзины в аккаунт при входе/регистрации.
      */
