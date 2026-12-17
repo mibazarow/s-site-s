@@ -138,7 +138,7 @@ Self-hosted система управления сайтом для интерн
 - Язык: PHP 8.5+, без фреймворков. Свой примитивный роутер и ядро в `/core` (Router, Database/PDO, View, Auth, Csrf, Settings — несколько файлов, без магии).
 - Шаблонизатор: **чистые PHP-вьюхи** (решение принято 16.12.2026). Один layout + файлы страниц в `/themes/default/`, хелпер `e()` для экранирования вывода. Хранится чистый HTML. Twig и свой мини-шаблонизатор — отклонены; сменяемость формата гарантируется хранением HTML, а не движком.
 - Тема: одна встроенная тема `/themes/default/` с простыми переопределяемыми шаблонами (header, footer, product-card, category-page, page и т.д.) — код должен быть читаемым, чтобы владелец правил под себя без погружения. Настройки цветов/логотипа применяются поверх темы. Система нескольких тем — roadmap.
-- WYSIWYG: TinyMCE, vendored в `/assets/vendor/tinymce` (лицензия GPL). Хранение — чистый HTML; интерфейс редактора сменяемый (требование к архитектуре хранения).
+- WYSIWYG: **TinyMCE 6.8.6** (лицензия MIT — свежий TinyMCE стал проприетарным и без русской локализации; версия 6.8.6 под MIT и с `langs/ru.js`), вендорен в `public/assets/vendor/tinymce/`. Хранение — чистый HTML; интерфейс редактора сменяемый (требование к архитектуре хранения). Контент из редактора прогоняется через whitelist-фильтр `core/Html.php` перед сохранением (защита от XSS, п.6).
 - Безопасность (обязательно): prepared statements везде, CSRF-токены на всех мутациях, whitelist-фильтрация HTML из WYSIWYG (защита от XSS), хэширование паролей (`password_hash`), сессии с httponly-cookie, санитизация всех входных данных.
 
 ### 6.2 Упрощения (решение 17.12.2026, принцип «АК-47»)
@@ -216,6 +216,60 @@ Self-hosted система управления сайтом для интерн
 - **Вьюхи модуля** — `/modules/<имя>/views/`, рендерятся через `View` с указанием пути.
 - Цена для ядра: ~15 строк в bootstrap (автолоадер + сканер) и возможность `Router::add()`.
 
+### 6.4 Микро-ORM, строгая типизация и инвентаризация классов (решение ночной сессии 17.12.2026)
+
+**Микро-ORM (свой, без зависимостей).** По требованию владельца добавлен минимальный ORM-слой — `core/Model.php`: абстрактный базовый класс с CRUD таблиц (`find`, `all`, `where`, `firstWhere`, `insert`, `update`, `delete`, `countWhere`) поверх PDO-подготовленных выражений. Строки возвращаются ассоциативными массивами (вьюхи не зависят от формата хранения). Модели (`Category`, `Product`, `Order`, `Customer`, `Page`, `Menu`, `Media`) наследуют `Model` и задают таблицу через `$table`. Внешний ORM (Doctrine и т.п.) **отклонён**: нарушает ключевое ограничение проекта — самодостаточность, отсутствие Composer/npm-зависимостей (п.2). Свой маппер — ~130 строк, ноль зависимостей, без «магии» (рефлексии, прокси) — в духе стиля проекта.
+
+**Строгая типизация.** Все классы (ядро, модели, контроллеры) объявляют `declare(strict_types=1)` и имеют типизированные сигнатуры (аргументы и возврат). Типизированы также entry-скрипты (`public/index.php`, `cron/sitemap.php`). Строгий режим вскрыл и исправил несколько реальных багов (самоссылка `$data['name']` в `Admin\Products`, namespace-ловля `catch(RuntimeException)` в checkout, неквалифицированные `Category`/`Cart` в `Account`).
+
+**Инвентаризация классов** (состояние на 17.12.2026; всего 35 классов + vendored PHPMailer):
+
+| Класс | Файл | Namespace | Назначение |
+|---|---|---|---|
+| **Ядро** |||
+| `Auth` | `core/Auth.php` | (глобальный) | Аутентификация админа и покупателя (сессии) |
+| `Backup` | `core/Backup.php` | (глобальный) | Бэкап: ZIP (SQL-дамп своим кодом + загрузки) |
+| `Cart` | `core/Cart.php` | (глобальный) | Корзина: гость (сессия) / авторизованный (БД), миграция при входе |
+| `Csrf` | `core/Csrf.php` | (глобальный) | CSRF-токен для мутаций |
+| `Database` | `core/Database.php` | (глобальный) | Подключение PDO (singleton) |
+| `Html` | `core/Html.php` | (глобальный) | Whitelist-фильтр HTML из редактора (защита от XSS) |
+| `Mailer` | `core/Mailer.php` | (глобальный) | Почта: PHPMailer (SMTP) + fallback `mail()`; шаблоны заказа и сброса пароля |
+| `Model` | `core/Model.php` | (глобальный) | Микро-ORM: абстрактная база CRUD таблиц |
+| `Router` | `core/Router.php` | (глобальный) | Таблица маршрутов → контроллер/действие, `{slug}`-параметры |
+| `Seo` | `core/Seo.php` | (глобальный) | Генерация `sitemap.xml` |
+| `Settings` | `core/Settings.php` | (глобальный) | Настройки сайта из БД (кеш в файл) |
+| `View` | `core/View.php` | (глобальный) | Рендер вьюх темы + layout |
+| **Модели** |||
+| `Category` | `models/Category.php` | (глобальный) | Категории: дерево, крошки, `menu()` → делегат к `Menu` |
+| `Customer` | `models/Customer.php` | (глобальный) | Покупатели: регистрация, вход, сброс пароля |
+| `Media` | `models/Media.php` | (глобальный) | Медиа-библиотека (таблица `media`) |
+| `Menu` | `models/Menu.php` | (глобальный) | Меню: `menu_items` + разбор категорий/страниц/ссылок |
+| `Order` | `models/Order.php` | (глобальный) | Заказы: создание в транзакции со списанием остатков |
+| `Page` | `models/Page.php` | (глобальный) | Статичные страницы |
+| `Product` | `models/Product.php` | (глобальный) | Товары: каталог, фильтры, поиск, свойства, теги |
+| **Контроллеры витрины** |||
+| `Account` | `controllers/Account.php` | `Controllers` | Кабинет: регистрация/вход/сброс пароля/заказы |
+| `Cart` | `controllers/Cart.php` | `Controllers` | Корзина, оформление, заказ |
+| `Catalog` | `controllers/Catalog.php` | `Controllers` | Категория, товар, поиск, фильтры |
+| `Home` | `controllers/Home.php` | `Controllers` | Главная (секции, ёлка) |
+| `Page` | `controllers/Page.php` | `Controllers` | Показ статичной страницы |
+| **Контроллеры админки** |||
+| `Auth` | `controllers/Admin/Auth.php` | `Controllers\Admin` | Вход/выход админа |
+| `Backup` | `controllers/Admin/Backup.php` | `Controllers\Admin` | Скачивание бэкапа |
+| `Categories` | `controllers/Admin/Categories.php` | `Controllers\Admin` | CRUD дерева категорий |
+| `Dashboard` | `controllers/Admin/Dashboard.php` | `Controllers\Admin` | Сводка админки |
+| `Media` | `controllers/Admin/Media.php` | `Controllers\Admin` | Медиа-библиотека: загрузка/список/удаление |
+| `Menu` | `controllers/Admin/Menu.php` | `Controllers\Admin` | Управление пунктами меню |
+| `Orders` | `controllers/Admin/Orders.php` | `Controllers\Admin` | Заказы: список, просмотр, статус (возврат остатков при отмене) |
+| `Pages` | `controllers/Admin/Pages.php` | `Controllers\Admin` | Страницы (WYSIWYG, HTML-фильтр) |
+| `Products` | `controllers/Admin/Products.php` | `Controllers\Admin` | Товары: CRUD, фото, свойства, теги |
+| `Seo` | `controllers/Admin/Seo.php` | `Controllers\Admin` | Форс-регенерация sitemap |
+| `Settings` | `controllers/Admin/Settings.php` | `Controllers\Admin` | Настройки: сайт, SMTP, логотип/favicon, тест-письмо |
+| **Vendored** |||
+| `PHPMailer\PHPMailer\*` | `/vendor/phpmailer/` | `PHPMailer\PHPMailer` | PHPMailer 7.5.0 (LGPL) — отправка почты |
+
+Entry-скрипты (не классы): `public/index.php` (единственная точка входа), `cron/sitemap.php`, `install/index.php` (веб-установщик), `install/gen-demo-images.php` (генерация демо-изображений), `core/bootstrap.php` (конфиг/автозагрузка/сессия/логирование), `core/helpers.php` (`e()`, `t()`, `url()`, `money()`, `translit()`), `routes.php`, `routes-admin.php`, `lang/ru.php`.
+
 ## 7. Структура БД (эскиз)
 
 - `categories` (id, parent_id, name, slug, sort, meta_title, meta_description, is_active…)
@@ -275,5 +329,5 @@ Self-hosted система управления сайтом для интерн
 7. ~~**SEO:**~~ решено: robots.txt + sitemap.xml с cron-перегенерацией и форсом из админки; canonical; мета у всех страниц. Микроразметка schema.org — на фронтенде, вне scope движка (п.4.10).
 8. ~~**Локализация:**~~ решено: только Россия — русский язык, рубли, метрические единицы (п.4.11).
 9. ~~**Бэкапы/обновления:**~~ решено: кнопка «Создать бэкап» в админке — ZIP (файлы сайта + SQL-дамп) на скачивание; миграции схем и автоапдейтер — roadmap (п.5).
-10. ~~**Лимиты и лицензии:**~~ решено: система бесплатная, без регистрации и лицензионных ключей; распространяется под свободной лицензией **MIT** (файл LICENSE в архиве). Vendored-библиотеки (TinyMCE GPL, PHPMailer LGPL) совместимы с условием сохранения их лицензионных текстов в `/assets/vendor`. Монетизация — экспериментальный стрим, вне scope данного проекта.
+10. ~~**Лимиты и лицензии:**~~ решено: система бесплатная, без регистрации и лицензионных ключей; распространяется под свободной лицензией **MIT** (файл LICENSE в архиве). Vendored-библиотеки (TinyMCE 6.8.6 MIT, PHPMailer 7.5 LGPL) совместимы с условием сохранения их лицензионных текстов (`public/assets/vendor/tinymce/license.txt`, `/vendor/phpmailer/LICENSE`). Монетизация — экспериментальный стрим, вне scope данного проекта.
 11. ~~**Списание остатков (Q12):**~~ решено (вопрос задан 16.12.2026, ответ ожидается — по умолчанию принимается рекомендация): при оформлении заказа остатки проверяются и списываются в транзакции; при отмене заказа — возвращаются. Альтернативы: b) только отображение «есть/нет»; c) ручное списание админом. Если владелец выберет иной вариант — править п.4.7 и раздел 7.
