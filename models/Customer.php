@@ -1,22 +1,21 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Модель покупателей: регистрация, вход, профиль.
  */
 
-class Customer
+class Customer extends Model
 {
+    protected static string $table = 'customers';
     public static function byEmail(string $email): ?array
     {
-        $stmt = Database::conn()->prepare('SELECT * FROM customers WHERE email = ?');
-        $stmt->execute([$email]);
-        return $stmt->fetch() ?: null;
+        return self::firstWhere(['email' => $email]);
     }
 
     public static function byId(int $id): ?array
     {
-        $stmt = Database::conn()->prepare('SELECT * FROM customers WHERE id = ?');
-        $stmt->execute([$id]);
-        return $stmt->fetch() ?: null;
+        return self::find($id);
     }
 
     public static function create(string $email, string $password, string $name = '', string $phone = ''): int

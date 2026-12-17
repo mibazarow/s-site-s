@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Почта: PHPMailer (vendored) + fallback на mail(). Настройки — в БД (SPEC п.4.9).
  */

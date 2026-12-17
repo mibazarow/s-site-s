@@ -1,10 +1,13 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Модель заказов: создание в транзакции со списанием остатков (SPEC п.4.7, Q12-a).
  */
 
-class Order
+class Order extends Model
 {
+    protected static string $table = 'orders';
     /**
      * Создаёт заказ из позиций корзины.
      *
@@ -78,9 +81,7 @@ class Order
 
     public static function byNumber(string $number): ?array
     {
-        $stmt = Database::conn()->prepare('SELECT * FROM orders WHERE number = ?');
-        $stmt->execute([$number]);
-        return $stmt->fetch() ?: null;
+        return self::firstWhere(['number' => $number]);
     }
 
     public static function items(int $orderId): array

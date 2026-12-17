@@ -1,14 +1,15 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Модель статичных страниц.
  */
 
-class Page
+class Page extends Model
 {
+    protected static string $table = 'pages';
     public static function bySlug(string $slug): ?array
     {
-        $stmt = Database::conn()->prepare('SELECT * FROM pages WHERE slug = ? AND is_visible = 1');
-        $stmt->execute([$slug]);
-        return $stmt->fetch() ?: null;
+        return self::firstWhere(['slug' => $slug, 'is_visible' => 1]);
     }
 }

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Бэкап: SQL-дамп БД своим кодом + ZIP с загрузки­ми (SPEC п.5).
  */

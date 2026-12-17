@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * SEO: генерация sitemap.xml (SPEC п.4.10).
  * Базовый URL — из настройки site_url; для cron без веба она обязательна.

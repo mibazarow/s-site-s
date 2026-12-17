@@ -1,22 +1,21 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Модель категорий: дерево, меню, выборка по slug.
  */
 
-class Category
+class Category extends Model
 {
+    protected static string $table = 'categories';
     public static function bySlug(string $slug): ?array
     {
-        $stmt = Database::conn()->prepare('SELECT * FROM categories WHERE slug = ? AND is_active = 1');
-        $stmt->execute([$slug]);
-        return $stmt->fetch() ?: null;
+        return self::firstWhere(['slug' => $slug, 'is_active' => 1]);
     }
 
     public static function byId(int $id): ?array
     {
-        $stmt = Database::conn()->prepare('SELECT * FROM categories WHERE id = ?');
-        $stmt->execute([$id]);
-        return $stmt->fetch() ?: null;
+        return self::find($id);
     }
 
     /**

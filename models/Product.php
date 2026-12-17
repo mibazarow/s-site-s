@@ -1,10 +1,13 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Модель товаров: выборки для каталога, поиска и главной.
  */
 
-class Product
+class Product extends Model
 {
+    protected static string $table = 'products';
     private const IMAGE_SUB = '(SELECT path FROM product_images WHERE product_id = products.id ORDER BY sort LIMIT 1) AS image';
 
     public static function bySlug(string $slug): ?array
@@ -16,9 +19,7 @@ class Product
 
     public static function byId(int $id): ?array
     {
-        $stmt = Database::conn()->prepare('SELECT * FROM products WHERE id = ? AND is_active = 1');
-        $stmt->execute([$id]);
-        return $stmt->fetch() ?: null;
+        return self::firstWhere(['id' => $id, 'is_active' => 1]);
     }
 
     public static function byCategory(int $categoryId): array

@@ -11,12 +11,12 @@ class Account
 {
     public function registerForm(array $params = []): void
     {
-        View::render('account/register', ['error' => '', 'menu' => Category::menu(), 'cart_count' => Cart::count()], 'themes/default');
+        View::render('account/register', ['error' => '', 'menu' => \Category::menu(), 'cart_count' => \Cart::count()], 'themes/default');
     }
 
     public function loginForm(array $params = []): void
     {
-        View::render('account/login', ['error' => '', 'menu' => Category::menu(), 'cart_count' => Cart::count()], 'themes/default');
+        View::render('account/login', ['error' => '', 'menu' => \Category::menu(), 'cart_count' => \Cart::count()], 'themes/default');
     }
 
     public function register(array $params = []): void
@@ -38,7 +38,7 @@ class Account
         if (\Customer::emailExists($email)) $errors[] = 'Такой email уже зарегистрирован';
 
         if ($errors) {
-            View::render('account/register', ['error' => implode('; ', $errors), 'menu' => Category::menu(), 'cart_count' => Cart::count()], 'themes/default');
+            View::render('account/register', ['error' => implode('; ', $errors), 'menu' => \Category::menu(), 'cart_count' => \Cart::count()], 'themes/default');
             return;
         }
 
@@ -63,7 +63,7 @@ class Account
             exit;
         }
 
-        View::render('account/login', ['error' => 'Неверный email или пароль', 'menu' => Category::menu(), 'cart_count' => Cart::count()], 'themes/default');
+        View::render('account/login', ['error' => 'Неверный email или пароль', 'menu' => \Category::menu(), 'cart_count' => \Cart::count()], 'themes/default');
     }
 
     public function logout(array $params = []): void
@@ -81,7 +81,7 @@ class Account
         }
 
         $customer = \Customer::byId(Auth::customerId());
-        View::render('account/index', ['customer' => $customer, 'menu' => Category::menu(), 'cart_count' => Cart::count()], 'themes/default');
+        View::render('account/index', ['customer' => $customer, 'menu' => \Category::menu(), 'cart_count' => \Cart::count()], 'themes/default');
     }
 
     public function orders(array $params = []): void
@@ -96,7 +96,7 @@ class Account
         );
         $stmt->execute([Auth::customerId()]);
 
-        View::render('account/orders', ['orders' => $stmt->fetchAll(), 'menu' => Category::menu(), 'cart_count' => Cart::count()], 'themes/default');
+        View::render('account/orders', ['orders' => $stmt->fetchAll(), 'menu' => \Category::menu(), 'cart_count' => \Cart::count()], 'themes/default');
     }
 
     public function reorder(array $params = []): void

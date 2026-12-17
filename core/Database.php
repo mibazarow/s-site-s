@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Подключение к БД через PDO (singleton).
  */
