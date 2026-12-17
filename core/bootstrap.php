@@ -1,17 +1,71 @@
 <?php
 /**
- * Ядро CMS: автозагрузка классов из /core.
+ * Ядро: конфиг, автозагрузка, сессия, манифесты модулей.
  */
 
+define('APP_ROOT', dirname(__DIR__));
+define('APP_THEME', 'default');
+
+if (is_file(APP_ROOT . '/config/config.php')) {
+    $config = require APP_ROOT . '/config/config.php';
+    define('APP_DEBUG', (bool)($config['debug'] ?? false));
+    define('APP_INSTALLED', true);
+} else {
+    define('APP_DEBUG', true);
+    define('APP_INSTALLED', false);
+}
+
+// PSR-4: Modules\<Имя>\... → /modules/<имя>/...; Controllers\... → /controllers/...; иначе /core/<Класс>.php, затем /models/
 spl_autoload_register(function (string $class): void {
-    $file = __DIR__ . '/' . $class . '.php';
-    if (is_file($file)) {
-        require $file;
+    if (str_starts_with($class, 'Modules\\')) {
+        $parts = explode('\\', $class);
+        array_shift($parts);
+        $name = strtolower(array_shift($parts));
+        $path = APP_ROOT . '/modules/' . $name . '/' . implode('/', $parts) . '.php';
+        if (is_file($path)) {
+            require $path;
+        }
+        return;
+    }
+    if (str_starts_with($class, 'Controllers\\')) {
+        $path = APP_ROOT . '/controllers/' . str_replace('\\', '/', substr($class, 12)) . '.php';
+        if (is_file($path)) {
+            require $path;
+        }
+        return;
+    }
+    foreach (['core', 'models'] as $dir) {
+        $file = APP_ROOT . '/' . $dir . '/' . $class . '.php';
+        if (is_file($file)) {
+            require $file;
+            return;
+        }
     }
 });
 
 require __DIR__ . '/helpers.php';
 
-// Настройки приложения
-const APP_ROOT = dirname(__DIR__);
-const APP_THEME = 'default';
+if (APP_INSTALLED) {
+    session_name('SSITE');
+    session_start();
+}
+
+/**
+ * Манифесты модулей: имя → массив из module.php.
+ */
+function modules(): array
+{
+    static $manifests = null;
+    if ($manifests !== null) {
+        return $manifests;
+    }
+    $manifests = [];
+    foreach (glob(APP_ROOT . '/modules/*/module.php') as $file) {
+        $name = basename(dirname($file));
+        $data = require $file;
+        if (is_array($data)) {
+            $manifests[$name] = $data;
+        }
+    }
+    return $manifests;
+}

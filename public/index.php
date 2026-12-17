@@ -1,3 +1,23 @@
 <?php
-// Временная заглушка до подключения ядра
-echo 'Hello World из CI/CD — сервер ' . gethostname();
+/**
+ * Единая точка входа: bootstrap → роутер → контроллер.
+ */
+
+require dirname(__DIR__) . '/core/bootstrap.php';
+
+if (!APP_INSTALLED) {
+    http_response_code(503);
+    require APP_ROOT . '/themes/' . APP_THEME . '/install.php';
+    exit;
+}
+
+$router = new Router();
+$router->load(APP_ROOT . '/routes.php');
+
+foreach (modules() as $manifest) {
+    if (!empty($manifest['routes']) && is_array($manifest['routes'])) {
+        $router->add($manifest['routes']);
+    }
+}
+
+$router->dispatch($_SERVER['REQUEST_URI'] ?? '/');
