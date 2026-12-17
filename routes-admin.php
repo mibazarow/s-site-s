@@ -29,6 +29,7 @@ return [
 
     '/admin/settings'     => ['Controllers\Admin\Settings', 'index'],
     '/admin/settings/save' => ['Controllers\Admin\Settings', 'save'],
+    '/admin/settings/test-email' => ['Controllers\Admin\Settings', 'testEmail'],
 
     '/admin/backup'       => ['Controllers\Admin\Backup', 'download'],
 

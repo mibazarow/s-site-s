@@ -117,10 +117,12 @@ class Cart
                 ));
                 $_SESSION['cart'] = [];
                 $order = \Order::byNumber('ЕЛ-' . str_pad((string)$orderId, 6, '0', STR_PAD_LEFT));
+                $orderItems = \Order::items($orderId);
+                \Mailer::notifyOrder($order, $orderItems);
                 View::render('order-success', [
                     'menu' => \Category::menu(),
                     'order' => $order,
-                    'items' => \Order::items($orderId),
+                    'items' => $orderItems,
                 ]);
             } catch (RuntimeException $ex) {
                 View::render('checkout', [

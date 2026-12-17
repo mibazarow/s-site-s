@@ -34,6 +34,14 @@ spl_autoload_register(function (string $class): void {
         }
         return;
     }
+    // PHPMailer (vendored, LGPL): PHPMailer\PHPMailer\X → /vendor/phpmailer/src/X.php
+    if (str_starts_with($class, 'PHPMailer\\PHPMailer\\')) {
+        $path = APP_ROOT . '/vendor/phpmailer/src/' . str_replace('\\', '/', substr($class, 19)) . '.php';
+        if (is_file($path)) {
+            require $path;
+        }
+        return;
+    }
     foreach (['core', 'models'] as $dir) {
         $file = APP_ROOT . '/' . $dir . '/' . $class . '.php';
         if (is_file($file)) {
