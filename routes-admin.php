@@ -31,4 +31,6 @@ return [
     '/admin/settings/save' => ['Controllers\Admin\Settings', 'save'],
 
     '/admin/backup'       => ['Controllers\Admin\Backup', 'download'],
+
+    '/admin/seo/sitemap'  => ['Controllers\Admin\Seo', 'regenerate'],
 ];

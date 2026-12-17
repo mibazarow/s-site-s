@@ -88,9 +88,12 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$login, password_hash($pass, PASSWORD_DEFAULT)]);
 
             // Настройки сайта
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $hostHeader = $_SERVER['HTTP_HOST'] ?? 'localhost';
             $settings = [
                 'site_name' => $siteName,
                 'site_email' => $email,
+                'site_url' => $scheme . '://' . $hostHeader,
                 'delivery_price' => '300',
                 'delivery_method' => 'courier',
                 'accent_color' => '#2e7d32',

@@ -23,6 +23,7 @@ class Settings
         }
         @mkdir(dirname($file), 0775, true);
         file_put_contents($file, '<?php return ' . var_export(self::$cache, true) . ';');
+        @chmod($file, 0664); // group-write: кеш обновляют и web (www-data), и CLI (si-te-s)
         return self::$cache;
     }
 

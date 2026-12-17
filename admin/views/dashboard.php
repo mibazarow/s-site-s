@@ -5,8 +5,15 @@
 ?>
 <div class="page-head">
     <h1>Сводка</h1>
-    <a class="btn" href="/admin/backup">⬇ Создать бэкап</a>
+    <div class="filters">
+        <a class="btn" href="/admin/seo/sitemap">🗺 Обновить sitemap</a>
+        <a class="btn" href="/admin/backup">⬇ Создать бэкап</a>
+    </div>
 </div>
+
+<?php if (!empty($_GET['sitemap'])): ?>
+    <p class="admin-success">Sitemap обновлён: <a href="/sitemap.xml" target="_blank">/sitemap.xml</a></p>
+<?php endif; ?>
 
 <div class="cards">
     <?php foreach (($counts ?? []) as $label => $count): ?>

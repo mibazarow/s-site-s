@@ -10,6 +10,7 @@ rsync -az --delete \
   --exclude 'storage/logs' \
   --exclude 'storage/uploads' \
   --exclude 'storage/backups' \
+  --exclude 'storage/cache' \
   --exclude 'config/config.php' \
   --exclude 'public/uploads' \
   --exclude 'public/install' \
