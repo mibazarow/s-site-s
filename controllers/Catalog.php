@@ -14,11 +14,31 @@ class Catalog
             return;
         }
 
+        $perPage = 12;
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $sort = (string)($_GET['sort'] ?? '');
+        $filters = [
+            'price_min' => trim((string)($_GET['price_min'] ?? '')),
+            'price_max' => trim((string)($_GET['price_max'] ?? '')),
+            'tags' => isset($_GET['tag']) ? (array)$_GET['tag'] : [],
+            'props' => (isset($_GET['prop']) && is_array($_GET['prop'])) ? $_GET['prop'] : [],
+        ];
+
+        $result = \Product::filtered((int)$category['id'], $filters, $sort, $page, $perPage);
+        $options = \Product::filterOptions((int)$category['id']);
+
         View::render('category', [
             'menu' => \Category::menu(),
             'category' => $category,
             'breadcrumbs' => \Category::path($category),
-            'products' => \Product::byCategoryTree((int)$category['id']),
+            'products' => $result['items'],
+            'total' => $result['total'],
+            'pages' => $result['pages'],
+            'page' => $page,
+            'perPage' => $perPage,
+            'filters' => $filters,
+            'options' => $options,
+            'sort' => $sort,
             'cart_count' => \Cart::count(),
             'meta_title' => $category['meta_title'] ?: $category['name'],
             'meta_description' => $category['meta_description'] ?? '',

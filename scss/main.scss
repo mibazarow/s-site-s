@@ -319,6 +319,85 @@ h1 {
   .product { grid-template-columns: 1fr; }
 }
 
+// ---------- Каталог: фильтры и пагинация ----------
+.results-count {
+  color: #607d60;
+  font-size: 0.95rem;
+  margin: -8px 0 16px;
+}
+
+.catalog-filters {
+  background: #fff;
+  border-radius: $radius;
+  box-shadow: $shadow;
+  padding: 18px 20px;
+  margin: 16px 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-end;
+  max-width: none;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 140px;
+
+  input[type=number], select {
+    padding: 8px 10px;
+    border: 1px solid #c8d6c8;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-family: inherit;
+  }
+}
+
+.filter-title {
+  font-weight: 600;
+  color: $green-deep;
+  font-size: 0.88rem;
+}
+
+.filter-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  font-size: 0.92rem;
+  color: $ink;
+  margin: 0;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.pagination {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 28px 0;
+
+  .page-link {
+    display: inline-block;
+    min-width: 38px;
+    text-align: center;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: $shadow;
+    color: $green-deep;
+    font-weight: 600;
+
+    &:hover { background: #e8f5e9; }
+    &.active { background: $green; color: #fff; }
+  }
+}
+
 // ---------- Корзина и заказ ----------
 .cart-table {
   width: 100%;
