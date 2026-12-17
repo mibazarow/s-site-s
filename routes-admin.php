@@ -32,6 +32,10 @@ return [
     '/admin/menu/save'    => ['Controllers\Admin\Menu', 'save'],
     '/admin/menu/delete'  => ['Controllers\Admin\Menu', 'delete'],
 
+    '/admin/media'         => ['Controllers\Admin\Media', 'index'],
+    '/admin/media/upload'  => ['Controllers\Admin\Media', 'upload'],
+    '/admin/media/delete'  => ['Controllers\Admin\Media', 'delete'],
+
     '/admin/settings'     => ['Controllers\Admin\Settings', 'index'],
     '/admin/settings/save' => ['Controllers\Admin\Settings', 'save'],
     '/admin/settings/test-email' => ['Controllers\Admin\Settings', 'testEmail'],
