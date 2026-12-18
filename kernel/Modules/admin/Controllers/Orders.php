@@ -55,23 +55,7 @@ class Orders
         $pdo = Database::conn();
         $pdo->beginTransaction();
         try {
-            $stmt = $pdo->prepare('SELECT status FROM orders WHERE id = ? FOR UPDATE');
-            $stmt->execute([$id]);
-            $old = $stmt->fetchColumn();
-
-            // Возврат остатков при отмене (Q12-a), повторный возврат не допускаем
-            if ($status === 'cancelled' && $old !== 'cancelled') {
-                $itemsStmt = $pdo->prepare('SELECT product_id, qty FROM order_items WHERE order_id = ?');
-                $itemsStmt->execute([$id]);
-                $returnStmt = $pdo->prepare('UPDATE products SET quantity = quantity + ? WHERE id = ?');
-                foreach ($itemsStmt->fetchAll() as $item) {
-                    if ($item['product_id']) {
-                        $returnStmt->execute([$item['qty'], $item['product_id']]);
-                    }
-                }
-            }
-
-            $pdo->prepare('UPDATE orders SET status = ? WHERE id = ?')->execute([$status, $id]);
+            $this->applyStatus($pdo, $id, $status);
             $pdo->commit();
         } catch (\Throwable $ex) {
             $pdo->rollBack();
@@ -80,5 +64,71 @@ class Orders
 
         header('Location: /admin/orders/view?id=' . $id);
         exit;
+    }
+
+    public function save(array $params = []): void
+    {
+        Auth::requireAdmin();
+        if (!Csrf::check($_POST['csrf'] ?? null)) {
+            http_response_code(403);
+            exit('Неверный CSRF-токен');
+        }
+
+        $id = (int)($_POST['id'] ?? 0);
+        $status = $_POST['status'] ?? '';
+        if (!in_array($status, self::STATUSES, true)) {
+            header('Location: /admin/orders/view?id=' . $id);
+            exit;
+        }
+
+        $fields = [
+            'customer_name' => trim((string)($_POST['customer_name'] ?? '')),
+            'phone' => trim((string)($_POST['phone'] ?? '')),
+            'email' => trim((string)($_POST['email'] ?? '')),
+            'address' => trim((string)($_POST['address'] ?? '')),
+            'comment' => trim((string)($_POST['comment'] ?? '')),
+        ];
+
+        $pdo = Database::conn();
+        $pdo->beginTransaction();
+        try {
+            $this->applyStatus($pdo, $id, $status);
+            $sets = [];
+            $vals = [];
+            foreach ($fields as $col => $val) {
+                $sets[] = $col . ' = ?';
+                $vals[] = $val;
+            }
+            $vals[] = $id;
+            $pdo->prepare('UPDATE orders SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($vals);
+            $pdo->commit();
+        } catch (\Throwable $ex) {
+            $pdo->rollBack();
+            throw $ex;
+        }
+
+        header('Location: /admin/orders/view?id=' . $id . '&saved=1');
+        exit;
+    }
+
+    private function applyStatus(\PDO $pdo, int $id, string $status): void
+    {
+        $stmt = $pdo->prepare('SELECT status FROM orders WHERE id = ? FOR UPDATE');
+        $stmt->execute([$id]);
+        $old = $stmt->fetchColumn();
+
+        // Возврат остатков при отмене (Q12-a), повторный возврат не допускаем
+        if ($status === 'cancelled' && $old !== 'cancelled') {
+            $itemsStmt = $pdo->prepare('SELECT product_id, qty FROM order_items WHERE order_id = ?');
+            $itemsStmt->execute([$id]);
+            $returnStmt = $pdo->prepare('UPDATE products SET quantity = quantity + ? WHERE id = ?');
+            foreach ($itemsStmt->fetchAll() as $item) {
+                if ($item['product_id']) {
+                    $returnStmt->execute([$item['qty'], $item['product_id']]);
+                }
+            }
+        }
+
+        $pdo->prepare('UPDATE orders SET status = ? WHERE id = ?')->execute([$status, $id]);
     }
 }

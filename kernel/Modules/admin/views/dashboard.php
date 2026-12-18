@@ -108,7 +108,7 @@ foreach (($orders ?? []) as $order) {
                 </div>
                 <div class="crm-col-body">
                     <?php foreach (($byStatus[$key] ?? []) as $order): ?>
-                        <div class="card crm-card mb-2" draggable="true" data-id="<?= (int)$order['id'] ?>">
+                        <div class="card crm-card mb-2" data-id="<?= (int)$order['id'] ?>">
                             <div class="card-body py-2 px-3">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <strong><?= e($order['number']) ?></strong>
@@ -163,31 +163,50 @@ foreach (($orders ?? []) as $order) {
 (function () {
     var csrf = document.querySelector('meta[name="csrf"]').content;
     document.querySelectorAll('.crm-card').forEach(function (card) {
-        card.addEventListener('dragstart', function (e) {
-            e.dataTransfer.setData('text/plain', card.getAttribute('data-id'));
-            e.dataTransfer.effectAllowed = 'move';
-            card.classList.add('crm-card-grab');
-        });
-        card.addEventListener('dragend', function () {
-            card.classList.remove('crm-card-grab');
-        });
-    });
-    document.querySelectorAll('.crm-col').forEach(function (col) {
-        col.addEventListener('dragover', function (e) { e.preventDefault(); col.classList.add('crm-col-over'); });
-        col.addEventListener('dragleave', function () { col.classList.remove('crm-col-over'); });
-        col.addEventListener('drop', function (e) {
-            e.preventDefault();
-            col.classList.remove('crm-col-over');
-            var id = e.dataTransfer.getData('text/plain');
-            if (!id) return;
-            var body = 'csrf=' + encodeURIComponent(csrf) + '&id=' + encodeURIComponent(id) + '&status=' + encodeURIComponent(col.getAttribute('data-status'));
-            fetch('/admin/orders/status', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: body
-            }).then(function (r) {
-                if (r.ok) { location.reload(); } else { alert('Не удалось сменить статус'); }
-            });
+        card.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0 || e.pointerType === 'touch') return;
+            if (e.target.closest('a')) return;
+            var startX = e.clientX, startY = e.clientY;
+            var rect = card.getBoundingClientRect();
+            var offX = startX - rect.left, offY = startY - rect.top;
+            var moved = false;
+            function overCol(x, y) {
+                var el = document.elementFromPoint(x, y);
+                return el && el.closest ? el.closest('.crm-col') : null;
+            }
+            function move(ev) {
+                if (!moved) {
+                    if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) < 5) return;
+                    moved = true;
+                    card.classList.add('crm-card-grab');
+                    card.style.transition = 'none';
+                }
+                card.style.transform = 'translate(' + (ev.clientX - offX - rect.left) + 'px,' + (ev.clientY - offY - rect.top) + 'px) rotate(10deg)';
+                document.querySelectorAll('.crm-col-over').forEach(function (c) { c.classList.remove('crm-col-over'); });
+                var col = overCol(ev.clientX, ev.clientY);
+                if (col) col.classList.add('crm-col-over');
+            }
+            function up(ev) {
+                document.removeEventListener('pointermove', move);
+                document.removeEventListener('pointerup', up);
+                document.querySelectorAll('.crm-col-over').forEach(function (c) { c.classList.remove('crm-col-over'); });
+                if (!moved) return;
+                card.classList.remove('crm-card-grab');
+                card.style.transform = '';
+                card.style.transition = '';
+                var col = overCol(ev.clientX, ev.clientY);
+                if (!col) return;
+                var body = 'csrf=' + encodeURIComponent(csrf) + '&id=' + encodeURIComponent(card.getAttribute('data-id')) + '&status=' + encodeURIComponent(col.getAttribute('data-status'));
+                fetch('/admin/orders/status', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body
+                }).then(function (r) {
+                    if (r.ok) { location.reload(); } else { alert('Не удалось сменить статус'); }
+                });
+            }
+            document.addEventListener('pointermove', move);
+            document.addEventListener('pointerup', up);
         });
     });
 })();

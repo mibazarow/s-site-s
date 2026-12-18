@@ -21,6 +21,7 @@ return [
 
     '/admin/orders/view'   => ['Kernel\Modules\admin\Controllers\Orders', 'view'],
     '/admin/orders/status' => ['Kernel\Modules\admin\Controllers\Orders', 'status'],
+    '/admin/orders/save'   => ['Kernel\Modules\admin\Controllers\Orders', 'save'],
 
     '/admin/pages'        => ['Kernel\Modules\admin\Controllers\Pages', 'index'],
     '/admin/pages/json'    => ['Kernel\Modules\admin\Controllers\Pages', 'data'],

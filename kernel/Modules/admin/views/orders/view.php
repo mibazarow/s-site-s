@@ -13,8 +13,15 @@ $badges = [
 ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h1 class="h3 mb-0">Заказ <?= e($order['number']) ?> <span class="badge <?= $badges[$order['status']] ?? 'text-bg-secondary' ?>"><?= e($statuses[$order['status']] ?? $order['status']) ?></span></h1>
-    <a class="btn btn-outline-secondary btn-sm" href="/admin">← К списку</a>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#orderModal">Редактировать заказ</button>
+        <a class="btn btn-outline-secondary btn-sm" href="/admin">← К списку</a>
+    </div>
 </div>
+
+<?php if (!empty($_GET['saved'])): ?>
+    <div class="alert alert-success py-2 px-3">Заказ сохранён.</div>
+<?php endif; ?>
 
 <div class="card mb-3">
     <div class="card-body py-3">
@@ -56,19 +63,52 @@ $badges = [
     </div>
 </div>
 
-<h2 class="h5 mb-2">Сменить статус</h2>
-<form method="post" action="/admin/orders/status" class="card admin-form-card">
-    <div class="card-body">
-        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
-        <input type="hidden" name="id" value="<?= (int)$order['id'] ?>">
-        <div class="input-group" style="max-width: 420px">
-            <select class="form-select" name="status" aria-label="Статус">
-                <?php foreach ($statuses as $key => $label): ?>
-                    <option value="<?= e($key) ?>" <?= $order['status'] === $key ? 'selected' : '' ?>><?= e($label) ?></option>
-                <?php endforeach; ?>
-            </select>
-            <button type="submit" class="btn btn-primary">Применить</button>
-        </div>
-        <p class="text-muted small mb-0 mt-2">При отмене заказа остатки товаров возвращаются на склад.</p>
+<div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="post" action="/admin/orders/save" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Редактирование заказа <?= e($order['number']) ?></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
+                <input type="hidden" name="id" value="<?= (int)$order['id'] ?>">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="ord-status">Статус</label>
+                        <select class="form-select" id="ord-status" name="status">
+                            <?php foreach ($statuses as $key => $label): ?>
+                                <option value="<?= e($key) ?>" <?= $order['status'] === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="ord-name">Клиент</label>
+                        <input type="text" class="form-control" id="ord-name" name="customer_name" value="<?= e($order['customer_name']) ?>" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="ord-phone">Телефон</label>
+                        <input type="text" class="form-control" id="ord-phone" name="phone" value="<?= e($order['phone']) ?>">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="ord-email">Email</label>
+                        <input type="email" class="form-control" id="ord-email" name="email" value="<?= e($order['email']) ?>">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="ord-address">Адрес</label>
+                        <input type="text" class="form-control" id="ord-address" name="address" value="<?= e($order['address']) ?>">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="ord-comment">Комментарий</label>
+                        <textarea class="form-control" id="ord-comment" name="comment" rows="2"><?= e($order['comment']) ?></textarea>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0 mt-3">При отмене заказа остатки товаров возвращаются на склад.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+            </div>
+        </form>
     </div>
-</form>
+</div>
