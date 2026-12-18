@@ -14,3 +14,5 @@ storage/backups/
 # Временные файлы
 *.tmp
 *.bak
+# Фото каталога (демо-контент, едут rsync-деплоем, не в git)
+public/assets/img/catalog/

@@ -1,0 +1,78 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Импорт каталога из манифеста JSON.
+ * Запуск: php scripts/import-catalog.php /путь/к/manifest.json
+ * Сносит товары, категории и теги, вставляет разделы и товары с фотографиями.
+ */
+require dirname(__DIR__) . '/kernel/bootstrap.php';
+
+use Kernel\Core\Database;
+
+$manifestPath = $argv[1] ?? '';
+$manifest = json_decode((string)file_get_contents($manifestPath), true);
+if (!is_array($manifest) || empty($manifest['sections'])) {
+    fwrite(STDERR, "Манифест не найден или пуст\n");
+    exit(1);
+}
+
+$pdo = Database::conn();
+$used = [];
+$pdo->beginTransaction();
+try {
+    $pdo->exec('DELETE FROM products');
+    $pdo->exec('DELETE FROM categories');
+    $pdo->exec('DELETE FROM tags');
+
+    $insCat = $pdo->prepare('INSERT INTO categories (parent_id, name, slug, sort, is_active) VALUES (NULL, ?, ?, ?, 1)');
+    $insProd = $pdo->prepare(
+        'INSERT INTO products (category_id, name, slug, price, quantity, description_short, description_full, show_on_tree, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)'
+    );
+    $insImg = $pdo->prepare('INSERT INTO product_images (product_id, path, sort) VALUES (?, ?, ?)');
+
+    $sortCat = 0;
+    $nProd = 0;
+    $nImg = 0;
+    foreach ($manifest['sections'] as $section) {
+        $insCat->execute([$section['title'], translit($section['title']), ++$sortCat]);
+        $catId = (int)$pdo->lastInsertId();
+
+        foreach ($section['products'] as $product) {
+            $base = translit($product['title']);
+            $slug = $base;
+            $i = 2;
+            while (isset($used[$slug])) {
+                $slug = $base . '-' . $i++;
+            }
+            $used[$slug] = true;
+
+            $insProd->execute([
+                $catId,
+                $product['title'],
+                $slug,
+                (float)$product['price'],
+                (int)$product['qty'],
+                $product['desc'],
+                $product['desc'],
+                (int)($section['tree'] ?? 0),
+            ]);
+            $prodId = (int)$pdo->lastInsertId();
+            $nProd++;
+
+            foreach ($product['images'] as $sort => $file) {
+                $insImg->execute([$prodId, '/assets/img/catalog/' . $file, (int)$sort]);
+                $nImg++;
+            }
+        }
+    }
+    $pdo->commit();
+} catch (Throwable $e) {
+    $pdo->rollBack();
+    fwrite(STDERR, 'Ошибка импорта: ' . $e->getMessage() . "\n");
+    exit(1);
+}
+
+echo 'Импортировано: разделов ' . count($manifest['sections'])
+    . ', товаров ' . $nProd . ', фото ' . $nImg . "\n";
