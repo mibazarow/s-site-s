@@ -87,6 +87,43 @@ body.admin-body {
   border-radius: 8px;
 }
 
+// ---------- Канбан CRM ----------
+.crm-col {
+  min-width: 260px;
+  max-width: 300px;
+  flex: 0 0 auto;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.crm-col-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid #eef2ee;
+  font-weight: 600;
+}
+
+.crm-col-body {
+  padding: 10px;
+  min-height: 70px;
+  max-height: 72vh;
+  overflow-y: auto;
+}
+
+.crm-col-over {
+  outline: 2px dashed $green;
+  outline-offset: -4px;
+}
+
+.crm-card {
+  cursor: grab;
+
+  &:active { cursor: grabbing; }
+}
+
 // ---------- Вход ----------
 body.admin-login-page {
   background: linear-gradient(160deg, $green-deep, #0d3311);

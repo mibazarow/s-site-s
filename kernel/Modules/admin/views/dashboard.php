@@ -1,6 +1,6 @@
 <?php
 /**
- * CRM: счётчики магазина + заказы с фильтром по статусу.
+ * CRM: заказы в двух режимах — таблица (с настройкой колонок) и канбан (колонки = статусы).
  */
 $statusLabels = [
     'new' => 'Новый', 'collecting' => 'Собирается', 'shipped' => 'Отправлен',
@@ -10,6 +10,11 @@ $badges = [
     'new' => 'text-bg-warning', 'collecting' => 'text-bg-info', 'shipped' => 'text-bg-primary',
     'delivered' => 'text-bg-success', 'cancelled' => 'text-bg-danger',
 ];
+$view = ($_GET['view'] ?? '') === 'kanban' ? 'kanban' : 'table';
+$byStatus = [];
+foreach (($orders ?? []) as $order) {
+    $byStatus[$order['status']][] = $order;
+}
 ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h1 class="h3 mb-0">CRM</h1>
@@ -25,37 +30,162 @@ $badges = [
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h2 class="h5 mb-0">Заказы</h2>
-    <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Фильтр по статусу">
-        <a class="btn <?= ($filter ?? '') === '' ? 'btn-warning' : 'btn-outline-secondary' ?>" href="/admin">Все</a>
+    <div class="d-flex gap-2">
+        <?php if ($view === 'table'): ?>
+            <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Фильтр по статусу">
+                <a class="btn <?= ($filter ?? '') === '' ? 'btn-warning' : 'btn-outline-secondary' ?>" href="/admin">Все</a>
+                <?php foreach (($statuses ?? []) as $key): ?>
+                    <a class="btn <?= ($filter ?? '') === $key ? 'btn-warning' : 'btn-outline-secondary' ?>" href="/admin?status=<?= e($key) ?>"><?= e($statusLabels[$key] ?? $key) ?></a>
+                <?php endforeach; ?>
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Колонки</button>
+                <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 210px">
+                    <?php foreach (['date' => 'Дата', 'phone' => 'Телефон', 'email' => 'Email', 'address' => 'Адрес', 'comment' => 'Комментарий'] as $col => $label): ?>
+                        <div class="form-check">
+                            <input class="form-check-input crm-col-check" type="checkbox" id="col-<?= e($col) ?>" data-col="<?= e($col) ?>" checked>
+                            <label class="form-check-label" for="col-<?= e($col) ?>"><?= e($label) ?></label>
+                        </div>
+                    <?php endforeach; ?>
+                    <div class="text-muted small px-1 pt-1">№, сумма, статус и действия — всегда.</div>
+                </div>
+            </div>
+        <?php endif; ?>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Режим просмотра">
+            <a class="btn <?= $view === 'table' ? 'btn-success' : 'btn-outline-success' ?>" href="/admin">Таблица</a>
+            <a class="btn <?= $view === 'kanban' ? 'btn-success' : 'btn-outline-success' ?>" href="/admin?view=kanban">Канбан</a>
+        </div>
+    </div>
+</div>
+
+<?php if ($view === 'table'): ?>
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>№</th>
+                    <th data-col="date">Дата</th>
+                    <th>Клиент</th>
+                    <th data-col="phone">Телефон</th>
+                    <th data-col="email">Email</th>
+                    <th data-col="address">Адрес</th>
+                    <th data-col="comment">Комментарий</th>
+                    <th>Сумма</th>
+                    <th>Статус</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach (($orders ?? []) as $order): ?>
+                    <tr>
+                        <td><?= e($order['number']) ?></td>
+                        <td data-col="date"><?= e(date('d.m.Y H:i', strtotime($order['created_at']))) ?></td>
+                        <td><?= e($order['customer_name']) ?></td>
+                        <td data-col="phone"><?= e($order['phone']) ?></td>
+                        <td data-col="email"><?= e($order['email']) ?></td>
+                        <td data-col="address"><?= e($order['address']) ?></td>
+                        <td data-col="comment"><?= e($order['comment']) ?></td>
+                        <td><?= money($order['total']) ?></td>
+                        <td><span class="badge <?= $badges[$order['status']] ?? 'text-bg-secondary' ?>"><?= e($statusLabels[$order['status']] ?? $order['status']) ?></span></td>
+                        <td><a class="btn btn-outline-secondary btn-sm" href="/admin/orders/view?id=<?= (int)$order['id'] ?>">Открыть</a></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php if (empty($orders)): ?>
+        <p class="text-muted mt-3">Заказов нет.</p>
+    <?php endif; ?>
+<?php else: ?>
+    <div class="crm-kanban d-flex gap-3 overflow-auto pb-2">
         <?php foreach (($statuses ?? []) as $key): ?>
-            <a class="btn <?= ($filter ?? '') === $key ? 'btn-warning' : 'btn-outline-secondary' ?>" href="/admin?status=<?= e($key) ?>"><?= e($statusLabels[$key] ?? $key) ?></a>
+            <div class="crm-col" data-status="<?= e($key) ?>">
+                <div class="crm-col-head">
+                    <span><?= e($statusLabels[$key] ?? $key) ?></span>
+                    <span class="badge text-bg-secondary"><?= count($byStatus[$key] ?? []) ?></span>
+                </div>
+                <div class="crm-col-body">
+                    <?php foreach (($byStatus[$key] ?? []) as $order): ?>
+                        <div class="card crm-card mb-2" draggable="true" data-id="<?= (int)$order['id'] ?>">
+                            <div class="card-body py-2 px-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <strong><?= e($order['number']) ?></strong>
+                                    <span class="text-muted small"><?= e(date('d.m', strtotime($order['created_at']))) ?></span>
+                                </div>
+                                <div class="small"><?= e($order['customer_name']) ?></div>
+                                <div class="d-flex justify-content-between align-items-center mt-1">
+                                    <span class="small fw-semibold"><?= money($order['total']) ?></span>
+                                    <a class="small" href="/admin/orders/view?id=<?= (int)$order['id'] ?>">открыть →</a>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                    <?php if (empty($byStatus[$key])): ?>
+                        <div class="text-muted small text-center py-3">пусто</div>
+                    <?php endif; ?>
+                </div>
+            </div>
         <?php endforeach; ?>
     </div>
-</div>
+    <p class="text-muted small mt-2">Перетаскивай карточки между колонками — статус заказа изменится.</p>
+<?php endif; ?>
 
-<div class="card">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-            <tr><th>№</th><th>Дата</th><th>Клиент</th><th>Телефон</th><th>Сумма</th><th>Статус</th><th></th></tr>
-            </thead>
-            <tbody>
-            <?php foreach (($orders ?? []) as $order): ?>
-                <tr>
-                    <td><?= e($order['number']) ?></td>
-                    <td><?= e(date('d.m.Y H:i', strtotime($order['created_at']))) ?></td>
-                    <td><?= e($order['customer_name']) ?></td>
-                    <td><?= e($order['phone']) ?></td>
-                    <td><?= money($order['total']) ?></td>
-                    <td><span class="badge <?= $badges[$order['status']] ?? 'text-bg-secondary' ?>"><?= e($statusLabels[$order['status']] ?? $order['status']) ?></span></td>
-                    <td><a class="btn btn-outline-secondary btn-sm" href="/admin/orders/view?id=<?= (int)$order['id'] ?>">Открыть</a></td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<?php if (empty($orders)): ?>
-    <p class="text-muted mt-3">Заказов нет.</p>
+<?php if ($view === 'table'): ?>
+<script>
+(function () {
+    var KEY = 'crmCols';
+    var hidden = null;
+    try { hidden = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { hidden = null; }
+    if (!Array.isArray(hidden)) { hidden = ['email', 'address', 'comment']; }
+    var checks = document.querySelectorAll('.crm-col-check');
+    function apply() {
+        document.querySelectorAll('[data-col]').forEach(function (el) {
+            el.classList.toggle('d-none', hidden.indexOf(el.getAttribute('data-col')) !== -1);
+        });
+    }
+    checks.forEach(function (box) {
+        var col = box.getAttribute('data-col');
+        box.checked = hidden.indexOf(col) === -1;
+        box.addEventListener('change', function () {
+            hidden = Array.prototype.filter.call(checks, function (c) { return !c.checked; })
+                .map(function (c) { return c.getAttribute('data-col'); });
+            localStorage.setItem(KEY, JSON.stringify(hidden));
+            apply();
+        });
+    });
+    apply();
+})();
+</script>
+<?php else: ?>
+<script>
+(function () {
+    var csrf = document.querySelector('meta[name="csrf"]').content;
+    document.querySelectorAll('.crm-card').forEach(function (card) {
+        card.addEventListener('dragstart', function (e) {
+            e.dataTransfer.setData('text/plain', card.getAttribute('data-id'));
+            e.dataTransfer.effectAllowed = 'move';
+        });
+    });
+    document.querySelectorAll('.crm-col').forEach(function (col) {
+        col.addEventListener('dragover', function (e) { e.preventDefault(); col.classList.add('crm-col-over'); });
+        col.addEventListener('dragleave', function () { col.classList.remove('crm-col-over'); });
+        col.addEventListener('drop', function (e) {
+            e.preventDefault();
+            col.classList.remove('crm-col-over');
+            var id = e.dataTransfer.getData('text/plain');
+            if (!id) return;
+            var body = 'csrf=' + encodeURIComponent(csrf) + '&id=' + encodeURIComponent(id) + '&status=' + encodeURIComponent(col.getAttribute('data-status'));
+            fetch('/admin/orders/status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: body
+            }).then(function (r) {
+                if (r.ok) { location.reload(); } else { alert('Не удалось сменить статус'); }
+            });
+        });
+    });
+})();
+</script>
 <?php endif; ?>
