@@ -14,7 +14,7 @@
 - **Никаких Composer, npm-зависимостей в рантайме.** Проект самодостаточен: всё лежит в репозитории. Сторонние библиотеки (TinyMCE, PHPMailer, библиотека поиска по отпечаткам) — вручную в `/assets/vendor/<name>/` вместе с их лицензионными файлами.
 - Шаблонизатор — чистые PHP-вьюхи. Не вводить Twig/Blade/свой парсер.
 - Ядро в `/kernel` (namespaces `Kernel\Core`, `Kernel\Models`, `Kernel\Controllers`, `Kernel\Modules`): Router, Database (PDO), View, Auth, Csrf, Settings — простые файлы, без магии, без DI-контейнеров, без автозагрузчика-магии (достаточно `spl_autoload_register` для своих классов). Модели — `kernel/Models/`, контроллеры — `kernel/Controllers/` (+ `Admin/`), модули — `kernel/Modules/`.
-- Тема — одна, `/themes/default/`, шаблоны должны быть читаемы владельцем проекта без погружения.
+- Тема — одна, `/themes/default/`, шаблоны должны быть читаемы владельцем проекта без погружения. Исходники визуала темы (`scss/`, `js/`) — внутри темы, админка — `admin/scss/`; компиляция (`build-assets.sh`) → `public/assets/css|js/`. Верх/низ страницы — `partials/header.php` / `partials/footer.php`, `layout.php` — тонкая сборка.
 - Лицензия распространения — MIT; файл LICENSE в корне.
 
 ## Безопасность (обязательно всегда)

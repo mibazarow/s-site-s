@@ -159,7 +159,7 @@ Self-hosted система управления сайтом для интерн
 │   ├── robots.txt     генерит установщик
 │   ├── sitemap.xml    генерит cron/движок
 │   ├── uploads → ../storage/uploads   симлинк для отдачи загрузок
-│   └── assets/        все ассеты: css/ js/ img/ + исходники scss/ js/ + vendor/ (TinyMCE + лицензия)
+│   └── assets/        скомпилированные css/ js/ + img/ (демо, favicon) + vendor/ (TinyMCE + лицензия)
 ├── kernel/            ядро: все классы (простые файлы, без магии; namespaces Kernel\Core, Kernel\Models, Kernel\Controllers, Kernel\Modules)
 │   ├── bootstrap.php  конфиг, autoloader, сессии, APP_DEBUG, логирование
 │   ├── helpers.php    e(), t(), url(), money(), translit()
@@ -171,12 +171,14 @@ Self-hosted система управления сайтом для интерн
 │   └── Modules/       пользовательские модули (п.6.3)
 ├── routes.php         таблица маршрутов: URL → контроллер/действие
 ├── routes-admin.php   маршруты админки
-├── themes/default/    тема (чистые PHP-вьюхи)
-│   ├── layout.php     header + footer + меню
+├── themes/default/    тема: вьюхи + исходники визуала
+│   ├── layout.php     сборка: верх + контент + низ
+│   ├── partials/      header.php (верх), footer.php (низ), product-card
 │   ├── home.php, category.php, product.php, page.php
 │   ├── cart.php, checkout.php, account/*.php
-│   └── partials/      product-card
-├── admin/views/       вьюхи админки (свой layout)
+│   ├── scss/          main.scss — стили темы (сборка → public/assets/css)
+│   └── js/            main.js — скрипты темы (сборка → public/assets/js)
+├── admin/             админка: views/ (свой layout) + scss/ (admin.scss)
 ├── lang/ru.php        строки интерфейса
 ├── install/           веб-установщик + schema.sql + demo-data.sql
 ├── cron/              sitemap.php (крон хостинга)
@@ -317,3 +319,4 @@ Entry-скрипты (не классы): `public/index.php` (единствен
 10. ~~**Лимиты и лицензии:**~~ решено: система бесплатная, без регистрации и лицензионных ключей; распространяется под свободной лицензией **MIT** (файл LICENSE в архиве). Vendored-библиотеки (TinyMCE 6.8.6 MIT, PHPMailer 7.5 LGPL) совместимы с условием сохранения их лицензионных текстов (`public/assets/vendor/tinymce/license.txt`, `/vendor/phpmailer/LICENSE`). Монетизация — экспериментальный стрим, вне scope данного проекта.
 11. ~~**Списание остатков (Q12):**~~ решено (вопрос задан 16.12.2026, ответ ожидается — по умолчанию принимается рекомендация): при оформлении заказа остатки проверяются и списываются в транзакции; при отмене заказа — возвращаются. Альтернативы: b) только отображение «есть/нет»; c) ручное списание админом. Если владелец выберет иной вариант — править п.4.7 и раздел 7.
 12. ~~**Файловая структура:**~~ решено (по требованию владельца, 18.12.2026): все классы собраны в `/kernel/` — поддиректории `Core/`, `Models/`, `Controllers/`, `Modules/` с namespaces `Kernel\Core`, `Kernel\Models`, `Kernel\Controllers`, `Kernel\Modules`; все ассеты (включая исходники SCSS/JS) сведены в `public/assets/`; тестовые скриншоты убраны из корня. Поток запроса, схема БД и поведение не изменились.
+13. ~~**Файловая структура темы:**~~ решено (по требованию владельца, 18.12.2026): всё, что отвечает за визуал, живёт вместе с темой — исходники `themes/default/scss/` и `themes/default/js/`, админка — `admin/scss/`; компиляция (build-assets.sh) кладет результат в `public/assets/css|js/` (наружу отдаётся только он). Layout разрезан на три редактируемых части: `partials/header.php` (верх: head+шапка+меню), контент (вьюхи страниц), `partials/footer.php` (низ: подвал+скрипты); `layout.php` — тонкая сборка.
