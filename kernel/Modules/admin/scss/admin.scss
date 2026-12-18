@@ -138,6 +138,9 @@ body.admin-body {
 .crm-card {
   cursor: grab;
   transition: transform 0.15s ease-out;
+  // Текст карточки не выделяем: при перетаскивании выделялся текст — visualный мусор
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 // Карточка «схватлена»: едет за курсором (transform ставит JS), поверх колонок.

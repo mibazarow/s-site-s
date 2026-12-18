@@ -11,7 +11,7 @@
     <title>Вход — Админка Ёлочного дворика</title>
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
     <link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
-    <link rel="stylesheet" href="/assets/css/admin.min.css">
+    <link rel="stylesheet" href="/assets/css/admin.min.css?v=<?= (int)@filemtime(APP_ROOT . '/public/assets/css/admin.min.css') ?>">
 </head>
 <body class="admin-login-page d-flex align-items-center justify-content-center min-vh-100">
 <form method="post" action="/admin/login/post" class="card shadow login-card">

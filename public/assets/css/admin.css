@@ -141,6 +141,8 @@ body.admin-body {
 .crm-card {
   cursor: grab;
   transition: transform 0.15s ease-out;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .crm-card-grab {

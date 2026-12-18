@@ -166,6 +166,7 @@ foreach (($orders ?? []) as $order) {
         card.addEventListener('pointerdown', function (e) {
             if (e.button !== 0 || e.pointerType === 'touch') return;
             if (e.target.closest('a')) return;
+            e.preventDefault();
             var startX = e.clientX, startY = e.clientY;
             var rect = card.getBoundingClientRect();
             var offX = startX - rect.left, offY = startY - rect.top;
