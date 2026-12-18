@@ -10,6 +10,10 @@ class Backup
     public function download(array $params = []): void
     {
         Auth::requireAdmin();
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            http_response_code(405);
+            exit;
+        }
 
         $path = \Kernel\Core\Backup::create();
 

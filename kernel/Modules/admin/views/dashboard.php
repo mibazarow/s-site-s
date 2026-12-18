@@ -11,8 +11,14 @@ foreach (($orders ?? []) as $order) {
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h1 class="h3 mb-0">CRM</h1>
     <div class="d-flex gap-2">
-        <a class="btn btn-outline-secondary btn-sm" href="/admin/seo/sitemap">Обновить sitemap</a>
-        <a class="btn btn-outline-secondary btn-sm" href="/admin/backup">Создать бэкап</a>
+        <form method="post" action="/admin/seo/sitemap" class="d-inline">
+            <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Обновить sitemap</button>
+        </form>
+        <form method="post" action="/admin/backup" class="d-inline">
+            <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Создать бэкап</button>
+        </form>
     </div>
 </div>
 

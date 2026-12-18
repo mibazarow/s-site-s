@@ -61,7 +61,11 @@ require __DIR__ . '/helpers.php';
 
 if (APP_INSTALLED) {
     session_name('SSITE');
-    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+    session_set_cookie_params([
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    ]);
     session_start();
 }
 
