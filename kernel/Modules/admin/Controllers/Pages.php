@@ -15,19 +15,29 @@ class Pages
         Auth::requireAdmin();
 
         $pages = Database::conn()->query('SELECT * FROM pages ORDER BY sort, id')->fetchAll();
-        View::render('pages/index', ['pages' => $pages], 'kernel/Modules/admin/views');
+        View::render('pages/index', [
+            'pages' => $pages,
+            'cerr' => (string)($_GET['cerr'] ?? ''),
+        ], 'kernel/Modules/admin/views');
     }
 
-    public function editForm(array $params = []): void
+    /**
+     * Данные страницы для модалки (JSON).
+     */
+    public function data(array $params = []): void
     {
         Auth::requireAdmin();
 
         $id = (int)($_GET['id'] ?? 0);
-        $stmt = Database::conn()->prepare('SELECT * FROM pages WHERE id = ?');
-        $stmt->execute([$id]);
-        $page = $stmt->fetch() ?: null;
+        $page = null;
+        if ($id) {
+            $stmt = Database::conn()->prepare('SELECT id, title, slug, content_html, sort, is_visible FROM pages WHERE id = ?');
+            $stmt->execute([$id]);
+            $page = $stmt->fetch() ?: null;
+        }
 
-        View::render('pages/edit', ['page' => $page, 'error' => ''], 'kernel/Modules/admin/views');
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['page' => $page], JSON_UNESCAPED_UNICODE);
     }
 
     public function save(array $params = []): void
@@ -43,22 +53,20 @@ class Pages
         $slug = trim($_POST['slug'] ?? '') !== '' ? translit($_POST['slug']) : translit($title);
         $content = \Kernel\Core\Html::filter((string)($_POST['content_html'] ?? ''));
         $sort = (int)($_POST['sort'] ?? 0);
+        $visible = isset($_POST['is_visible']) ? 1 : 0;
 
         if ($title === '') {
-            View::render('pages/edit', [
-                'page' => ['id' => $id, 'title' => $title, 'slug' => $slug, 'content_html' => $content, 'sort' => $sort],
-                'error' => 'Заполните заголовок',
-            ], 'kernel/Modules/admin/views');
-            return;
+            header('Location: /admin/pages?cerr=' . rawurlencode('Заполните заголовок страницы'));
+            exit;
         }
 
         $pdo = Database::conn();
         if ($id) {
-            $pdo->prepare('UPDATE pages SET title=?, slug=?, content_html=?, sort=? WHERE id=?')
-                ->execute([$title, $slug, $content, $sort, $id]);
+            $pdo->prepare('UPDATE pages SET title=?, slug=?, content_html=?, sort=?, is_visible=? WHERE id=?')
+                ->execute([$title, $slug, $content, $sort, $visible, $id]);
         } else {
-            $pdo->prepare('INSERT INTO pages (title, slug, content_html, sort, is_visible) VALUES (?, ?, ?, ?, 1)')
-                ->execute([$title, $slug, $content, $sort]);
+            $pdo->prepare('INSERT INTO pages (title, slug, content_html, sort, is_visible) VALUES (?, ?, ?, ?, ?)')
+                ->execute([$title, $slug, $content, $sort, $visible]);
         }
 
         header('Location: /admin/pages');

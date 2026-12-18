@@ -23,13 +23,8 @@ return [
     '/admin/orders/status' => ['Kernel\Modules\admin\Controllers\Orders', 'status'],
 
     '/admin/pages'        => ['Kernel\Modules\admin\Controllers\Pages', 'index'],
-    '/admin/pages/edit'   => ['Kernel\Modules\admin\Controllers\Pages', 'editForm'],
+    '/admin/pages/json'    => ['Kernel\Modules\admin\Controllers\Pages', 'data'],
     '/admin/pages/save'   => ['Kernel\Modules\admin\Controllers\Pages', 'save'],
-
-    '/admin/menu'         => ['Kernel\Modules\admin\Controllers\Menu', 'index'],
-    '/admin/menu/edit'    => ['Kernel\Modules\admin\Controllers\Menu', 'editForm'],
-    '/admin/menu/save'    => ['Kernel\Modules\admin\Controllers\Menu', 'save'],
-    '/admin/menu/delete'  => ['Kernel\Modules\admin\Controllers\Menu', 'delete'],
 
     '/admin/media'         => ['Kernel\Modules\admin\Controllers\Media', 'index'],
     '/admin/media/upload'  => ['Kernel\Modules\admin\Controllers\Media', 'upload'],

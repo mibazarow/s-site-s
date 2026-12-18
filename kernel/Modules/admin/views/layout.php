@@ -8,7 +8,6 @@ $navItems = [
     ['/admin', 'CRM'],
     ['/admin/catalog', 'Каталог'],
     ['/admin/pages', 'Страницы'],
-    ['/admin/menu', 'Меню'],
     ['/admin/media', 'Медиа'],
     ['/admin/settings', 'Настройки'],
 ];

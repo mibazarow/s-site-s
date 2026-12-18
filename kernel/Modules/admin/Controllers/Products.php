@@ -6,24 +6,9 @@ namespace Kernel\Modules\admin\Controllers;
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
 use Kernel\Core\Database;
-use Kernel\Core\View;
 
 class Products
 {
-    public function index(array $params = []): void
-    {
-        Auth::requireAdmin();
-
-        $products = Database::conn()->query(
-            'SELECT p.*, c.name AS category_name,
-                    (SELECT path FROM product_images WHERE product_id = p.id ORDER BY sort LIMIT 1) AS image
-             FROM products p LEFT JOIN categories c ON c.id = p.category_id
-             ORDER BY p.id DESC LIMIT 200'
-        )->fetchAll();
-
-        View::render('products/index', ['products' => $products], 'kernel/Modules/admin/views');
-    }
-
     /**
      * Данные товара для модалки каталога (JSON).
      */

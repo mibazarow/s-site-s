@@ -3,59 +3,15 @@ declare(strict_types=1);
 
 namespace Kernel\Models;
 
-use Throwable;
-
 use Kernel\Core\Database;
-use Kernel\Core\Model;
 
 /**
- * Меню сайта (SPEC п.4.5, 5): читает menu_items, разрешает заголовки категорий/страниц,
- * поддерживает произвольные ссылки. Если menu_items пуст — фолбэк на автосборку (ветки + страницы).
+ * Меню сайта (SPEC п.4.5, 5): автосборка из веток первого уровня + видимых страниц.
+ * Отдельное управление упразднено: категории и страницы попадают в меню собственными признаками.
  */
-
-class Menu extends Model
+class Menu
 {
-    protected static string $table = 'menu_items';
-
     public static function items(): array
-    {
-        try {
-            $rows = self::where(['is_active' => 1], 'sort, id', 24);
-        } catch (Throwable $e) {
-            return self::autoGenerate(); // таблицы menu_items ещё нет — фолбэк
-        }
-        if ($rows === []) {
-            return self::autoGenerate();
-        }
-
-        $menu = [];
-        foreach ($rows as $row) {
-            $type = (string)$row['type'];
-            if ($type === 'category') {
-                $cat = Category::bySlug((string)$row['slug']);
-                if ($cat) {
-                    $menu[] = ['title' => (string)$cat['name'], 'url' => '/kategoriya/' . $cat['slug']];
-                }
-            } elseif ($type === 'page') {
-                $page = Page::bySlug((string)$row['slug']);
-                if ($page) {
-                    $menu[] = ['title' => (string)$page['title'], 'url' => '/stranica/' . $page['slug']];
-                }
-            } elseif ($type === 'link') {
-                $url = trim((string)$row['url']);
-                if ($url !== '') {
-                    $title = trim((string)($row['title'] ?? ''));
-                    $menu[] = ['title' => $title !== '' ? $title : $url, 'url' => $url];
-                }
-            }
-        }
-        return $menu;
-    }
-
-    /**
-     * Автосборка меню: ветки первого уровня + видимые страницы (прежнее поведение).
-     */
-    private static function autoGenerate(): array
     {
         $menu = [];
         $stmt = Database::conn()->query(

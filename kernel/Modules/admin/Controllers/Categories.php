@@ -6,7 +6,6 @@ namespace Kernel\Modules\admin\Controllers;
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
 use Kernel\Core\Database;
-use Kernel\Core\View;
 
 class Categories
 {

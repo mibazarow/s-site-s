@@ -228,7 +228,7 @@ Self-hosted система управления сайтом для интерн
 | `Category` | `kernel/Models/Category.php` | `Kernel\Models` | Категории: дерево, крошки, `menu()` → делегат к `Menu` |
 | `Customer` | `kernel/Models/Customer.php` | `Kernel\Models` | Покупатели: регистрация, вход, сброс пароля |
 | `Media` | `kernel/Models/Media.php` | `Kernel\Models` | Медиа-библиотека (таблица `media`) |
-| `Menu` | `kernel/Models/Menu.php` | `Kernel\Models` | Меню: `menu_items` + разбор категорий/страниц/ссылок |
+| `Menu` | `kernel/Models/Menu.php` | `Kernel\Models` | Меню: автосборка из веток первого уровня + видимых страниц (решение 18) |
 | `Order` | `kernel/Models/Order.php` | `Kernel\Models` | Заказы: создание в транзакции со списанием остатков |
 | `Page` | `kernel/Models/Page.php` | `Kernel\Models` | Статичные страницы |
 | `Product` | `kernel/Models/Product.php` | `Kernel\Models` | Товары: каталог, фильтры, поиск, свойства, теги |
@@ -245,9 +245,8 @@ Self-hosted система управления сайтом для интерн
 | `Catalog` | `kernel/Modules/admin/Controllers/Catalog.php` | `Kernel\Modules\admin\Controllers` | Каталог одной страницей: дерево категорий + товары категории |
 | `Dashboard` | `kernel/Modules/admin/Controllers/Dashboard.php` | `Kernel\Modules\admin\Controllers` | CRM: список заказов с фильтром по статусу |
 | `Media` | `kernel/Modules/admin/Controllers/Media.php` | `Kernel\Modules\admin\Controllers` | Медиа-библиотека: загрузка/список/удаление |
-| `Menu` | `kernel/Modules/admin/Controllers/Menu.php` | `Kernel\Modules\admin\Controllers` | Управление пунктами меню |
 | `Orders` | `kernel/Modules/admin/Controllers/Orders.php` | `Kernel\Modules\admin\Controllers` | Заказы: список, просмотр, статус (возврат остатков при отмене) |
-| `Pages` | `kernel/Modules/admin/Controllers/Pages.php` | `Kernel\Modules\admin\Controllers` | Страницы (WYSIWYG, HTML-фильтр) |
+| `Pages` | `kernel/Modules/admin/Controllers/Pages.php` | `Kernel\Modules\admin\Controllers` | Страницы: CRUD в модалке (WYSIWYG, HTML-фильтр); `data()` — JSON для модалки |
 | `Products` | `kernel/Modules/admin/Controllers/Products.php` | `Kernel\Modules\admin\Controllers` | Товары: CRUD (модалка в каталоге), фото, свойства, теги; `data()` — JSON для модалки |
 | `Seo` | `kernel/Modules/admin/Controllers/Seo.php` | `Kernel\Modules\admin\Controllers` | Форс-регенерация sitemap |
 | `Settings` | `kernel/Modules/admin/Controllers/Settings.php` | `Kernel\Modules\admin\Controllers` | Настройки: сайт, SMTP, логотип/favicon, тест-письмо |
@@ -271,7 +270,7 @@ Entry-скрипты (не классы): `public/index.php` (единствен
 - `users` (id, login, password_hash, role) — в MVP одна запись (админ)
 - `customers` (id, email, password_hash, name, phone, reset_token, reset_expires, created_at) — покупатели; `user_carts` (customer_id, product_id, qty) — корзина авторизованных; гостевая корзина — cookie+сессия.
 - `media` (id, path, mime, created_at)
-- `menu_items` (id, title, type [category|page|link], slug, url, sort, is_active) — управляемые в админке пункты меню (SPEC п.4.5, 5); при установке сидируется из веток первого уровня и страниц.
+- Меню (SPEC п.4.5, 5) собирается автоматически: ветки первого уровня + видимые страницы; отдельной таблицы и управления нет (решение 18).
 
 ## 8. Roadmap / перспективы (вне MVP, зафиксировать в ТЗ)
 
@@ -323,3 +322,4 @@ Entry-скрипты (не классы): `public/index.php` (единствен
 15. ~~**Админка на Bootstrap:**~~ решено (по требованию владельца, 18.12.2026): интерфейс админки переведён на Bootstrap 5.3.9 (лицензия MIT, вендорен вручную в `public/assets/vendor/bootstrap/` с LICENSE — как TinyMCE и PHPMailer, без npm в рантайме). Используются штатные компоненты: offcanvas-сайдбар (на мобильных — выезжающий, на десктопе — колонка), таблицы `table`, формы `form-*`, карточки `card`, бейджи `badge`, alert'ы, btn-group фильтров. Кастомный scss админки сведён к палитре и мелочам (`kernel/Modules/admin/scss/`).
 16. ~~**Разделы «Сводка» и «Заказы»:**~~ решено (по требованию владельца, 18.12.2026): «Сводка» переименована в **CRM** и поглощает полный список заказов с фильтром по статусу; отдельный раздел «Заказы» упразднён — остались карточка заказа (`/admin/orders/view`) и смена статуса (`/admin/orders/status`) по прямым ссылкам из CRM. Раздел развивается как односторонняя CRM: управление заказами + счётчики (покупатели, новые заказы).
 17. ~~**Каталог одной страницей:**~~ решено (по требованию владельца, 18.12.2026): управление категориями и товарами объединено на странице `/admin/catalog` — слева дерево категорий (добавление/правка в модалке, удаление с подтверждением), справа список товаров выбранной категории; создание/правка товара — тоже модалка (данные подгружаются из `/admin/products/json`). Отдельные страницы `/admin/products`, `/admin/categories` и формы-редакторы удалены; в навигации один пункт «Каталог».
+18. ~~**Раздел «Меню»:**~~ решено (по требованию владельца, 18.12.2026): раздел управления меню упразднён вместе с таблицей `menu_items` — меню сайта собирается автоматически (ветки первого уровня каталога + видимые страницы, признаки `is_active`/`is_visible`). Управление страница — список + модалка с TinyMCE (как каталог); страницы попадают в меню own-флагом «Показывать в меню сайта».
