@@ -166,6 +166,10 @@ foreach (($orders ?? []) as $order) {
         card.addEventListener('dragstart', function (e) {
             e.dataTransfer.setData('text/plain', card.getAttribute('data-id'));
             e.dataTransfer.effectAllowed = 'move';
+            card.classList.add('crm-card-grab');
+        });
+        card.addEventListener('dragend', function () {
+            card.classList.remove('crm-card-grab');
         });
     });
     document.querySelectorAll('.crm-col').forEach(function (col) {

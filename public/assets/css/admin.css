@@ -100,6 +100,21 @@ body.admin-body {
   border: 1px solid var(--bs-border-color);
   border-radius: var(--bs-border-radius);
 }
+.crm-col[data-status=new] {
+  background: #fef3c7;
+}
+.crm-col[data-status=collecting] {
+  background: #e0f2fe;
+}
+.crm-col[data-status=shipped] {
+  background: #e0e7ff;
+}
+.crm-col[data-status=delivered] {
+  background: #dcfce7;
+}
+.crm-col[data-status=cancelled] {
+  background: #fee2e2;
+}
 
 .crm-col-head {
   display: flex;
@@ -128,6 +143,12 @@ body.admin-body {
 }
 .crm-card:active {
   cursor: grabbing;
+}
+
+.crm-card-grab {
+  transform: translateY(-4px) rotate(10deg);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
 }
 
 .admin-thumb {
