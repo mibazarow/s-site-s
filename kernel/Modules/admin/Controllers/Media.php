@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Controllers\Admin;
+namespace Kernel\Modules\admin\Controllers;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
@@ -21,7 +21,7 @@ class Media
         Auth::requireAdmin();
 
         $files = Database::conn()->query('SELECT * FROM media ORDER BY id DESC LIMIT 300')->fetchAll();
-        View::render('media/index', ['files' => $files], 'admin/views');
+        View::render('media/index', ['files' => $files], 'kernel/Modules/admin/views');
     }
 
     public function upload(array $params = []): void

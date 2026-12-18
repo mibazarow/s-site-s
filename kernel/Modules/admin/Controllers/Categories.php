@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Controllers\Admin;
+namespace Kernel\Modules\admin\Controllers;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
@@ -23,7 +23,7 @@ class Categories
         View::render('categories/index', [
             'tree' => $byParent,
             'flat' => $all,
-        ], 'admin/views');
+        ], 'kernel/Modules/admin/views');
     }
 
     public function editForm(array $params = []): void
@@ -39,7 +39,7 @@ class Categories
             'category' => $category,
             'parents' => Database::conn()->query('SELECT id, name, parent_id FROM categories ORDER BY parent_id, sort')->fetchAll(),
             'error' => '',
-        ], 'admin/views');
+        ], 'kernel/Modules/admin/views');
     }
 
     public function save(array $params = []): void
@@ -61,7 +61,7 @@ class Categories
                 'category' => ['id' => $id, 'name' => $name, 'parent_id' => $parentId, 'slug' => $slug, 'sort' => $sort],
                 'parents' => Database::conn()->query('SELECT id, name, parent_id FROM categories ORDER BY parent_id, sort')->fetchAll(),
                 'error' => 'Заполните название',
-            ], 'admin/views');
+            ], 'kernel/Modules/admin/views');
             return;
         }
 

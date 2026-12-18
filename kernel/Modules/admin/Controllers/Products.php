@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Controllers\Admin;
+namespace Kernel\Modules\admin\Controllers;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
@@ -21,7 +21,7 @@ class Products
              ORDER BY p.id DESC LIMIT 200'
         )->fetchAll();
 
-        View::render('products/index', ['products' => $products], 'admin/views');
+        View::render('products/index', ['products' => $products], 'kernel/Modules/admin/views');
     }
 
     public function editForm(array $params = []): void
@@ -44,7 +44,7 @@ class Products
             'images' => $images,
             'properties' => $properties,
             'error' => '',
-        ], 'admin/views');
+        ], 'kernel/Modules/admin/views');
     }
 
     public function save(array $params = []): void
@@ -180,6 +180,6 @@ class Products
             'properties' => [],
             'error' => $error,
             'form' => $_POST,
-        ], 'admin/views');
+        ], 'kernel/Modules/admin/views');
     }
 }

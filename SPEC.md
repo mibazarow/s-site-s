@@ -167,10 +167,9 @@ Self-hosted система управления сайтом для интерн
 │   │   └── mail-templates/  HTML-шаблоны писем
 │   ├── Models/        Category, Product, Order, Customer, Page, Menu, Media
 │   ├── Controllers/   витрина: Home, Catalog, Cart, Account, Page
-│   │   └── Admin/     Auth, Dashboard, Products, Categories, Orders, Pages, Menu, Settings, Media, Seo, Backup
-│   └── Modules/       пользовательские модули (п.6.3)
+│   └── Modules/       модули (п.6.3); действует admin/ — админка:
+│       └── admin/     module.php, routes.php, Controllers/, views/, scss/
 ├── routes.php         таблица маршрутов: URL → контроллер/действие
-├── routes-admin.php   маршруты админки
 ├── themes/default/    тема: вьюхи + исходники визуала
 │   ├── layout.php     сборка: верх + контент + низ
 │   ├── partials/      header.php (верх), footer.php (низ), product-card
@@ -178,7 +177,6 @@ Self-hosted система управления сайтом для интерн
 │   ├── cart.php, checkout.php, account/*.php
 │   ├── scss/          main.scss — стили темы (сборка → public/assets/css)
 │   └── js/            main.js — скрипты темы (сборка → public/assets/js)
-├── admin/             админка: views/ (свой layout) + scss/ (admin.scss)
 ├── lang/ru.php        строки интерфейса
 ├── install/           веб-установщик + schema.sql + demo-data.sql
 ├── cron/              sitemap.php (крон хостинга)
@@ -187,7 +185,7 @@ Self-hosted система управления сайтом для интерн
 └── config/            config.php (генерит установщик, вне git)
 ```
 
-Поток запроса: `public/index.php` → bootstrap (конфиг, сессия) → `Router` читает `routes.php` и находит контроллер → контроллер (читает данные через `kernel/Models/`, мутации с `Csrf`-проверкой) → `View` рендерит вьюху темы в `layout.php` → HTML с `e()`-экранированием. Админка — тот же поток, но контроллеры из `kernel/Controllers/Admin/`, вьюхи из `admin/views/`, перед каждым действием проверка `Auth::isAdmin()`.
+Поток запроса: `public/index.php` → bootstrap (конфиг, сессия) → `Router` читает `routes.php` и находит контроллер → контроллер (читает данные через `kernel/Models/`, мутации с `Csrf`-проверкой) → `View` рендерит вьюху темы в `layout.php` → HTML с `e()`-экранированием. Админка — тот же поток, но контроллеры модуля `kernel/Modules/admin/Controllers/`, вьюхи из `kernel/Modules/admin/views/`, маршруты из манифеста модуля, перед каждым действием проверка `Auth::isAdmin()`.
 
 Отдача загрузок: `storage/uploads` лежит вне public; через симлинк `public/uploads` nginx/Apache отдают их напрямую, минуя PHP. Симлинк создаёт установщик и хук деплоя; `deploy.sh` исключает его из rsync (иначе `--delete` снесёт).
 
@@ -241,17 +239,17 @@ Self-hosted система управления сайтом для интерн
 | `Home` | `kernel/Controllers/Home.php` | `Kernel\Controllers` | Главная (секции, ёлка) |
 | `Page` | `kernel/Controllers/Page.php` | `Kernel\Controllers` | Показ статичной страницы |
 | **Контроллеры админки** |||
-| `Auth` | `kernel/Controllers/Admin/Auth.php` | `Kernel\Controllers\Admin` | Вход/выход админа |
-| `Backup` | `kernel/Controllers/Admin/Backup.php` | `Kernel\Controllers\Admin` | Скачивание бэкапа |
-| `Categories` | `kernel/Controllers/Admin/Categories.php` | `Kernel\Controllers\Admin` | CRUD дерева категорий |
-| `Dashboard` | `kernel/Controllers/Admin/Dashboard.php` | `Kernel\Controllers\Admin` | Сводка админки |
-| `Media` | `kernel/Controllers/Admin/Media.php` | `Kernel\Controllers\Admin` | Медиа-библиотека: загрузка/список/удаление |
-| `Menu` | `kernel/Controllers/Admin/Menu.php` | `Kernel\Controllers\Admin` | Управление пунктами меню |
-| `Orders` | `kernel/Controllers/Admin/Orders.php` | `Kernel\Controllers\Admin` | Заказы: список, просмотр, статус (возврат остатков при отмене) |
-| `Pages` | `kernel/Controllers/Admin/Pages.php` | `Kernel\Controllers\Admin` | Страницы (WYSIWYG, HTML-фильтр) |
-| `Products` | `kernel/Controllers/Admin/Products.php` | `Kernel\Controllers\Admin` | Товары: CRUD, фото, свойства, теги |
-| `Seo` | `kernel/Controllers/Admin/Seo.php` | `Kernel\Controllers\Admin` | Форс-регенерация sitemap |
-| `Settings` | `kernel/Controllers/Admin/Settings.php` | `Kernel\Controllers\Admin` | Настройки: сайт, SMTP, логотип/favicon, тест-письмо |
+| `Auth` | `kernel/Modules/admin/Controllers/Auth.php` | `Kernel\Modules\admin\Controllers` | Вход/выход админа |
+| `Backup` | `kernel/Modules/admin/Controllers/Backup.php` | `Kernel\Modules\admin\Controllers` | Скачивание бэкапа |
+| `Categories` | `kernel/Modules/admin/Controllers/Categories.php` | `Kernel\Modules\admin\Controllers` | CRUD дерева категорий |
+| `Dashboard` | `kernel/Modules/admin/Controllers/Dashboard.php` | `Kernel\Modules\admin\Controllers` | Сводка админки |
+| `Media` | `kernel/Modules/admin/Controllers/Media.php` | `Kernel\Modules\admin\Controllers` | Медиа-библиотека: загрузка/список/удаление |
+| `Menu` | `kernel/Modules/admin/Controllers/Menu.php` | `Kernel\Modules\admin\Controllers` | Управление пунктами меню |
+| `Orders` | `kernel/Modules/admin/Controllers/Orders.php` | `Kernel\Modules\admin\Controllers` | Заказы: список, просмотр, статус (возврат остатков при отмене) |
+| `Pages` | `kernel/Modules/admin/Controllers/Pages.php` | `Kernel\Modules\admin\Controllers` | Страницы (WYSIWYG, HTML-фильтр) |
+| `Products` | `kernel/Modules/admin/Controllers/Products.php` | `Kernel\Modules\admin\Controllers` | Товары: CRUD, фото, свойства, теги |
+| `Seo` | `kernel/Modules/admin/Controllers/Seo.php` | `Kernel\Modules\admin\Controllers` | Форс-регенерация sitemap |
+| `Settings` | `kernel/Modules/admin/Controllers/Settings.php` | `Kernel\Modules\admin\Controllers` | Настройки: сайт, SMTP, логотип/favicon, тест-письмо |
 | **Vendored** |||
 | `PHPMailer\PHPMailer\*` | `/vendor/phpmailer/` | `PHPMailer\PHPMailer` | PHPMailer 7.5.0 (LGPL) — отправка почты |
 
@@ -320,3 +318,4 @@ Entry-скрипты (не классы): `public/index.php` (единствен
 11. ~~**Списание остатков (Q12):**~~ решено (вопрос задан 16.12.2026, ответ ожидается — по умолчанию принимается рекомендация): при оформлении заказа остатки проверяются и списываются в транзакции; при отмене заказа — возвращаются. Альтернативы: b) только отображение «есть/нет»; c) ручное списание админом. Если владелец выберет иной вариант — править п.4.7 и раздел 7.
 12. ~~**Файловая структура:**~~ решено (по требованию владельца, 18.12.2026): все классы собраны в `/kernel/` — поддиректории `Core/`, `Models/`, `Controllers/`, `Modules/` с namespaces `Kernel\Core`, `Kernel\Models`, `Kernel\Controllers`, `Kernel\Modules`; все ассеты (включая исходники SCSS/JS) сведены в `public/assets/`; тестовые скриншоты убраны из корня. Поток запроса, схема БД и поведение не изменились.
 13. ~~**Файловая структура темы:**~~ решено (по требованию владельца, 18.12.2026): всё, что отвечает за визуал, живёт вместе с темой — исходники `themes/default/scss/` и `themes/default/js/`, админка — `admin/scss/`; компиляция (build-assets.sh) кладет результат в `public/assets/css|js/` (наружу отдаётся только он). Layout разрезан на три редактируемых части: `partials/header.php` (верх: head+шапка+меню), контент (вьюхи страниц), `partials/footer.php` (низ: подвал+скрипты); `layout.php` — тонкая сборка.
+14. ~~**Админка как модуль:**~~ решено (по требованию владельца, 18.12.2026): админка вынесена в модуль `kernel/Modules/admin/` (namespace `Kernel\Modules\admin\Controllers`, маршруты из манифеста `module.php`, вьюхи и scss — внутри модуля). Админка — единый фиксированный интерфейс, не рассчитанный на перевёрстку под проект; ядро остаётся витриной и движком, управление — подключаемым модулем. Модульная система (п.6.3) получила первое рабочее применение.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Сборка ассетов: SCSS -> CSS + min.css; JS -> min.js
-# Источники: themes/default/scss/, admin/scss/, themes/default/js/.
+# Источники: themes/default/scss/, kernel/Modules/admin/scss/, themes/default/js/.
 # Выход: public/assets/css/ и public/assets/js/*.min.*
 set -e
 cd "$(dirname "$0")"
@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 mkdir -p public/assets/css public/assets/js
 
 # SCSS -> CSS (expanded) и min.css (compressed)
-for dir in themes/default/scss admin/scss; do
+for dir in themes/default/scss kernel/Modules/admin/scss; do
   [ -d "$dir" ] || continue
   for f in "$dir"/*.scss; do
     [ -e "$f" ] || continue

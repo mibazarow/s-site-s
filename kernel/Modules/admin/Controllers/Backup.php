@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Controllers\Admin;
+namespace Kernel\Modules\admin\Controllers;
 
 use Kernel\Core\Auth;
 

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Controllers\Admin;
+namespace Kernel\Modules\admin\Controllers;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Database;
@@ -22,6 +22,6 @@ class Dashboard
                 'Покупатели' => (int)$pdo->query('SELECT COUNT(*) FROM customers')->fetchColumn(),
             ],
             'recent_orders' => $pdo->query('SELECT id, number, customer_name, total, status, created_at FROM orders ORDER BY id DESC LIMIT 5')->fetchAll(),
-        ], 'admin/views');
+        ], 'kernel/Modules/admin/views');
     }
 }

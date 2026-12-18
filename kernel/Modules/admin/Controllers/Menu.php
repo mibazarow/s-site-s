@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Controllers\Admin;
+namespace Kernel\Modules\admin\Controllers;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
@@ -21,7 +21,7 @@ class Menu
         Auth::requireAdmin();
 
         $items = Database::conn()->query('SELECT * FROM menu_items ORDER BY sort, id')->fetchAll();
-        View::render('menu/index', ['items' => $items], 'admin/views');
+        View::render('menu/index', ['items' => $items], 'kernel/Modules/admin/views');
     }
 
     public function editForm(array $params = []): void
@@ -36,7 +36,7 @@ class Menu
             'categories' => Database::conn()->query('SELECT name, slug FROM categories ORDER BY parent_id, sort')->fetchAll(),
             'pages' => Database::conn()->query('SELECT title, slug FROM pages ORDER BY sort')->fetchAll(),
             'error' => '',
-        ], 'admin/views');
+        ], 'kernel/Modules/admin/views');
     }
 
     public function save(array $params = []): void
@@ -71,7 +71,7 @@ class Menu
                 'categories' => Database::conn()->query('SELECT name, slug FROM categories ORDER BY parent_id, sort')->fetchAll(),
                 'pages' => Database::conn()->query('SELECT title, slug FROM pages ORDER BY sort')->fetchAll(),
                 'error' => $error,
-            ], 'admin/views');
+            ], 'kernel/Modules/admin/views');
             return;
         }
 

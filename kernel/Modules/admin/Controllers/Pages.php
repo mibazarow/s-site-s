@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Controllers\Admin;
+namespace Kernel\Modules\admin\Controllers;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
@@ -15,7 +15,7 @@ class Pages
         Auth::requireAdmin();
 
         $pages = Database::conn()->query('SELECT * FROM pages ORDER BY sort, id')->fetchAll();
-        View::render('pages/index', ['pages' => $pages], 'admin/views');
+        View::render('pages/index', ['pages' => $pages], 'kernel/Modules/admin/views');
     }
 
     public function editForm(array $params = []): void
@@ -27,7 +27,7 @@ class Pages
         $stmt->execute([$id]);
         $page = $stmt->fetch() ?: null;
 
-        View::render('pages/edit', ['page' => $page, 'error' => ''], 'admin/views');
+        View::render('pages/edit', ['page' => $page, 'error' => ''], 'kernel/Modules/admin/views');
     }
 
     public function save(array $params = []): void
@@ -48,7 +48,7 @@ class Pages
             View::render('pages/edit', [
                 'page' => ['id' => $id, 'title' => $title, 'slug' => $slug, 'content_html' => $content, 'sort' => $sort],
                 'error' => 'Заполните заголовок',
-            ], 'admin/views');
+            ], 'kernel/Modules/admin/views');
             return;
         }
 

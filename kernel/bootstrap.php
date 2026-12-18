@@ -35,7 +35,7 @@ spl_autoload_register(function (string $class): void {
     if (str_starts_with($class, 'Kernel\\Modules\\')) {
         $parts = explode('\\', $class);
         $parts[2] = strtolower($parts[2]);
-        $path = APP_ROOT . '/kernel/' . implode('/', $parts) . '.php';
+        $path = APP_ROOT . '/kernel/' . implode('/', array_slice($parts, 1)) . '.php';
         if (is_file($path)) {
             require $path;
         }

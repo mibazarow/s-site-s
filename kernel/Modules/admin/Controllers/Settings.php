@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Controllers\Admin;
+namespace Kernel\Modules\admin\Controllers;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
@@ -34,7 +34,7 @@ class Settings
             'saved' => !empty($_GET['saved']),
             'test' => $_GET['test'] ?? '',
             'testMsg' => $_GET['msg'] ?? '',
-        ], 'admin/views');
+        ], 'kernel/Modules/admin/views');
     }
 
     public function save(array $params = []): void

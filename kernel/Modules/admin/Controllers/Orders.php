@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Controllers\Admin;
+namespace Kernel\Modules\admin\Controllers;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
@@ -28,7 +28,7 @@ class Orders
             'orders' => $stmt->fetchAll(),
             'statuses' => self::STATUSES,
             'filter' => $status,
-        ], 'admin/views');
+        ], 'kernel/Modules/admin/views');
     }
 
     public function view(array $params = []): void
@@ -42,7 +42,7 @@ class Orders
 
         if (!$order) {
             http_response_code(404);
-            View::render('errors/404', [], 'admin/views');
+            View::render('errors/404', [], 'kernel/Modules/admin/views');
             return;
         }
 
@@ -53,7 +53,7 @@ class Orders
             'order' => $order,
             'items' => $itemsStmt->fetchAll(),
             'statuses' => self::STATUSES,
-        ], 'admin/views');
+        ], 'kernel/Modules/admin/views');
     }
 
     public function status(array $params = []): void
