@@ -5,10 +5,9 @@
  */
 $uri = (string)($_SERVER['REQUEST_URI'] ?? '/');
 $navItems = [
-    ['/admin', 'Сводка'],
+    ['/admin', 'CRM'],
     ['/admin/products', 'Товары'],
     ['/admin/categories', 'Категории'],
-    ['/admin/orders', 'Заказы'],
     ['/admin/pages', 'Страницы'],
     ['/admin/menu', 'Меню'],
     ['/admin/media', 'Медиа'],

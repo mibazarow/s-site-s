@@ -10,26 +10,7 @@ use Kernel\Core\View;
 
 class Orders
 {
-    private const STATUSES = ['new', 'collecting', 'shipped', 'delivered', 'cancelled'];
-
-    public function index(array $params = []): void
-    {
-        Auth::requireAdmin();
-
-        $status = $_GET['status'] ?? '';
-        if ($status !== '' && in_array($status, self::STATUSES, true)) {
-            $stmt = Database::conn()->prepare('SELECT * FROM orders WHERE status = ? ORDER BY id DESC LIMIT 200');
-            $stmt->execute([$status]);
-        } else {
-            $stmt = Database::conn()->query('SELECT * FROM orders ORDER BY id DESC LIMIT 200');
-        }
-
-        View::render('orders/index', [
-            'orders' => $stmt->fetchAll(),
-            'statuses' => self::STATUSES,
-            'filter' => $status,
-        ], 'kernel/Modules/admin/views');
-    }
+    public const STATUSES = ['new', 'collecting', 'shipped', 'delivered', 'cancelled'];
 
     public function view(array $params = []): void
     {
@@ -67,7 +48,7 @@ class Orders
         $id = (int)($_POST['id'] ?? 0);
         $status = $_POST['status'] ?? '';
         if (!in_array($status, self::STATUSES, true)) {
-            header('Location: /admin/orders');
+            header('Location: /admin');
             exit;
         }
 

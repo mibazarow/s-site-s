@@ -21,7 +21,6 @@ return [
     '/admin/categories/save'  => ['Kernel\Modules\admin\Controllers\Categories', 'save'],
     '/admin/categories/delete' => ['Kernel\Modules\admin\Controllers\Categories', 'delete'],
 
-    '/admin/orders'        => ['Kernel\Modules\admin\Controllers\Orders', 'index'],
     '/admin/orders/view'   => ['Kernel\Modules\admin\Controllers\Orders', 'view'],
     '/admin/orders/status' => ['Kernel\Modules\admin\Controllers\Orders', 'status'],
 

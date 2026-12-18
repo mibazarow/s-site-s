@@ -13,7 +13,7 @@ $badges = [
 ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h1 class="h3 mb-0">Заказ <?= e($order['number']) ?> <span class="badge <?= $badges[$order['status']] ?? 'text-bg-secondary' ?>"><?= e($statuses[$order['status']] ?? $order['status']) ?></span></h1>
-    <a class="btn btn-outline-secondary btn-sm" href="/admin/orders">← К списку</a>
+    <a class="btn btn-outline-secondary btn-sm" href="/admin">← К списку</a>
 </div>
 
 <div class="card mb-3">
