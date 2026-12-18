@@ -10,7 +10,7 @@ use Kernel\Core\View;
 class Dashboard
 {
     /**
-     * CRM: счётчики магазина + полный список заказов с фильтром по статусу.
+     * CRM: полный список заказов с фильтром по статусу.
      */
     public function index(array $params = []): void
     {
@@ -26,12 +26,6 @@ class Dashboard
         }
 
         View::render('dashboard', [
-            'counts' => [
-                'Товары' => (int)$pdo->query('SELECT COUNT(*) FROM products')->fetchColumn(),
-                'Заказы' => (int)$pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn(),
-                'Новые заказы' => (int)$pdo->query('SELECT COUNT(*) FROM orders WHERE status = "new"')->fetchColumn(),
-                'Покупатели' => (int)$pdo->query('SELECT COUNT(*) FROM customers')->fetchColumn(),
-            ],
             'orders' => $stmt->fetchAll(),
             'statuses' => Orders::STATUSES,
             'filter' => $status,

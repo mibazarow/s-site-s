@@ -242,7 +242,7 @@ Self-hosted система управления сайтом для интерн
 | `Auth` | `kernel/Modules/admin/Controllers/Auth.php` | `Kernel\Modules\admin\Controllers` | Вход/выход админа |
 | `Backup` | `kernel/Modules/admin/Controllers/Backup.php` | `Kernel\Modules\admin\Controllers` | Скачивание бэкапа |
 | `Categories` | `kernel/Modules/admin/Controllers/Categories.php` | `Kernel\Modules\admin\Controllers` | CRUD дерева категорий |
-| `Dashboard` | `kernel/Modules/admin/Controllers/Dashboard.php` | `Kernel\Modules\admin\Controllers` | CRM: счётчики магазина + список заказов с фильтром по статусу |
+| `Dashboard` | `kernel/Modules/admin/Controllers/Dashboard.php` | `Kernel\Modules\admin\Controllers` | CRM: список заказов с фильтром по статусу |
 | `Media` | `kernel/Modules/admin/Controllers/Media.php` | `Kernel\Modules\admin\Controllers` | Медиа-библиотека: загрузка/список/удаление |
 | `Menu` | `kernel/Modules/admin/Controllers/Menu.php` | `Kernel\Modules\admin\Controllers` | Управление пунктами меню |
 | `Orders` | `kernel/Modules/admin/Controllers/Orders.php` | `Kernel\Modules\admin\Controllers` | Заказы: список, просмотр, статус (возврат остатков при отмене) |

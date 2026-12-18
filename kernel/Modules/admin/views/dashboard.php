@@ -23,19 +23,6 @@ $badges = [
     <div class="alert alert-success py-2 px-3">Sitemap обновлён: <a href="/sitemap.xml" target="_blank">/sitemap.xml</a></div>
 <?php endif; ?>
 
-<div class="row g-3 mb-4">
-    <?php foreach (($counts ?? []) as $label => $count): ?>
-        <div class="col-6 col-md-4 col-xl-3">
-            <div class="card text-center h-100">
-                <div class="card-body py-3">
-                    <div class="display-6 fw-bold admin-count"><?= (int)$count ?></div>
-                    <div class="text-muted small"><?= e($label) ?></div>
-                </div>
-            </div>
-        </div>
-    <?php endforeach; ?>
-</div>
-
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h2 class="h5 mb-0">Заказы</h2>
     <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Фильтр по статусу">
