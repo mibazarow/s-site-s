@@ -15,7 +15,7 @@ class Menu
     {
         $menu = [];
         $stmt = Database::conn()->query(
-            'SELECT name, slug FROM categories WHERE parent_id IS NOT NULL AND is_active = 1 ORDER BY sort LIMIT 12'
+            'SELECT name, slug FROM categories WHERE parent_id IS NULL AND is_active = 1 ORDER BY sort LIMIT 12'
         );
         foreach ($stmt->fetchAll() as $row) {
             $menu[] = ['title' => $row['name'], 'url' => '/kategoriya/' . $row['slug']];
