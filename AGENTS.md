@@ -68,6 +68,7 @@
 - [x] Git-репозиторий инициализирован, коммиты крупные и редкие — на вехи
 - [x] Vendoring: TinyMCE 6.8.6 (MIT) → `public/assets/vendor/tinymce` (с `langs/ru.js`); PHPMailer 7.5 (LGPL) → `/vendor/phpmailer`
 - [x] Скелет + ядро: Router, Database, View, Auth, Csrf, Settings, Cart, Mailer, Seo, Backup, Html (whitelist-фильтр), Model (микро-ORM)
+- [x] Каталог одной страницей: дерево категорий + товары, категории и товары в модалках (18.12, SPEC решение 17)
 - [x] CRM-раздел админки: счётчики + заказы с фильтром; отдельный раздел «Заказы» упразднён (18.12, SPEC решение 16)
 - [x] Админка на Bootstrap 5.3.9 (MIT, vendored в public/assets/vendor/bootstrap): offcanvas-сайдбар, таблицы/формы/карточки/бейджи; SPEC решения 14, 15
 - [x] Файловая структура (18.12.2026): ядро в `/kernel` (Kernel\Core/Models/Controllers/Modules), все ассеты + исходники SCSS/JS в `public/assets/`, тестовые скриншоты убраны из корня; смена пароля админа — `/admin/password`

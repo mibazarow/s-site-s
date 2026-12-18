@@ -24,27 +24,35 @@ class Products
         View::render('products/index', ['products' => $products], 'kernel/Modules/admin/views');
     }
 
-    public function editForm(array $params = []): void
+    /**
+     * Данные товара для модалки каталога (JSON).
+     */
+    public function data(array $params = []): void
     {
         Auth::requireAdmin();
 
         $id = (int)($_GET['id'] ?? 0);
-        $product = $id ? Database::conn()->prepare('SELECT * FROM products WHERE id = ?') : null;
-        $product = $id ? ($product->execute([$id]) ? $product->fetch() : false) : false;
+        $pdo = Database::conn();
 
-        $categories = Database::conn()->query('SELECT id, name, parent_id FROM categories ORDER BY parent_id, sort')->fetchAll();
-        $images = $id ? Database::conn()->prepare('SELECT id, path FROM product_images WHERE product_id = ? ORDER BY sort') : null;
-        $images = $id ? ($images->execute([$id]) ? $images->fetchAll() : []) : [];
-        $properties = $id ? Database::conn()->prepare('SELECT prop_key, prop_value FROM product_properties WHERE product_id = ? ORDER BY prop_key') : null;
-        $properties = $id ? ($properties->execute([$id]) ? $properties->fetchAll() : []) : [];
+        $product = null;
+        $images = [];
+        $properties = [];
+        if ($id) {
+            $stmt = $pdo->prepare('SELECT id, category_id, name, slug, price, quantity, description_short, description_full, meta_title, meta_description, show_on_tree, is_active FROM products WHERE id = ?');
+            $stmt->execute([$id]);
+            $product = $stmt->fetch() ?: null;
+            if ($product) {
+                $stmt = $pdo->prepare('SELECT path FROM product_images WHERE product_id = ? ORDER BY sort');
+                $stmt->execute([$id]);
+                $images = array_column($stmt->fetchAll(), 'path');
+                $stmt = $pdo->prepare('SELECT prop_key, prop_value FROM product_properties WHERE product_id = ? ORDER BY prop_key');
+                $stmt->execute([$id]);
+                $properties = $stmt->fetchAll();
+            }
+        }
 
-        View::render('products/edit', [
-            'product' => $product ?: null,
-            'categories' => $categories,
-            'images' => $images,
-            'properties' => $properties,
-            'error' => '',
-        ], 'kernel/Modules/admin/views');
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['product' => $product, 'images' => $images, 'properties' => $properties], JSON_UNESCAPED_UNICODE);
     }
 
     public function save(array $params = []): void
@@ -72,7 +80,7 @@ class Products
         ];
 
         if ($data['name'] === '' || $data['category_id'] === 0) {
-            $this->rerenderWithError($id, 'Заполните название и категорию');
+            $this->rerenderWithError('Заполните название и категорию');
             return;
         }
 
@@ -110,10 +118,10 @@ class Products
                 }
             }
 
-            header('Location: /admin/products');
+            header('Location: /admin/catalog?cat=' . $data['category_id']);
             exit;
         } catch (\Throwable $ex) {
-            $this->rerenderWithError($id, 'Ошибка сохранения: ' . $ex->getMessage());
+            $this->rerenderWithError('Ошибка сохранения: ' . $ex->getMessage());
         }
     }
 
@@ -127,7 +135,7 @@ class Products
 
         $id = (int)($_POST['id'] ?? 0);
         Database::conn()->prepare('DELETE FROM products WHERE id = ?')->execute([$id]);
-        header('Location: /admin/products');
+        header('Location: /admin/catalog');
         exit;
     }
 
@@ -168,18 +176,10 @@ class Products
         return trim($text, '-') ?: 'tovar';
     }
 
-    private function rerenderWithError(int $id, string $error): void
+    private function rerenderWithError(string $error): void
     {
-        $stmt = Database::conn()->prepare('SELECT * FROM products WHERE id = ?');
-        $stmt->execute([$id]);
-
-        View::render('products/edit', [
-            'product' => $id ? ($stmt->fetch() ?: null) : null,
-            'categories' => Database::conn()->query('SELECT id, name, parent_id FROM categories ORDER BY parent_id, sort')->fetchAll(),
-            'images' => [],
-            'properties' => [],
-            'error' => $error,
-            'form' => $_POST,
-        ], 'kernel/Modules/admin/views');
+        $cat = (int)($_POST['category_id'] ?? 0);
+        header('Location: /admin/catalog?cat=' . $cat . '&cerr=' . rawurlencode($error));
+        exit;
     }
 }

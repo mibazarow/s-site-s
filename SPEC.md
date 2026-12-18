@@ -241,13 +241,14 @@ Self-hosted система управления сайтом для интерн
 | **Контроллеры админки** |||
 | `Auth` | `kernel/Modules/admin/Controllers/Auth.php` | `Kernel\Modules\admin\Controllers` | Вход/выход админа |
 | `Backup` | `kernel/Modules/admin/Controllers/Backup.php` | `Kernel\Modules\admin\Controllers` | Скачивание бэкапа |
-| `Categories` | `kernel/Modules/admin/Controllers/Categories.php` | `Kernel\Modules\admin\Controllers` | CRUD дерева категорий |
+| `Categories` | `kernel/Modules/admin/Controllers/Categories.php` | `Kernel\Modules\admin\Controllers` | CRUD категорий (модалка в каталоге) |
+| `Catalog` | `kernel/Modules/admin/Controllers/Catalog.php` | `Kernel\Modules\admin\Controllers` | Каталог одной страницей: дерево категорий + товары категории |
 | `Dashboard` | `kernel/Modules/admin/Controllers/Dashboard.php` | `Kernel\Modules\admin\Controllers` | CRM: список заказов с фильтром по статусу |
 | `Media` | `kernel/Modules/admin/Controllers/Media.php` | `Kernel\Modules\admin\Controllers` | Медиа-библиотека: загрузка/список/удаление |
 | `Menu` | `kernel/Modules/admin/Controllers/Menu.php` | `Kernel\Modules\admin\Controllers` | Управление пунктами меню |
 | `Orders` | `kernel/Modules/admin/Controllers/Orders.php` | `Kernel\Modules\admin\Controllers` | Заказы: список, просмотр, статус (возврат остатков при отмене) |
 | `Pages` | `kernel/Modules/admin/Controllers/Pages.php` | `Kernel\Modules\admin\Controllers` | Страницы (WYSIWYG, HTML-фильтр) |
-| `Products` | `kernel/Modules/admin/Controllers/Products.php` | `Kernel\Modules\admin\Controllers` | Товары: CRUD, фото, свойства, теги |
+| `Products` | `kernel/Modules/admin/Controllers/Products.php` | `Kernel\Modules\admin\Controllers` | Товары: CRUD (модалка в каталоге), фото, свойства, теги; `data()` — JSON для модалки |
 | `Seo` | `kernel/Modules/admin/Controllers/Seo.php` | `Kernel\Modules\admin\Controllers` | Форс-регенерация sitemap |
 | `Settings` | `kernel/Modules/admin/Controllers/Settings.php` | `Kernel\Modules\admin\Controllers` | Настройки: сайт, SMTP, логотип/favicon, тест-письмо |
 | **Vendored** |||
@@ -321,3 +322,4 @@ Entry-скрипты (не классы): `public/index.php` (единствен
 14. ~~**Админка как модуль:**~~ решено (по требованию владельца, 18.12.2026): админка вынесена в модуль `kernel/Modules/admin/` (namespace `Kernel\Modules\admin\Controllers`, маршруты из манифеста `module.php`, вьюхи и scss — внутри модуля). Админка — единый фиксированный интерфейс, не рассчитанный на перевёрстку под проект; ядро остаётся витриной и движком, управление — подключаемым модулем. Модульная система (п.6.3) получила первое рабочее применение.
 15. ~~**Админка на Bootstrap:**~~ решено (по требованию владельца, 18.12.2026): интерфейс админки переведён на Bootstrap 5.3.9 (лицензия MIT, вендорен вручную в `public/assets/vendor/bootstrap/` с LICENSE — как TinyMCE и PHPMailer, без npm в рантайме). Используются штатные компоненты: offcanvas-сайдбар (на мобильных — выезжающий, на десктопе — колонка), таблицы `table`, формы `form-*`, карточки `card`, бейджи `badge`, alert'ы, btn-group фильтров. Кастомный scss админки сведён к палитре и мелочам (`kernel/Modules/admin/scss/`).
 16. ~~**Разделы «Сводка» и «Заказы»:**~~ решено (по требованию владельца, 18.12.2026): «Сводка» переименована в **CRM** и поглощает полный список заказов с фильтром по статусу; отдельный раздел «Заказы» упразднён — остались карточка заказа (`/admin/orders/view`) и смена статуса (`/admin/orders/status`) по прямым ссылкам из CRM. Раздел развивается как односторонняя CRM: управление заказами + счётчики (покупатели, новые заказы).
+17. ~~**Каталог одной страницей:**~~ решено (по требованию владельца, 18.12.2026): управление категориями и товарами объединено на странице `/admin/catalog` — слева дерево категорий (добавление/правка в модалке, удаление с подтверждением), справа список товаров выбранной категории; создание/правка товара — тоже модалка (данные подгружаются из `/admin/products/json`). Отдельные страницы `/admin/products`, `/admin/categories` и формы-редакторы удалены; в навигации один пункт «Каталог».

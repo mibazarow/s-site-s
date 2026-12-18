@@ -11,13 +11,11 @@ return [
     '/admin/password'      => ['Kernel\Modules\admin\Controllers\Auth', 'passwordForm'],
     '/admin/password/save' => ['Kernel\Modules\admin\Controllers\Auth', 'changePassword'],
 
-    '/admin/products'       => ['Kernel\Modules\admin\Controllers\Products', 'index'],
-    '/admin/products/edit'  => ['Kernel\Modules\admin\Controllers\Products', 'editForm'],
+    '/admin/catalog'         => ['Kernel\Modules\admin\Controllers\Catalog', 'index'],
+    '/admin/products/json'   => ['Kernel\Modules\admin\Controllers\Products', 'data'],
     '/admin/products/save'  => ['Kernel\Modules\admin\Controllers\Products', 'save'],
     '/admin/products/delete' => ['Kernel\Modules\admin\Controllers\Products', 'delete'],
 
-    '/admin/categories'       => ['Kernel\Modules\admin\Controllers\Categories', 'index'],
-    '/admin/categories/edit'  => ['Kernel\Modules\admin\Controllers\Categories', 'editForm'],
     '/admin/categories/save'  => ['Kernel\Modules\admin\Controllers\Categories', 'save'],
     '/admin/categories/delete' => ['Kernel\Modules\admin\Controllers\Categories', 'delete'],
 

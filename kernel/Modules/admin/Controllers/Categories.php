@@ -10,38 +10,6 @@ use Kernel\Core\View;
 
 class Categories
 {
-    public function index(array $params = []): void
-    {
-        Auth::requireAdmin();
-
-        $all = Database::conn()->query('SELECT * FROM categories ORDER BY parent_id, sort, id')->fetchAll();
-        $byParent = [];
-        foreach ($all as $row) {
-            $byParent[(int)($row['parent_id'] ?? 0)][] = $row;
-        }
-
-        View::render('categories/index', [
-            'tree' => $byParent,
-            'flat' => $all,
-        ], 'kernel/Modules/admin/views');
-    }
-
-    public function editForm(array $params = []): void
-    {
-        Auth::requireAdmin();
-
-        $id = (int)($_GET['id'] ?? 0);
-        $stmt = Database::conn()->prepare('SELECT * FROM categories WHERE id = ?');
-        $stmt->execute([$id]);
-        $category = $stmt->fetch() ?: null;
-
-        View::render('categories/edit', [
-            'category' => $category,
-            'parents' => Database::conn()->query('SELECT id, name, parent_id FROM categories ORDER BY parent_id, sort')->fetchAll(),
-            'error' => '',
-        ], 'kernel/Modules/admin/views');
-    }
-
     public function save(array $params = []): void
     {
         Auth::requireAdmin();
@@ -57,12 +25,8 @@ class Categories
         $sort = (int)($_POST['sort'] ?? 0);
 
         if ($name === '') {
-            View::render('categories/edit', [
-                'category' => ['id' => $id, 'name' => $name, 'parent_id' => $parentId, 'slug' => $slug, 'sort' => $sort],
-                'parents' => Database::conn()->query('SELECT id, name, parent_id FROM categories ORDER BY parent_id, sort')->fetchAll(),
-                'error' => 'Заполните название',
-            ], 'kernel/Modules/admin/views');
-            return;
+            header('Location: /admin/catalog?cerr=' . rawurlencode('Заполните название категории'));
+            exit;
         }
 
         // Защита от циклов: нельзя сделать родителем самого себя или потомка
@@ -70,7 +34,7 @@ class Categories
             $check = Database::conn()->prepare('SELECT id FROM categories WHERE id = ?');
             $check->execute([$parentId]);
             if ((int)$check->fetchColumn() === $id) {
-                header('Location: /admin/categories');
+                header('Location: /admin/catalog?cerr=' . rawurlencode('Родитель не может быть самой категорией'));
                 exit;
             }
         }
@@ -84,7 +48,7 @@ class Categories
                 ->execute([$parentId, $name, $slug, $sort]);
         }
 
-        header('Location: /admin/categories');
+        header('Location: /admin/catalog');
         exit;
     }
 
@@ -99,7 +63,7 @@ class Categories
         $id = (int)($_POST['id'] ?? 0);
         // CASCADE удалит поддерево и товары в нём
         Database::conn()->prepare('DELETE FROM categories WHERE id = ?')->execute([$id]);
-        header('Location: /admin/categories');
+        header('Location: /admin/catalog');
         exit;
     }
 }
