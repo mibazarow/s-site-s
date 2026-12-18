@@ -2,10 +2,6 @@
 /**
  * История заказов покупателя.
  */
-$statuses = [
-    'new' => 'Новый', 'collecting' => 'Собирается', 'shipped' => 'Отправлен',
-    'delivered' => 'Доставлен', 'cancelled' => 'Отменён',
-];
 ?>
 <h1>Мои заказы</h1>
 
@@ -19,7 +15,7 @@ $statuses = [
             <p>
                 <strong>Заказ <?= e($order['number']) ?></strong>
                 от <?= e(date('d.m.Y', strtotime($order['created_at']))) ?>
-                — <span class="status status--<?= e($order['status']) ?>"><?= e($statuses[$order['status']] ?? $order['status']) ?></span>
+                — <span class="status status--<?= e($order['status']) ?>"><?= e(order_status($order['status'])) ?></span>
                 — <strong><?= money($order['total']) ?></strong>
             </p>
             <form method="post" action="/account/reorder" class="inline">

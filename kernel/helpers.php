@@ -32,6 +32,12 @@ function money(float|string $amount): string
 /**
  * Транслит кириллицы в латиницу (для slug'ов, SPEC: ё→e).
  */
+function order_status(string $status): string
+{
+    $labels = ['new' => 'Новый', 'collecting' => 'Собирается', 'shipped' => 'Отправлен', 'delivered' => 'Доставлен', 'cancelled' => 'Отменён'];
+    return $labels[$status] ?? $status;
+}
+
 function translit(string $text): string
 {
     $map = [

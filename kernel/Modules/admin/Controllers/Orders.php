@@ -7,10 +7,16 @@ use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
 use Kernel\Core\Database;
 use Kernel\Core\View;
+use Kernel\Models\Order;
 
 class Orders
 {
-    public const STATUSES = ['new', 'collecting', 'shipped', 'delivered', 'cancelled'];
+    public const STATUSES = Order::STATUSES;
+
+    public const BADGES = [
+        'new' => 'text-bg-warning', 'collecting' => 'text-bg-info', 'shipped' => 'text-bg-primary',
+        'delivered' => 'text-bg-success', 'cancelled' => 'text-bg-danger',
+    ];
 
     public function view(array $params = []): void
     {
@@ -33,7 +39,6 @@ class Orders
         View::render('orders/view', [
             'order' => $order,
             'items' => $itemsStmt->fetchAll(),
-            'statuses' => self::STATUSES,
         ], 'kernel/Modules/admin/views');
     }
 

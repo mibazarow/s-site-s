@@ -16,6 +16,8 @@ use Kernel\Core\Model;
 
 class Order extends Model
 {
+    public const STATUSES = ['new', 'collecting', 'shipped', 'delivered', 'cancelled'];
+
     protected static string $table = 'orders';
     /**
      * Создаёт заказ из позиций корзины.

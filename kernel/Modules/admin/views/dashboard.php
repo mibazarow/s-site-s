@@ -2,14 +2,6 @@
 /**
  * CRM: заказы в двух режимах — таблица (с настройкой колонок) и канбан (колонки = статусы).
  */
-$statusLabels = [
-    'new' => 'Новый', 'collecting' => 'Собирается', 'shipped' => 'Отправлен',
-    'delivered' => 'Доставлен', 'cancelled' => 'Отменён',
-];
-$badges = [
-    'new' => 'text-bg-warning', 'collecting' => 'text-bg-info', 'shipped' => 'text-bg-primary',
-    'delivered' => 'text-bg-success', 'cancelled' => 'text-bg-danger',
-];
 $view = ($_GET['view'] ?? '') === 'kanban' ? 'kanban' : 'table';
 $byStatus = [];
 foreach (($orders ?? []) as $order) {
@@ -35,7 +27,7 @@ foreach (($orders ?? []) as $order) {
             <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Фильтр по статусу">
                 <a class="btn <?= ($filter ?? '') === '' ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="/admin">Все</a>
                 <?php foreach (($statuses ?? []) as $key): ?>
-                    <a class="btn <?= ($filter ?? '') === $key ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="/admin?status=<?= e($key) ?>"><?= e($statusLabels[$key] ?? $key) ?></a>
+                    <a class="btn <?= ($filter ?? '') === $key ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="/admin?status=<?= e($key) ?>"><?= e(order_status($key)) ?></a>
                 <?php endforeach; ?>
             </div>
             <div class="dropdown">
@@ -87,7 +79,7 @@ foreach (($orders ?? []) as $order) {
                         <td data-col="address"><?= e($order['address']) ?></td>
                         <td data-col="comment"><?= e($order['comment']) ?></td>
                         <td><?= money($order['total']) ?></td>
-                        <td><span class="badge <?= $badges[$order['status']] ?? 'text-bg-secondary' ?>"><?= e($statusLabels[$order['status']] ?? $order['status']) ?></span></td>
+                        <td><span class="badge <?= \Kernel\Modules\admin\Controllers\Orders::BADGES[$order['status']] ?? 'text-bg-secondary' ?>"><?= e(order_status($order['status'])) ?></span></td>
                         <td><a class="btn btn-outline-secondary btn-sm" href="/admin/orders/view?id=<?= (int)$order['id'] ?>">Открыть</a></td>
                     </tr>
                 <?php endforeach; ?>
@@ -103,7 +95,7 @@ foreach (($orders ?? []) as $order) {
         <?php foreach (($statuses ?? []) as $key): ?>
             <div class="crm-col" data-status="<?= e($key) ?>">
                 <div class="crm-col-head">
-                    <span><?= e($statusLabels[$key] ?? $key) ?></span>
+                    <span><?= e(order_status($key)) ?></span>
                     <span class="text-bg-secondary"><?= count($byStatus[$key] ?? []) ?></span>
                 </div>
                 <div class="crm-col-body">

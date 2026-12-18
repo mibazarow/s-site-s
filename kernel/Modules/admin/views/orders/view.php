@@ -2,17 +2,9 @@
 /**
  * Карточка заказа: состав, смена статуса.
  */
-$statuses = [
-    'new' => 'Новый', 'collecting' => 'Собирается', 'shipped' => 'Отправлен',
-    'delivered' => 'Доставлен', 'cancelled' => 'Отменён',
-];
-$badges = [
-    'new' => 'text-bg-warning', 'collecting' => 'text-bg-info', 'shipped' => 'text-bg-primary',
-    'delivered' => 'text-bg-success', 'cancelled' => 'text-bg-danger',
-];
 ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <h1 class="h3 mb-0">Заказ <?= e($order['number']) ?> <span class="badge <?= $badges[$order['status']] ?? 'text-bg-secondary' ?>"><?= e($statuses[$order['status']] ?? $order['status']) ?></span></h1>
+    <h1 class="h3 mb-0">Заказ <?= e($order['number']) ?> <span class="badge <?= \Kernel\Modules\admin\Controllers\Orders::BADGES[$order['status']] ?? 'text-bg-secondary' ?>"><?= e(order_status($order['status'])) ?></span></h1>
     <div class="d-flex gap-2">
         <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#orderModal">Редактировать заказ</button>
         <a class="btn btn-outline-secondary btn-sm" href="/admin">← К списку</a>
@@ -77,8 +69,8 @@ $badges = [
                     <div class="col-md-6">
                         <label class="form-label" for="ord-status">Статус</label>
                         <select class="form-select" id="ord-status" name="status">
-                            <?php foreach ($statuses as $key => $label): ?>
-                                <option value="<?= e($key) ?>" <?= $order['status'] === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+                            <?php foreach (\Kernel\Modules\admin\Controllers\Orders::STATUSES as $key): ?>
+                                <option value="<?= e($key) ?>" <?= $order['status'] === $key ? 'selected' : '' ?>><?= e(order_status($key)) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
