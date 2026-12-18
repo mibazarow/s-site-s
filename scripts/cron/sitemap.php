@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Запускается планировщиком хостинга: php /путь/cron/sitemap.php
  */
 
-require dirname(__DIR__) . '/kernel/bootstrap.php';
+require dirname(__DIR__, 2) . '/kernel/bootstrap.php';
 
 try {
     $file = \Kernel\Core\Seo::generateSitemap();

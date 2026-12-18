@@ -2,7 +2,7 @@
 # Деплой проекта на sites.camouf.ru через rsync.
 # Исключения: .git, storage (логи/загрузки живут на сервере), config (секреты), временные файлы.
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 rsync -az --delete \
   --exclude '.git' \

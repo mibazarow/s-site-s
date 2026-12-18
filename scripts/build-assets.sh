@@ -3,7 +3,7 @@
 # Источники: themes/default/scss/, kernel/Modules/admin/scss/, themes/default/js/.
 # Выход: public/assets/css/ и public/assets/js/*.min.*
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 mkdir -p public/assets/css public/assets/js
 

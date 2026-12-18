@@ -14,7 +14,7 @@ if (!APP_INSTALLED) {
 }
 
 $router = new \Kernel\Core\Router();
-$router->load(APP_ROOT . '/routes.php');
+$router->load(APP_ROOT . '/kernel/routes.php');
 
 foreach (modules() as $manifest) {
     if (!empty($manifest['routes']) && is_array($manifest['routes'])) {
