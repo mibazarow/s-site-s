@@ -7,7 +7,9 @@ return [
     '/admin'                => ['Controllers\Admin\Dashboard', 'index'],
     '/admin/login'          => ['Controllers\Admin\Auth', 'loginForm'],
     '/admin/login/post'     => ['Controllers\Admin\Auth', 'login'],
-    '/admin/logout'         => ['Controllers\Admin\Auth', 'logout'],
+    '/admin/logout'        => ['Controllers\Admin\Auth', 'logout'],
+    '/admin/password'      => ['Controllers\Admin\Auth', 'passwordForm'],
+    '/admin/password/save' => ['Controllers\Admin\Auth', 'changePassword'],
 
     '/admin/products'       => ['Controllers\Admin\Products', 'index'],
     '/admin/products/edit'  => ['Controllers\Admin\Products', 'editForm'],

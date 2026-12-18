@@ -27,6 +27,7 @@
             <a href="/admin/settings">Настройки</a>
         </nav>
         <div class="admin-sidebar-footer">
+            <a href="/admin/password">Сменить пароль</a>
             <a href="/" target="_blank">На сайт ↗</a>
             <a href="/admin/logout">Выйти</a>
         </div>
