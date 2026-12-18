@@ -7,10 +7,10 @@ $total = array_sum($counts ?? []);
 $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, &$cat): void {
     foreach (($tree[$parentId] ?? []) as $item): ?>
         <div class="d-flex align-items-center gap-1 py-1 border-bottom" style="padding-left: <?= 8 + $depth * 16 ?>px">
-            <a class="flex-grow-1 text-decoration-none small <?= $cat === (int)$item['id'] ? 'adm-active-link' : 'text-reset' ?>"
+            <a class="flex-grow-1 text-decoration-none small <?= $cat === (int)$item['id'] ? 'text-primary fw-semibold' : 'text-reset' ?>"
                href="/admin/catalog?cat=<?= (int)$item['id'] ?>"><?= e($item['name']) ?></a>
-            <span class="st st-count"><?= $counts[(int)$item['id']] ?? 0 ?></span>
-            <button type="button" class="icon-btn" title="Изменить" aria-label="Изменить категорию"
+            <span class="text-bg-light"><?= $counts[(int)$item['id']] ?? 0 ?></span>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Изменить" aria-label="Изменить категорию"
                     data-cat-edit data-id="<?= (int)$item['id'] ?>" data-name="<?= e($item['name']) ?>"
                     data-slug="<?= e($item['slug']) ?>" data-sort="<?= (int)$item['sort'] ?>"
                     data-parent="<?= (int)($item['parent_id'] ?? 0) ?>">&#9998;</button>
@@ -18,7 +18,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                   onsubmit="return confirm('Удалить категорию «<?= e($item['name']) ?>» вместе с подразделами и товарами?')">
                 <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
                 <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
-                <button type="submit" class="icon-btn icon-btn-danger" title="Удалить" aria-label="Удалить категорию">&#10005;</button>
+                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="Удалить" aria-label="Удалить категорию">&#10005;</button>
             </form>
         </div>
     <?php
@@ -43,9 +43,9 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
         <div class="card h-100">
             <div class="card-header fw-semibold">Категории</div>
             <div class="card-body p-2" style="max-height: 78vh; overflow-y: auto">
-                <a class="d-flex align-items-center gap-1 py-1 border-bottom text-decoration-none small <?= $cat === 0 ? 'adm-active-link' : 'text-reset' ?>" href="/admin/catalog">
+                <a class="d-flex align-items-center gap-1 py-1 border-bottom text-decoration-none small <?= $cat === 0 ? 'text-primary fw-semibold' : 'text-reset' ?>" href="/admin/catalog">
                     <span class="flex-grow-1">Все товары</span>
-                    <span class="st st-count"><?= $total ?></span>
+                    <span class="text-bg-light"><?= $total ?></span>
                 </a>
                 <?php $render(0, 0); ?>
             </div>
@@ -54,8 +54,8 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
     <div class="col-lg-9">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span class="fw-semibold">Товары<?= $catName !== null ? ': ' . e($catName) : '' ?> <span class="st st-count"><?= count($products ?? []) ?></span></span>
-                <button type="button" class="btn btn-outline-primary btn-sm prod-new">+ Добавить товар</button>
+                <span class="fw-semibold">Товары<?= $catName !== null ? ': ' . e($catName) : '' ?> <span class="text-bg-light"><?= count($products ?? []) ?></span></span>
+                <button type="button" class="btn btn-outline-secondary btn-sm prod-new">+ Добавить товар</button>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -75,9 +75,9 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                             <td><?= (int)$product['quantity'] ?></td>
                             <td>
                                 <?php if ($product['is_active']): ?>
-                                    <span class="st st-on">да</span>
+                                    <span class="text-bg-success">да</span>
                                 <?php else: ?>
-                                    <span class="st st-off">нет</span>
+                                    <span class="text-bg-secondary">нет</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-nowrap">

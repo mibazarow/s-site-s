@@ -7,8 +7,8 @@ $statusLabels = [
     'delivered' => 'Доставлен', 'cancelled' => 'Отменён',
 ];
 $badges = [
-    'new' => 'st st-new', 'collecting' => 'st st-collecting', 'shipped' => 'st st-shipped',
-    'delivered' => 'st st-delivered', 'cancelled' => 'st st-cancelled',
+    'new' => 'text-bg-warning', 'collecting' => 'text-bg-info', 'shipped' => 'text-bg-primary',
+    'delivered' => 'text-bg-success', 'cancelled' => 'text-bg-danger',
 ];
 $view = ($_GET['view'] ?? '') === 'kanban' ? 'kanban' : 'table';
 $byStatus = [];
@@ -33,9 +33,9 @@ foreach (($orders ?? []) as $order) {
     <div class="d-flex flex-wrap gap-2 align-items-center">
         <?php if ($view === 'table'): ?>
             <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Фильтр по статусу">
-                <a class="btn <?= ($filter ?? '') === '' ? 'btn-ink' : 'btn-outline-secondary' ?>" href="/admin">Все</a>
+                <a class="btn <?= ($filter ?? '') === '' ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="/admin">Все</a>
                 <?php foreach (($statuses ?? []) as $key): ?>
-                    <a class="btn <?= ($filter ?? '') === $key ? 'btn-ink' : 'btn-outline-secondary' ?>" href="/admin?status=<?= e($key) ?>"><?= e($statusLabels[$key] ?? $key) ?></a>
+                    <a class="btn <?= ($filter ?? '') === $key ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="/admin?status=<?= e($key) ?>"><?= e($statusLabels[$key] ?? $key) ?></a>
                 <?php endforeach; ?>
             </div>
             <div class="dropdown">
@@ -52,8 +52,8 @@ foreach (($orders ?? []) as $order) {
             </div>
         <?php endif; ?>
         <div class="btn-group btn-group-sm" role="group" aria-label="Режим просмотра">
-            <a class="btn <?= $view === 'table' ? 'btn-ink' : 'btn-outline-secondary' ?>" href="/admin">Таблица</a>
-            <a class="btn <?= $view === 'kanban' ? 'btn-ink' : 'btn-outline-secondary' ?>" href="/admin?view=kanban">Канбан</a>
+            <a class="btn <?= $view === 'table' ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="/admin">Таблица</a>
+            <a class="btn <?= $view === 'kanban' ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="/admin?view=kanban">Канбан</a>
         </div>
     </div>
 </div>
@@ -87,7 +87,7 @@ foreach (($orders ?? []) as $order) {
                         <td data-col="address"><?= e($order['address']) ?></td>
                         <td data-col="comment"><?= e($order['comment']) ?></td>
                         <td><?= money($order['total']) ?></td>
-                        <td><span class="badge <?= $badges[$order['status']] ?? 'st st-count' ?>"><?= e($statusLabels[$order['status']] ?? $order['status']) ?></span></td>
+                        <td><span class="badge <?= $badges[$order['status']] ?? 'text-bg-secondary' ?>"><?= e($statusLabels[$order['status']] ?? $order['status']) ?></span></td>
                         <td><a class="btn btn-outline-secondary btn-sm" href="/admin/orders/view?id=<?= (int)$order['id'] ?>">Открыть</a></td>
                     </tr>
                 <?php endforeach; ?>
@@ -104,7 +104,7 @@ foreach (($orders ?? []) as $order) {
             <div class="crm-col" data-status="<?= e($key) ?>">
                 <div class="crm-col-head">
                     <span><?= e($statusLabels[$key] ?? $key) ?></span>
-                    <span class="st st-count"><?= count($byStatus[$key] ?? []) ?></span>
+                    <span class="text-bg-secondary"><?= count($byStatus[$key] ?? []) ?></span>
                 </div>
                 <div class="crm-col-body">
                     <?php foreach (($byStatus[$key] ?? []) as $order): ?>

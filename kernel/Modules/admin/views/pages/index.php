@@ -27,9 +27,9 @@
                     <td><?= (int)$page['sort'] ?></td>
                     <td>
                         <?php if ($page['is_visible']): ?>
-                            <span class="st st-on">да</span>
+                            <span class="text-bg-success">да</span>
                         <?php else: ?>
-                            <span class="st st-off">нет</span>
+                            <span class="text-bg-secondary">нет</span>
                         <?php endif; ?>
                     </td>
                     <td><button type="button" class="btn btn-outline-secondary btn-sm" data-page-edit data-id="<?= (int)$page['id'] ?>">Изменить</button></td>

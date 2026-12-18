@@ -7,12 +7,12 @@ $statuses = [
     'delivered' => 'Доставлен', 'cancelled' => 'Отменён',
 ];
 $badges = [
-    'new' => 'st st-new', 'collecting' => 'st st-collecting', 'shipped' => 'st st-shipped',
-    'delivered' => 'st st-delivered', 'cancelled' => 'st st-cancelled',
+    'new' => 'text-bg-warning', 'collecting' => 'text-bg-info', 'shipped' => 'text-bg-primary',
+    'delivered' => 'text-bg-success', 'cancelled' => 'text-bg-danger',
 ];
 ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <h1 class="h3 mb-0">Заказ <?= e($order['number']) ?> <span class="badge <?= $badges[$order['status']] ?? 'st st-count' ?>"><?= e($statuses[$order['status']] ?? $order['status']) ?></span></h1>
+    <h1 class="h3 mb-0">Заказ <?= e($order['number']) ?> <span class="badge <?= $badges[$order['status']] ?? 'text-bg-secondary' ?>"><?= e($statuses[$order['status']] ?? $order['status']) ?></span></h1>
     <a class="btn btn-outline-secondary btn-sm" href="/admin">← К списку</a>
 </div>
 
