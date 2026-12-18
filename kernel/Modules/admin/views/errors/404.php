@@ -3,5 +3,5 @@
  * 404 админки.
  */
 ?>
-<h1>404 — не найдено</h1>
-<p><a class="btn" href="/admin">В админку</a></p>
+<h1 class="h3 mb-3">404 — не найдено</h1>
+<p><a class="btn btn-outline-secondary" href="/admin">В админку</a></p>

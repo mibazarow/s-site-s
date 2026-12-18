@@ -1,30 +1,44 @@
 <?php
 /**
- * Форма страницы. TinyMCE подключим на этапе вендоров; пока textarea.
+ * Форма страницы (редактор — TinyMCE).
  * @var array|null $page
  */
 ?>
-<h1><?= $page ? 'Редактирование страницы' : 'Новая страница' ?></h1>
+<h1 class="h3 mb-3"><?= $page ? 'Редактирование страницы' : 'Новая страница' ?></h1>
 
 <?php if (!empty($error)): ?>
-    <p class="admin-error"><?= e($error) ?></p>
+    <div class="alert alert-danger py-2 px-3"><?= e($error) ?></div>
 <?php endif; ?>
 
-<form method="post" action="/admin/pages/save" class="admin-form">
-    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
-    <?php if (!empty($page['id'])): ?>
-        <input type="hidden" name="id" value="<?= (int)$page['id'] ?>">
-    <?php endif; ?>
+<form method="post" action="/admin/pages/save" class="card admin-form-card">
+    <div class="card-body">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
+        <?php if (!empty($page['id'])): ?>
+            <input type="hidden" name="id" value="<?= (int)$page['id'] ?>">
+        <?php endif; ?>
 
-    <label>Заголовок <input type="text" name="title" value="<?= e($page['title'] ?? '') ?>" required></label>
-    <label>Slug (пусто — из заголовка) <input type="text" name="slug" value="<?= e($page['slug'] ?? '') ?>"></label>
-    <label>Сортировка <input type="number" name="sort" value="<?= e($page['sort'] ?? '0') ?>"></label>
-    <label>Содержимое
-        <textarea name="content_html" id="content_html" rows="14"><?= e($page['content_html'] ?? '') ?></textarea>
-    </label>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="pg-title">Заголовок</label>
+                <input type="text" class="form-control" id="pg-title" name="title" value="<?= e($page['title'] ?? '') ?>" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="pg-slug">Slug (пусто — из заголовка)</label>
+                <input type="text" class="form-control" id="pg-slug" name="slug" value="<?= e($page['slug'] ?? '') ?>">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="pg-sort">Сортировка</label>
+                <input type="number" class="form-control" id="pg-sort" name="sort" value="<?= e($page['sort'] ?? '0') ?>">
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="content_html">Содержимое</label>
+                <textarea class="form-control" name="content_html" id="content_html" rows="14"><?= e($page['content_html'] ?? '') ?></textarea>
+            </div>
+        </div>
 
-    <button type="submit" class="btn">Сохранить</button>
-    <a class="btn btn-ghost" href="/admin/pages">Отмена</a>
+        <button type="submit" class="btn btn-success mt-3">Сохранить</button>
+        <a class="btn btn-outline-secondary mt-3" href="/admin/pages">Отмена</a>
+    </div>
 </form>
 
 <script src="/assets/vendor/tinymce/tinymce.min.js"></script>

@@ -159,7 +159,7 @@ Self-hosted система управления сайтом для интерн
 │   ├── robots.txt     генерит установщик
 │   ├── sitemap.xml    генерит cron/движок
 │   ├── uploads → ../storage/uploads   симлинк для отдачи загрузок
-│   └── assets/        скомпилированные css/ js/ + img/ (демо, favicon) + vendor/ (TinyMCE + лицензия)
+│   └── assets/        скомпилированные css/ js/ + img/ (демо, favicon) + vendor/ (TinyMCE, Bootstrap + лицензии)
 ├── kernel/            ядро: все классы (простые файлы, без магии; namespaces Kernel\Core, Kernel\Models, Kernel\Controllers, Kernel\Modules)
 │   ├── bootstrap.php  конфиг, autoloader, сессии, APP_DEBUG, логирование
 │   ├── helpers.php    e(), t(), url(), money(), translit()
@@ -319,3 +319,4 @@ Entry-скрипты (не классы): `public/index.php` (единствен
 12. ~~**Файловая структура:**~~ решено (по требованию владельца, 18.12.2026): все классы собраны в `/kernel/` — поддиректории `Core/`, `Models/`, `Controllers/`, `Modules/` с namespaces `Kernel\Core`, `Kernel\Models`, `Kernel\Controllers`, `Kernel\Modules`; все ассеты (включая исходники SCSS/JS) сведены в `public/assets/`; тестовые скриншоты убраны из корня. Поток запроса, схема БД и поведение не изменились.
 13. ~~**Файловая структура темы:**~~ решено (по требованию владельца, 18.12.2026): всё, что отвечает за визуал, живёт вместе с темой — исходники `themes/default/scss/` и `themes/default/js/`, админка — `admin/scss/`; компиляция (build-assets.sh) кладет результат в `public/assets/css|js/` (наружу отдаётся только он). Layout разрезан на три редактируемых части: `partials/header.php` (верх: head+шапка+меню), контент (вьюхи страниц), `partials/footer.php` (низ: подвал+скрипты); `layout.php` — тонкая сборка.
 14. ~~**Админка как модуль:**~~ решено (по требованию владельца, 18.12.2026): админка вынесена в модуль `kernel/Modules/admin/` (namespace `Kernel\Modules\admin\Controllers`, маршруты из манифеста `module.php`, вьюхи и scss — внутри модуля). Админка — единый фиксированный интерфейс, не рассчитанный на перевёрстку под проект; ядро остаётся витриной и движком, управление — подключаемым модулем. Модульная система (п.6.3) получила первое рабочее применение.
+15. ~~**Админка на Bootstrap:**~~ решено (по требованию владельца, 18.12.2026): интерфейс админки переведён на Bootstrap 5.3.9 (лицензия MIT, вендорен вручную в `public/assets/vendor/bootstrap/` с LICENSE — как TinyMCE и PHPMailer, без npm в рантайме). Используются штатные компоненты: offcanvas-сайдбар (на мобильных — выезжающий, на десктопе — колонка), таблицы `table`, формы `form-*`, карточки `card`, бейджи `badge`, alert'ы, btn-group фильтров. Кастомный scss админки сведён к палитре и мелочам (`kernel/Modules/admin/scss/`).

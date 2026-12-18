@@ -3,25 +3,30 @@
  * Смена пароля админа.
  */
 ?>
-<h1>Смена пароля</h1>
+<h1 class="h3 mb-3">Смена пароля</h1>
 
 <?php if (!empty($saved)): ?>
-    <p class="admin-success">Пароль изменён.</p>
+    <div class="alert alert-success py-2 px-3">Пароль изменён.</div>
 <?php endif; ?>
 <?php if (!empty($error)): ?>
-    <p class="admin-error"><?= e($error) ?></p>
+    <div class="alert alert-danger py-2 px-3"><?= e($error) ?></div>
 <?php endif; ?>
 
-<form method="post" action="/admin/password/save" class="admin-form">
-    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
-    <label>Текущий пароль
-        <input type="password" name="current" required autocomplete="current-password">
-    </label>
-    <label>Новый пароль (минимум 6 символов)
-        <input type="password" name="password" required autocomplete="new-password">
-    </label>
-    <label>Повтори новый пароль
-        <input type="password" name="password2" required autocomplete="new-password">
-    </label>
-    <button type="submit" class="btn">Сменить пароль</button>
+<form method="post" action="/admin/password/save" class="card admin-form-card">
+    <div class="card-body">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
+        <div class="mb-3">
+            <label class="form-label" for="cur-pass">Текущий пароль</label>
+            <input type="password" class="form-control" id="cur-pass" name="current" required autocomplete="current-password">
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="new-pass">Новый пароль (минимум 6 символов)</label>
+            <input type="password" class="form-control" id="new-pass" name="password" required autocomplete="new-password">
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="new-pass2">Повтори новый пароль</label>
+            <input type="password" class="form-control" id="new-pass2" name="password2" required autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-success">Сменить пароль</button>
+    </div>
 </form>

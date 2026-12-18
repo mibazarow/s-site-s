@@ -11,15 +11,23 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree): void {
             </td>
             <td><?= e($cat['slug']) ?></td>
             <td><?= (int)$cat['sort'] ?></td>
-            <td><?= $cat['is_active'] ? '✓' : '—' ?></td>
-            <td class="actions">
-                <a class="btn btn-small" href="/admin/categories/edit?id=<?= (int)$cat['id'] ?>">Изменить</a>
-                <form method="post" action="/admin/categories/delete" class="inline"
-                      onsubmit="return confirm('Удалить категорию вместе с подразделами и товарами?')">
-                    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
-                    <input type="hidden" name="id" value="<?= (int)$cat['id'] ?>">
-                    <button type="submit" class="btn btn-small btn-danger">Удалить</button>
-                </form>
+            <td>
+                <?php if ($cat['is_active']): ?>
+                    <span class="badge text-bg-success">да</span>
+                <?php else: ?>
+                    <span class="badge text-bg-secondary">нет</span>
+                <?php endif; ?>
+            </td>
+            <td class="text-nowrap">
+                <div class="d-inline-flex gap-1">
+                    <a class="btn btn-outline-secondary btn-sm" href="/admin/categories/edit?id=<?= (int)$cat['id'] ?>">Изменить</a>
+                    <form method="post" action="/admin/categories/delete" class="d-inline"
+                          onsubmit="return confirm('Удалить категорию вместе с подразделами и товарами?')">
+                        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
+                        <input type="hidden" name="id" value="<?= (int)$cat['id'] ?>">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
+                    </form>
+                </div>
             </td>
         </tr>
     <?php
@@ -27,12 +35,20 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree): void {
     endforeach;
 };
 ?>
-<div class="page-head">
-    <h1>Категории</h1>
-    <a class="btn" href="/admin/categories/edit">+ Добавить категорию</a>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0">Категории</h1>
+    <a class="btn btn-success btn-sm" href="/admin/categories/edit">+ Добавить категорию</a>
 </div>
 
-<table class="admin-table">
-    <tr><th>Название</th><th>Slug</th><th>Сорт.</th><th>Активна</th><th></th></tr>
-    <?php $render(0, 0); ?>
-</table>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+            <tr><th>Название</th><th>Slug</th><th>Сорт.</th><th>Активна</th><th></th></tr>
+            </thead>
+            <tbody>
+            <?php $render(0, 0); ?>
+            </tbody>
+        </table>
+    </div>
+</div>

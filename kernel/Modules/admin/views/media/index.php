@@ -4,37 +4,50 @@
  * @var array $files
  */
 ?>
-<div class="page-head">
-    <h1>Медиа</h1>
-</div>
+<h1 class="h3 mb-3">Медиа</h1>
 
-<form method="post" action="/admin/media/upload" class="admin-form" enctype="multipart/form-data">
-    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
-    <label>Загрузить изображение (jpg/png/webp/gif, до 5 МБ)
-        <input type="file" name="file" accept="image/png,image/jpeg,image/webp,image/gif" required>
-    </label>
-    <button type="submit" class="btn">Загрузить</button>
+<form method="post" action="/admin/media/upload" class="card admin-form-card mb-3" enctype="multipart/form-data">
+    <div class="card-body">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-8">
+                <label class="form-label" for="media-file">Загрузить изображение (jpg/png/webp/gif, до 5 МБ)</label>
+                <input type="file" class="form-control" id="media-file" name="file" accept="image/png,image/jpeg,image/webp,image/gif" required>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-success w-100">Загрузить</button>
+            </div>
+        </div>
+    </div>
 </form>
 
 <?php if (empty($files)): ?>
-    <p>Библиотека пуста — загрузите первое изображение.</p>
+    <p class="text-muted">Библиотека пуста — загрузите первое изображение.</p>
 <?php else: ?>
-    <p class="hint">Скопируйте URL файла и вставьте в редактор страниц или в описание товара.</p>
-    <table class="admin-table">
-        <tr><th>Превью</th><th>MIME</th><th>URL</th><th></th></tr>
-        <?php foreach ($files as $f): ?>
-            <tr>
-                <td><?php if (str_starts_with((string)$f['mime'], 'image/')): ?><img src="<?= e($f['path']) ?>" alt="" style="max-height:48px"><?php endif; ?></td>
-                <td><?= e($f['mime']) ?></td>
-                <td><input type="text" readonly value="<?= e($f['path']) ?>" onclick="this.select()" style="width:100%"></td>
-                <td>
-                    <form method="post" action="/admin/media/delete" style="display:inline" onsubmit="return confirm('Удалить файл?')">
-                        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
-                        <input type="hidden" name="id" value="<?= (int)$f['id'] ?>">
-                        <button type="submit" class="btn btn-small">Удалить</button>
-                    </form>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-    </table>
+    <p class="text-muted small">Скопируйте URL файла и вставьте в редактор страниц или в описание товара.</p>
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr><th>Превью</th><th>MIME</th><th>URL</th><th></th></tr>
+                </thead>
+                <tbody>
+                <?php foreach ($files as $f): ?>
+                    <tr>
+                        <td><?php if (str_starts_with((string)$f['mime'], 'image/')): ?><img src="<?= e($f['path']) ?>" alt="" class="admin-thumb"><?php endif; ?></td>
+                        <td class="small text-muted"><?= e($f['mime']) ?></td>
+                        <td><input type="text" class="form-control form-control-sm font-monospace" readonly value="<?= e($f['path']) ?>" onclick="this.select()"></td>
+                        <td>
+                            <form method="post" action="/admin/media/delete" class="d-inline" onsubmit="return confirm('Удалить файл?')">
+                                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
+                                <input type="hidden" name="id" value="<?= (int)$f['id'] ?>">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
 <?php endif; ?>
