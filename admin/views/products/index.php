@@ -26,7 +26,7 @@
                 <a class="btn btn-small" href="/admin/products/edit?id=<?= (int)$product['id'] ?>">Изменить</a>
                 <form method="post" action="/admin/products/delete" class="inline"
                       onsubmit="return confirm('Удалить товар?')">
-                    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+                    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
                     <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
                     <button type="submit" class="btn btn-small btn-danger">Удалить</button>
                 </form>

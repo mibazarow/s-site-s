@@ -13,7 +13,7 @@
 - PHP 8.5+, MariaDB 10+ (MySQL-совместимо). Без фреймворков.
 - **Никаких Composer, npm-зависимостей в рантайме.** Проект самодостаточен: всё лежит в репозитории. Сторонние библиотеки (TinyMCE, PHPMailer, библиотека поиска по отпечаткам) — вручную в `/assets/vendor/<name>/` вместе с их лицензионными файлами.
 - Шаблонизатор — чистые PHP-вьюхи. Не вводить Twig/Blade/свой парсер.
-- Ядро в `/core`: Router, Database (PDO), View, Auth, Csrf, Settings — простые файлы, без магии, без DI-контейнеров, без автозагрузчика-магии (достаточно `spl_autoload_register` для своих классов).
+- Ядро в `/kernel` (namespaces `Kernel\Core`, `Kernel\Models`, `Kernel\Controllers`, `Kernel\Modules`): Router, Database (PDO), View, Auth, Csrf, Settings — простые файлы, без магии, без DI-контейнеров, без автозагрузчика-магии (достаточно `spl_autoload_register` для своих классов). Модели — `kernel/Models/`, контроллеры — `kernel/Controllers/` (+ `Admin/`), модули — `kernel/Modules/`.
 - Тема — одна, `/themes/default/`, шаблоны должны быть читаемы владельцем проекта без погружения.
 - Лицензия распространения — MIT; файл LICENSE в корне.
 
@@ -67,6 +67,7 @@
 - [x] Git-репозиторий инициализирован, коммиты крупные и редкие — на вехи
 - [x] Vendoring: TinyMCE 6.8.6 (MIT) → `public/assets/vendor/tinymce` (с `langs/ru.js`); PHPMailer 7.5 (LGPL) → `/vendor/phpmailer`
 - [x] Скелет + ядро: Router, Database, View, Auth, Csrf, Settings, Cart, Mailer, Seo, Backup, Html (whitelist-фильтр), Model (микро-ORM)
+- [x] Файловая структура (18.12.2026): ядро в `/kernel` (Kernel\Core/Models/Controllers/Modules), все ассеты + исходники SCSS/JS в `public/assets/`, тестовые скриншоты убраны из корня; смена пароля админа — `/admin/password`
 - [x] Витрина: главная с «живой ёлкой», дерево категорий, карточка товара, фильтры (цена/теги/свойства), поиск FULLTEXT, пагинация, ЧПУ
 - [x] Корзина и заказы: гость/авторизованный, оформление со списанием остатков в транзакции, страница успеха, номера ЕЛ-XXXXXX
 - [x] Кабинет покупателя: регистрация/вход, сброс пароля по email (токен на час), история заказов, повтор в один клик

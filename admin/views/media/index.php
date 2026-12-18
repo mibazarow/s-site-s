@@ -9,7 +9,7 @@
 </div>
 
 <form method="post" action="/admin/media/upload" class="admin-form" enctype="multipart/form-data">
-    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
     <label>Загрузить изображение (jpg/png/webp/gif, до 5 МБ)
         <input type="file" name="file" accept="image/png,image/jpeg,image/webp,image/gif" required>
     </label>
@@ -29,7 +29,7 @@
                 <td><input type="text" readonly value="<?= e($f['path']) ?>" onclick="this.select()" style="width:100%"></td>
                 <td>
                     <form method="post" action="/admin/media/delete" style="display:inline" onsubmit="return confirm('Удалить файл?')">
-                        <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+                        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
                         <input type="hidden" name="id" value="<?= (int)$f['id'] ?>">
                         <button type="submit" class="btn btn-small">Удалить</button>
                     </form>

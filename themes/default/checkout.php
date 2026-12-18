@@ -40,7 +40,7 @@
     </table>
 
     <form method="post" action="/oformlenie">
-        <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
 
         <label>Имя <input type="text" name="customer_name" value="<?= e($form['customer_name'] ?? '') ?>" required></label>
         <label>Телефон <input type="tel" name="phone" value="<?= e($form['phone'] ?? '') ?>" required></label>

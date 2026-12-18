@@ -10,14 +10,14 @@
 <?php elseif (!empty($error)): ?>
     <div class="errors"><p><?= e($error) ?></p></div>
     <form method="post" action="/forgot/post">
-        <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
         <label>Email <input type="email" name="email" required></label>
         <button type="submit" class="button-gold">Отправить ссылку</button>
     </form>
 <?php else: ?>
     <p>Укажите email — пришлём ссылку для смены пароля.</p>
     <form method="post" action="/forgot/post">
-        <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
         <label>Email <input type="email" name="email" required></label>
         <button type="submit" class="button-gold">Отправить ссылку</button>
     </form>

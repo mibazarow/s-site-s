@@ -10,7 +10,7 @@
 <?php endif; ?>
 
 <form method="post" action="/login/post">
-    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
     <label>Email <input type="email" name="email" required></label>
     <label>Пароль <input type="password" name="password" required></label>
     <button type="submit" class="button-gold">Войти</button>

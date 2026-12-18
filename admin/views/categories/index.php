@@ -16,7 +16,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree): void {
                 <a class="btn btn-small" href="/admin/categories/edit?id=<?= (int)$cat['id'] ?>">Изменить</a>
                 <form method="post" action="/admin/categories/delete" class="inline"
                       onsubmit="return confirm('Удалить категорию вместе с подразделами и товарами?')">
-                    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+                    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
                     <input type="hidden" name="id" value="<?= (int)$cat['id'] ?>">
                     <button type="submit" class="btn btn-small btn-danger">Удалить</button>
                 </form>

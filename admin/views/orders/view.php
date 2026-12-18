@@ -38,7 +38,7 @@ $statuses = [
 
 <h2>Статус: <?= e($statuses[$order['status']] ?? $order['status']) ?></h2>
 <form method="post" action="/admin/orders/status" class="admin-form">
-    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
     <input type="hidden" name="id" value="<?= (int)$order['id'] ?>">
     <label>Сменить статус
         <select name="status">

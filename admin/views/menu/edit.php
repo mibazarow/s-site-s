@@ -14,7 +14,7 @@ $isChecked = !empty($item['id']) ? (int)($item['is_active'] ?? 0) === 1 : true;
 <?php endif; ?>
 
 <form method="post" action="/admin/menu/save" class="admin-form">
-    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
     <?php if (!empty($item['id'])): ?>
         <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
     <?php endif; ?>

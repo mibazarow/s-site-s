@@ -11,7 +11,7 @@
 <?php endif; ?>
 
 <form method="post" action="/admin/categories/save" class="admin-form">
-    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
     <?php if (!empty($category['id'])): ?>
         <input type="hidden" name="id" value="<?= (int)$category['id'] ?>">
     <?php endif; ?>

@@ -33,7 +33,7 @@ $typeLabels = ['category' => 'Категория', 'page' => 'Страница',
                 <td>
                     <a class="btn btn-small" href="/admin/menu/edit?id=<?= (int)$item['id'] ?>">Изменить</a>
                     <form method="post" action="/admin/menu/delete" style="display:inline" onsubmit="return confirm('Удалить пункт меню?')">
-                        <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+                        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
                         <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
                         <button type="submit" class="btn btn-small">Удалить</button>
                     </form>

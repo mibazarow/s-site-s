@@ -6,10 +6,10 @@ declare(strict_types=1);
  * Запускается планировщиком хостинга: php /путь/cron/sitemap.php
  */
 
-require dirname(__DIR__) . '/core/bootstrap.php';
+require dirname(__DIR__) . '/kernel/bootstrap.php';
 
 try {
-    $file = Seo::generateSitemap();
+    $file = \Kernel\Core\Seo::generateSitemap();
     echo 'Sitemap обновлён: ' . $file . PHP_EOL;
 } catch (Throwable $e) {
     fwrite(STDERR, 'Ошибка sitemap: ' . $e->getMessage() . PHP_EOL);

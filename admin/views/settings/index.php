@@ -9,13 +9,13 @@
     <p class="admin-success">Настройки сохранены.</p>
 <?php endif; ?>
 <?php if (($test ?? '') === 'ok'): ?>
-    <p class="admin-success">Тестовое письмо отправлено — проверьте почту <?= e(\Settings::get('site_email', '')) ?>.</p>
+    <p class="admin-success">Тестовое письмо отправлено — проверьте почту <?= e(\Kernel\Core\Settings::get('site_email', '')) ?>.</p>
 <?php elseif (($test ?? '') === 'error'): ?>
     <p class="admin-error">Почта не работает: <?= e($testMsg ?: 'неизвестная ошибка') ?>. Проверьте SMTP-настройки или логов.</p>
 <?php endif; ?>
 
 <form method="post" action="/admin/settings/save" class="admin-form" enctype="multipart/form-data">
-    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
 
     <?php foreach (($labels ?? []) as $key => $label): ?>
         <label><?= e($label) ?>
@@ -37,7 +37,7 @@
 
 <h2>Тест почты</h2>
 <form method="post" action="/admin/settings/test-email" class="admin-form">
-    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
-    <p class="hint">Отправит тестовое письмо на email продавца (<?= e(\Settings::get('site_email', '')) ?>). Сначала сохраните настройки.</p>
+    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
+    <p class="hint">Отправит тестовое письмо на email продавца (<?= e(\Kernel\Core\Settings::get('site_email', '')) ?>). Сначала сохраните настройки.</p>
     <button type="submit" class="btn">Отправить тестовое письмо</button>
 </form>

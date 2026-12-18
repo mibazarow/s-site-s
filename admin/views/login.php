@@ -16,7 +16,7 @@
     <?php if (!empty($error)): ?>
         <p class="login-error"><?= e($error) ?></p>
     <?php endif; ?>
-    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
     <label>Логин <input type="text" name="login" required autofocus></label>
     <label>Пароль <input type="password" name="password" required></label>
     <button type="submit">Войти</button>

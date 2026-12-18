@@ -13,7 +13,7 @@
 <?php endif; ?>
 
 <form method="post" action="/admin/password/save" class="admin-form">
-    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
     <label>Текущий пароль
         <input type="password" name="current" required autocomplete="current-password">
     </label>

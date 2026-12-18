@@ -9,7 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Админка — Ёлочный дворик</title>
-    <meta name="csrf" content="<?= \Csrf::token() ?>">
+    <meta name="csrf" content="<?= \Kernel\Core\Csrf::token() ?>">
     <link rel="stylesheet" href="/assets/css/admin.min.css">
 </head>
 <body class="admin">

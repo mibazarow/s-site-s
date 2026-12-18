@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Единая точка входа: bootstrap → роутер → контроллер.
  */
 
-require dirname(__DIR__) . '/core/bootstrap.php';
+require dirname(__DIR__) . '/kernel/bootstrap.php';
 
 if (!APP_INSTALLED) {
     http_response_code(503);
@@ -13,7 +13,7 @@ if (!APP_INSTALLED) {
     exit;
 }
 
-$router = new Router();
+$router = new \Kernel\Core\Router();
 $router->load(APP_ROOT . '/routes.php');
 $router->load(APP_ROOT . '/routes-admin.php');
 

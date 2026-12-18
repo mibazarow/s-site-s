@@ -13,7 +13,7 @@ $form = $form ?? ($product ?? []);
 <?php endif; ?>
 
 <form method="post" action="/admin/products/save" enctype="multipart/form-data" class="admin-form">
-    <input type="hidden" name="csrf" value="<?= \Csrf::token() ?>">
+    <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
     <?php if ($isEdit): ?>
         <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
     <?php endif; ?>
