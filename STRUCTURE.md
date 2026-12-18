@@ -25,6 +25,7 @@ scripts/              инструменты: deploy.sh, build-assets.sh, smoke.
 storage/              logs/, uploads/, backups/ — вне git
 config/               config.php — генерит установщик, вне git
 vendor/               сторонние библиотеки без Composer (PHPMailer)
+stream_cover.png      обложка YouTube-роликов: живёт в корне, на сервер не деплоится
 lang/                 словари интерфейса (ru.php)
 ```
 
