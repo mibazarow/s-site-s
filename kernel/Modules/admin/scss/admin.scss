@@ -1,51 +1,246 @@
 // Админка поверх Bootstrap 5 (public/assets/vendor/bootstrap/bootstrap.min.css).
-// Здесь — только наша палитра и мелочи, всё остальное даёт Bootstrap.
-// Палитра та же, что у витрины (themes/default/scss/main.scss).
+// Токены: :root (canvas/surface/ink/accent/…), ниже — компоненты и точечные
+// переопределения bootstrap через его же CSS-переменные (--bs-btn-*).
 
-$green-deep: #1b5e20;
-$green: #2e7d32;
-$gold: #f9a825;
-$paper: #f4f6f4;
-$ink: #263238;
+:root {
+  --adm-canvas: #f4f4f2;
+  --adm-surface: #ffffff;
+  --adm-ink: #1b1e23;
+  --adm-muted: #667085;
+  --adm-border: #e7e5e1;
+  --adm-accent: #b45309;
+  --adm-accent-hover: #92400e;
+  --adm-accent-soft: #fbf1e4;
+  --adm-sidebar: #14171b;
+  --adm-sidebar-ink: #aeb4bd;
+  --adm-sidebar-active: #232830;
+  --adm-radius: 12px;
+  --adm-shadow: 0 1px 2px rgba(18, 22, 28, 0.05), 0 1px 3px rgba(18, 22, 28, 0.06);
+
+  // bootstrap следует за нами
+  --bs-border-radius: 0.65rem;
+  --bs-border-radius-sm: 0.45rem;
+  --bs-border-radius-lg: 0.85rem;
+  --bs-link-color-rgb: 146, 64, 14;
+  --bs-link-color: var(--adm-accent-hover);
+  --bs-link-hover-color-rgb: 180, 83, 9;
+  --bs-link-hover-color: var(--adm-accent);
+}
 
 body.admin-body {
-  background: $paper;
-  color: $ink;
+  background: var(--adm-canvas);
+  color: var(--adm-ink);
+  font-size: 0.925rem;
+}
+
+body.admin-body h1 {
+  font-size: 1.3rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+// ---------- Кнопки ----------
+.btn-primary {
+  --bs-btn-bg: var(--adm-accent);
+  --bs-btn-border-color: var(--adm-accent);
+  --bs-btn-hover-bg: var(--adm-accent-hover);
+  --bs-btn-hover-border-color: var(--adm-accent-hover);
+  --bs-btn-active-bg: var(--adm-accent-hover);
+  --bs-btn-active-border-color: var(--adm-accent-hover);
+  --bs-btn-disabled-bg: var(--adm-accent);
+  --bs-btn-disabled-border-color: var(--adm-accent);
+  --bs-btn-focus-shadow-rgb: 180, 83, 9;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--adm-accent);
+  --bs-btn-border-color: var(--adm-accent);
+  --bs-btn-hover-bg: var(--adm-accent-soft);
+  --bs-btn-hover-border-color: var(--adm-accent);
+  --bs-btn-hover-color: var(--adm-accent-hover);
+  --bs-btn-active-bg: var(--adm-accent-soft);
+  --bs-btn-active-border-color: var(--adm-accent);
+  --bs-btn-active-color: var(--adm-accent-hover);
+}
+
+.btn-ink {
+  --bs-btn-bg: var(--adm-ink);
+  --bs-btn-border-color: var(--adm-ink);
+  --bs-btn-color: #fff;
+  --bs-btn-hover-bg: #2a2f37;
+  --bs-btn-hover-border-color: #2a2f37;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: #2a2f37;
+  --bs-btn-active-border-color: #2a2f37;
+  --bs-btn-active-color: #fff;
+}
+
+// ---------- Формы ----------
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--adm-accent);
+  box-shadow: 0 0 0 0.2rem rgba(180, 83, 9, 0.12);
+}
+
+.form-label { font-weight: 550; font-size: 0.85rem; }
+
+// ---------- Карточки и таблицы ----------
+.card {
+  border: 1px solid var(--adm-border);
+  box-shadow: var(--adm-shadow);
+}
+
+.card-header {
+  background: var(--adm-surface);
+  border-bottom: 1px solid var(--adm-border);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.table {
+  --bs-table-border-color: var(--adm-border);
+  font-variant-numeric: tabular-nums;
+
+  thead th {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--adm-muted);
+    background: var(--adm-surface);
+  }
+
+  tbody tr:hover { background: #fafaf8; }
+}
+
+.admin-form-card { max-width: 860px; }
+
+//Иконочные кнопки без рамки (дерево категорий)
+.icon-btn {
+  border: 0;
+  background: transparent;
+  color: var(--adm-muted);
+  padding: 2px 6px;
+  border-radius: 6px;
+  line-height: 1;
+
+  &:hover { color: var(--adm-ink); background: #f0efec; }
+}
+
+.icon-btn-danger:hover { color: #b42318; background: #fee4e2; }
+
+// ---------- Статус-пилюли ----------
+.st {
+  display: inline-block;
+  padding: 0.3em 0.7em;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.st-new        { background: #fef3c7; color: #92400e; }
+.st-collecting { background: #e0f2fe; color: #075985; }
+.st-shipped    { background: #e0e7ff; color: #3730a3; }
+.st-delivered  { background: #dcfce7; color: #166534; }
+.st-cancelled  { background: #fee2e2; color: #991b1b; }
+.st-on         { background: #dcfce7; color: #166534; }
+.st-off,
+.st-count      { background: #eef0f2; color: #5b6470; }
+
+.adm-active-link { color: var(--adm-accent) !important; font-weight: 600; }
+
+.empty-state {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--adm-muted);
+}
+
+// ---------- Превью ----------
+.admin-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  background: #f2f1ee;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+}
+
+.admin-img-80 {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+  background: #f2f1ee;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
 }
 
 // ---------- Сайдбар ----------
 .admin-sidebar {
-  background: $green-deep;
+  background: var(--adm-sidebar);
 
   .admin-brand {
-    color: $gold;
-    font-weight: 700;
-    font-size: 1.1rem;
-    padding: 16px 16px 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 16px 14px;
+    color: #fff;
+    font-weight: 650;
+    font-size: 0.95rem;
+    line-height: 1.2;
+
+    small {
+      display: block;
+      color: var(--adm-sidebar-ink);
+      font-weight: 400;
+      font-size: 0.75rem;
+    }
   }
 
-  .offcanvas-title { color: $gold; }
+  .offcanvas-title { color: #fff; }
 
   .nav-link {
-    color: #e8f5e9;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
     border-radius: 8px;
+    color: var(--adm-sidebar-ink);
+    font-size: 0.9rem;
 
-    &:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+    svg { flex: 0 0 auto; }
+
+    &:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
 
     &.active {
-      background: rgba(255, 255, 255, 0.18);
-      color: $gold;
+      background: var(--adm-sidebar-active);
+      color: #fff;
       font-weight: 600;
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 7px;
+        bottom: 7px;
+        width: 3px;
+        border-radius: 2px;
+        background: var(--adm-accent);
+      }
     }
   }
 
   .admin-sidebar-footer {
-    border-color: rgba(255, 255, 255, 0.2) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
 
     a {
-      color: #a5d6a7;
+      display: inline-block;
+      color: #8a919c;
       text-decoration: none;
-      line-height: 1.9;
+      line-height: 2;
+      font-size: 0.82rem;
 
       &:hover { color: #fff; }
     }
@@ -54,47 +249,24 @@ body.admin-body {
   // На экранах ≥lg сайдбар — обычная колонка (offcanvas-lg), задаём ширину.
   // Bootstrap там ставит background-color: transparent !important — перебиваем.
   @media (min-width: 992px) {
-    width: 250px;
-    flex: 0 0 250px;
-    background-color: $green-deep !important;
+    width: 240px;
+    flex: 0 0 240px;
+    background-color: var(--adm-sidebar) !important;
   }
 }
 
 .admin-main { min-width: 0; }
 
-// ---------- Карточки и формы ----------
-.admin-form-card {
-  max-width: 860px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-}
-
-.card { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
-
-// ---------- Превью ----------
-.admin-thumb {
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-  background: #f1f8e9;
-  border-radius: 6px;
-}
-
-.admin-img-80 {
-  width: 80px;
-  height: 80px;
-  object-fit: contain;
-  background: #f1f8e9;
-  border-radius: 8px;
-}
-
 // ---------- Канбан CRM ----------
+.crm-kanban { padding-bottom: 8px; }
+
 .crm-col {
   min-width: 260px;
   max-width: 300px;
   flex: 0 0 auto;
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  background: #edecea;
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius);
 }
 
 .crm-col-head {
@@ -102,8 +274,9 @@ body.admin-body {
   justify-content: space-between;
   align-items: center;
   padding: 10px 12px;
-  border-bottom: 1px solid #eef2ee;
+  border-bottom: 1px solid var(--adm-border);
   font-weight: 600;
+  font-size: 0.85rem;
 }
 
 .crm-col-body {
@@ -114,22 +287,27 @@ body.admin-body {
 }
 
 .crm-col-over {
-  outline: 2px dashed $green;
+  outline: 2px dashed var(--adm-accent);
   outline-offset: -4px;
 }
 
 .crm-card {
   cursor: grab;
+  border: 1px solid var(--adm-border);
+  box-shadow: 0 1px 2px rgba(18, 22, 28, 0.04);
 
+  &:hover { box-shadow: 0 2px 6px rgba(18, 22, 28, 0.1); }
   &:active { cursor: grabbing; }
 }
 
 // ---------- Вход ----------
 body.admin-login-page {
-  background: linear-gradient(160deg, $green-deep, #0d3311);
+  background: var(--adm-sidebar);
 }
 
 .login-card {
-  width: 340px;
+  width: 360px;
   max-width: 92vw;
+  border: 0;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }

@@ -7,10 +7,10 @@ $total = array_sum($counts ?? []);
 $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, &$cat): void {
     foreach (($tree[$parentId] ?? []) as $item): ?>
         <div class="d-flex align-items-center gap-1 py-1 border-bottom" style="padding-left: <?= 8 + $depth * 16 ?>px">
-            <a class="flex-grow-1 text-decoration-none small <?= $cat === (int)$item['id'] ? 'fw-semibold text-success' : 'text-reset' ?>"
+            <a class="flex-grow-1 text-decoration-none small <?= $cat === (int)$item['id'] ? 'adm-active-link' : 'text-reset' ?>"
                href="/admin/catalog?cat=<?= (int)$item['id'] ?>"><?= e($item['name']) ?></a>
-            <span class="badge text-bg-light"><?= $counts[(int)$item['id']] ?? 0 ?></span>
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Изменить"
+            <span class="st st-count"><?= $counts[(int)$item['id']] ?? 0 ?></span>
+            <button type="button" class="icon-btn" title="Изменить" aria-label="Изменить категорию"
                     data-cat-edit data-id="<?= (int)$item['id'] ?>" data-name="<?= e($item['name']) ?>"
                     data-slug="<?= e($item['slug']) ?>" data-sort="<?= (int)$item['sort'] ?>"
                     data-parent="<?= (int)($item['parent_id'] ?? 0) ?>">&#9998;</button>
@@ -18,7 +18,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                   onsubmit="return confirm('Удалить категорию «<?= e($item['name']) ?>» вместе с подразделами и товарами?')">
                 <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
                 <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
-                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="Удалить">&#10005;</button>
+                <button type="submit" class="icon-btn icon-btn-danger" title="Удалить" aria-label="Удалить категорию">&#10005;</button>
             </form>
         </div>
     <?php
@@ -29,8 +29,8 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h1 class="h3 mb-0">Каталог</h1>
     <div class="d-flex gap-2">
-        <button type="button" class="btn btn-success btn-sm" id="cat-new">+ Категория</button>
-        <button type="button" class="btn btn-success btn-sm prod-new">+ Товар</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="cat-new">+ Категория</button>
+        <button type="button" class="btn btn-primary btn-sm prod-new">+ Товар</button>
     </div>
 </div>
 
@@ -43,9 +43,9 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
         <div class="card h-100">
             <div class="card-header fw-semibold">Категории</div>
             <div class="card-body p-2" style="max-height: 78vh; overflow-y: auto">
-                <a class="d-flex align-items-center gap-1 py-1 border-bottom text-decoration-none small <?= $cat === 0 ? 'fw-semibold text-success' : 'text-reset' ?>" href="/admin/catalog">
+                <a class="d-flex align-items-center gap-1 py-1 border-bottom text-decoration-none small <?= $cat === 0 ? 'adm-active-link' : 'text-reset' ?>" href="/admin/catalog">
                     <span class="flex-grow-1">Все товары</span>
-                    <span class="badge text-bg-light"><?= $total ?></span>
+                    <span class="st st-count"><?= $total ?></span>
                 </a>
                 <?php $render(0, 0); ?>
             </div>
@@ -54,8 +54,8 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
     <div class="col-lg-9">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span class="fw-semibold">Товары<?= $catName !== null ? ': ' . e($catName) : '' ?> <span class="badge text-bg-light"><?= count($products ?? []) ?></span></span>
-                <button type="button" class="btn btn-outline-success btn-sm prod-new">+ Добавить товар</button>
+                <span class="fw-semibold">Товары<?= $catName !== null ? ': ' . e($catName) : '' ?> <span class="st st-count"><?= count($products ?? []) ?></span></span>
+                <button type="button" class="btn btn-outline-primary btn-sm prod-new">+ Добавить товар</button>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -75,9 +75,9 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                             <td><?= (int)$product['quantity'] ?></td>
                             <td>
                                 <?php if ($product['is_active']): ?>
-                                    <span class="badge text-bg-success">да</span>
+                                    <span class="st st-on">да</span>
                                 <?php else: ?>
-                                    <span class="badge text-bg-secondary">нет</span>
+                                    <span class="st st-off">нет</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-nowrap">
@@ -93,7 +93,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                         </tr>
                     <?php endforeach; ?>
                     <?php if (empty($products)): ?>
-                        <tr><td colspan="6" class="text-muted text-center py-4">В этой категории пока нет товаров — добавьте первый.</td></tr>
+                        <tr><td colspan="6" class="empty-state">В этой категории пока нет товаров — добавьте первый.</td></tr>
                     <?php endif; ?>
                     </tbody>
                 </table>
@@ -138,7 +138,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                <button type="submit" class="btn btn-success">Сохранить</button>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
             </div>
         </form>
     </div>
@@ -215,7 +215,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                <button type="submit" class="btn btn-success">Сохранить</button>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
             </div>
         </form>
     </div>

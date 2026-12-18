@@ -53,7 +53,7 @@
         </div>
     </div>
 
-    <button type="submit" class="btn btn-success">Сохранить</button>
+    <button type="submit" class="btn btn-primary">Сохранить</button>
 </form>
 
 <h2 class="h5 mb-2 mt-4">Тест почты</h2>
@@ -61,6 +61,6 @@
     <div class="card-body">
         <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::token() ?>">
         <p class="text-muted small">Отправит тестовое письмо на email продавца (<?= e(\Kernel\Core\Settings::get('site_email', '')) ?>). Сначала сохраните настройки.</p>
-        <button type="submit" class="btn btn-outline-success">Отправить тестовое письмо</button>
+        <button type="submit" class="btn btn-outline-secondary">Отправить тестовое письмо</button>
     </div>
 </form>

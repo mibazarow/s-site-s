@@ -6,7 +6,7 @@
 ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h1 class="h3 mb-0">Страницы</h1>
-    <button type="button" class="btn btn-success btn-sm page-new">+ Добавить страницу</button>
+    <button type="button" class="btn btn-primary btn-sm page-new">+ Добавить страницу</button>
 </div>
 
 <?php if (!empty($cerr)): ?>
@@ -27,16 +27,16 @@
                     <td><?= (int)$page['sort'] ?></td>
                     <td>
                         <?php if ($page['is_visible']): ?>
-                            <span class="badge text-bg-success">да</span>
+                            <span class="st st-on">да</span>
                         <?php else: ?>
-                            <span class="badge text-bg-secondary">нет</span>
+                            <span class="st st-off">нет</span>
                         <?php endif; ?>
                     </td>
                     <td><button type="button" class="btn btn-outline-secondary btn-sm" data-page-edit data-id="<?= (int)$page['id'] ?>">Изменить</button></td>
                 </tr>
             <?php endforeach; ?>
             <?php if (empty($pages)): ?>
-                <tr><td colspan="5" class="text-muted text-center py-4">Страниц пока нет.</td></tr>
+                <tr><td colspan="5" class="empty-state">Страниц пока нет.</td></tr>
             <?php endif; ?>
             </tbody>
         </table>
@@ -80,7 +80,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                <button type="submit" class="btn btn-success">Сохранить</button>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
             </div>
         </form>
     </div>

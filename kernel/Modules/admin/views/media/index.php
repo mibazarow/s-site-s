@@ -15,14 +15,14 @@
                 <input type="file" class="form-control" id="media-file" name="file" accept="image/png,image/jpeg,image/webp,image/gif" required>
             </div>
             <div class="col-md-4">
-                <button type="submit" class="btn btn-success w-100">Загрузить</button>
+                <button type="submit" class="btn btn-primary w-100">Загрузить</button>
             </div>
         </div>
     </div>
 </form>
 
 <?php if (empty($files)): ?>
-    <p class="text-muted">Библиотека пуста — загрузите первое изображение.</p>
+    <div class="empty-state">Библиотека пуста — загрузите первое изображение.</div>
 <?php else: ?>
     <p class="text-muted small">Скопируйте URL файла и вставьте в редактор страниц или в описание товара.</p>
     <div class="card">

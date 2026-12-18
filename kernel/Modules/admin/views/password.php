@@ -27,6 +27,6 @@
             <label class="form-label" for="new-pass2">Повтори новый пароль</label>
             <input type="password" class="form-control" id="new-pass2" name="password2" required autocomplete="new-password">
         </div>
-        <button type="submit" class="btn btn-success">Сменить пароль</button>
+        <button type="submit" class="btn btn-primary">Сменить пароль</button>
     </div>
 </form>
