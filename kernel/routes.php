@@ -29,4 +29,7 @@ return [
     '/forgot/post'         => ['Kernel\Controllers\Account', 'forgot'],
     '/reset'               => ['Kernel\Controllers\Account', 'resetForm'],
     '/reset/post'          => ['Kernel\Controllers\Account', 'reset'],
+
+    // Раздача загрузок из storage/uploads (медиа, фото товаров, логотип) — отдаёт сама CMS
+    '/uploads/{dir}/{file}' => ['Kernel\Controllers\Uploads', 'show'],
 ];

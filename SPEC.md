@@ -158,7 +158,6 @@ Self-hosted система управления сайтом для интерн
 │   ├── .htaccess      rewrite для Apache (ЧПУ)
 │   ├── robots.txt     генерит установщик
 │   ├── sitemap.xml    генерит cron/движок
-│   ├── uploads → ../storage/uploads   симлинк для отдачи загрузок
 │   └── assets/        скомпилированные css/ js/ + img/ (демо, favicon) + vendor/ (TinyMCE, Bootstrap + лицензии)
 ├── kernel/            ядро: все классы (простые файлы, без магии; namespaces Kernel\Core, Kernel\Models, Kernel\Controllers, Kernel\Modules)
 │   ├── bootstrap.php  конфиг, autoloader, сессии, APP_DEBUG, логирование
@@ -166,7 +165,7 @@ Self-hosted система управления сайтом для интерн
 │   ├── Core/          Router, Database, View, Auth, Csrf, Settings, Cart, Mailer, Seo, Backup, Html, Model
 │   │   └── mail-templates/  HTML-шаблоны писем
 │   ├── Models/        Category, Product, Order, Customer, Page, Menu, Media
-│   ├── Controllers/   витрина: Home, Catalog, Cart, Account, Page
+│   ├── Controllers/   витрина: Home, Catalog, Cart, Account, Page, Uploads
 │   └── Modules/       модули (п.6.3); действует admin/ — админка:
 │       └── admin/     module.php, routes.php, Controllers/, views/, scss/
 ├── routes.php         таблица маршрутов: URL → контроллер/действие
@@ -187,7 +186,7 @@ Self-hosted система управления сайтом для интерн
 
 Поток запроса: `public/index.php` → bootstrap (конфиг, сессия) → `Router` читает `routes.php` и находит контроллер → контроллер (читает данные через `kernel/Models/`, мутации с `Csrf`-проверкой) → `View` рендерит вьюху темы в `layout.php` → HTML с `e()`-экранированием. Админка — тот же поток, но контроллеры модуля `kernel/Modules/admin/Controllers/`, вьюхи из `kernel/Modules/admin/views/`, маршруты из манифеста модуля, перед каждым действием проверка `Auth::isAdmin()`.
 
-Отдача загрузок: `storage/uploads` лежит вне public; через симлинк `public/uploads` nginx/Apache отдают их напрямую, минуя PHP. Симлинк создаёт установщик и хук деплоя; `deploy.sh` исключает его из rsync (иначе `--delete` снесёт).
+Отдача загрузок: файлы лежат в `storage/uploads/<подкаталог>/` (вне public, вне git, в бэкапе); URL вида `/uploads/<подкаталог>/<файл>` обрабатывает контроллер `Kernel\Controllers\Uploads`, который безопасно отдаёт файл из хранилища (защита от path traversal через `realpath`-containment, `ETag`/`Last-Modified` с поддержкой 304, `Cache-Control`, `X-Content-Type-Options: nosniff`). Настройка веб-сервера и симлинки не нужны: штатной маршрутизации всего в `index.php` достаточно — CMS разруливает раздачу сама.
 
 ### 6.3 Модульная система (решение 17.12.2026, вариант А)
 
