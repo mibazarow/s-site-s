@@ -18,6 +18,8 @@ use Kernel\Modules\Sales\Models\Cart;
  */
 class Account
 {
+    private const MIN_PASSWORD = 6;
+
     public function showRegisterForm(array $params = []): void
     {
         View::render('account/register', ['error' => '']);
@@ -42,7 +44,7 @@ class Account
 
         $errors = [];
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Некорректный email';
-        if (strlen($password) < 6) $errors[] = 'Пароль минимум 6 символов';
+        if (strlen($password) < self::MIN_PASSWORD) $errors[] = 'Пароль минимум ' . self::MIN_PASSWORD . ' символов';
         if ($name === '') $errors[] = 'Укажите имя';
         if (Customer::emailExists($email)) $errors[] = 'Такой email уже зарегистрирован';
 
@@ -130,8 +132,8 @@ class Account
         }
         $password = (string)($_POST['password'] ?? '');
         $password2 = (string)($_POST['password2'] ?? '');
-        if (strlen($password) < 6) {
-            View::render('account/reset', ['token' => $token, 'error' => 'Пароль минимум 6 символов']);
+        if (strlen($password) < self::MIN_PASSWORD) {
+            View::render('account/reset', ['token' => $token, 'error' => 'Пароль минимум ' . self::MIN_PASSWORD . ' символов']);
             return;
         }
         if ($password !== $password2) {

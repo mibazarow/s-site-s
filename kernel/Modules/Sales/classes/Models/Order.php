@@ -18,6 +18,7 @@ use Kernel\Modules\Catalog\Models\Product;
 class Order extends Model
 {
     public const STATUSES = ['new', 'collecting', 'shipped', 'delivered', 'cancelled'];
+    private const NUMBER_WIDTH = 6; // номер ЕЛ-XXXXXX: ширина числовой части
 
     protected static string $table = 'sales_orders';
 
@@ -68,7 +69,7 @@ class Order extends Model
             ]);
             $orderId = (int)$pdo->lastInsertId();
 
-            $number = 'ЕЛ-' . str_pad((string)$orderId, 6, '0', STR_PAD_LEFT);
+            $number = 'ЕЛ-' . str_pad((string)$orderId, self::NUMBER_WIDTH, '0', STR_PAD_LEFT);
             $pdo->prepare('UPDATE sales_orders SET number = ? WHERE id = ?')->execute([$number, $orderId]);
 
             $stmtItem = $pdo->prepare(

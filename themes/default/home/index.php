@@ -3,8 +3,6 @@
  * Главная: герой с ёлкой (огоньки загораются от корзины) и секции.
  */
 $cartCount = (int)($cart_count ?? 0);
-$ornamentsTotal = 12;
-$lit = min($cartCount, $ornamentsTotal);
 
 // Позиции игрушек на ёлке (в процентных координатах SVG 200x240)
 $spots = [
@@ -12,6 +10,9 @@ $spots = [
     [58, 150], [85, 145], [115, 145], [142, 150], [75, 180], [125, 180],
 ];
 $palette = ['#c62828', '#f9a825', '#1565c0', '#ffffff', '#2e7d32', '#ff8f00'];
+
+$ornamentsTotal = count($spots);
+$lit = min($cartCount, $ornamentsTotal);
 ?>
 <section class="tree-hero">
     <h1><?= e($banner['title'] ?? 'Наряди ёлку к Новому году!') ?></h1>

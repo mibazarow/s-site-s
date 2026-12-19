@@ -13,6 +13,8 @@ use Kernel\Modules\Main\Models\AdminUser;
  */
 class Auth
 {
+    private const MIN_PASSWORD = 6;
+
     public function showLoginForm(array $params = []): void
     {
         if (AuthGuard::isAdmin()) {
@@ -72,8 +74,8 @@ class Auth
             View::render('password', ['error' => 'Текущий пароль неверен', 'saved' => false], 'kernel/Modules/Main/views');
             return;
         }
-        if (strlen($new) < 6) {
-            View::render('password', ['error' => 'Новый пароль — минимум 6 символов', 'saved' => false], 'kernel/Modules/Main/views');
+        if (strlen($new) < self::MIN_PASSWORD) {
+            View::render('password', ['error' => 'Новый пароль — минимум ' . self::MIN_PASSWORD . ' символов', 'saved' => false], 'kernel/Modules/Main/views');
             return;
         }
         if ($new !== $new2) {
