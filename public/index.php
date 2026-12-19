@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Единая точка входа: bootstrap → роутер → контроллер.
+ * Единая точка входа: bootstrap → реестр модулей → роутер → контроллер.
+ * Роуты собираются из манифестов активных модулей (каталог каждого модуля, файл module.php).
  */
 
 require dirname(__DIR__) . '/kernel/bootstrap.php';
@@ -14,9 +15,7 @@ if (!APP_INSTALLED) {
 }
 
 $router = new \Kernel\Core\Router();
-$router->load(APP_ROOT . '/kernel/routes.php');
-
-foreach (modules() as $manifest) {
+foreach (\Kernel\Core\ModuleRegistry::getActive() as $manifest) {
     if (!empty($manifest['routes']) && is_array($manifest['routes'])) {
         $router->add($manifest['routes']);
     }

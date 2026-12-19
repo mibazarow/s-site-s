@@ -11,7 +11,7 @@ class Settings
 {
     private static ?array $cache = null;
 
-    public static function all(): array
+    public static function getAll(): array
     {
         if (self::$cache !== null) {
             return self::$cache;
@@ -22,7 +22,7 @@ class Settings
             return self::$cache;
         }
         self::$cache = [];
-        foreach (Database::conn()->query('SELECT `key`, `value` FROM settings') as $row) {
+        foreach (Database::getConnection()->query('SELECT `key`, `value` FROM main_settings') as $row) {
             self::$cache[$row['key']] = $row['value'];
         }
         @mkdir(dirname($file), 0775, true);
@@ -33,7 +33,7 @@ class Settings
 
     public static function get(string $key, string $default = ''): string
     {
-        return (string)(self::all()[$key] ?? $default);
+        return (string)(self::getAll()[$key] ?? $default);
     }
 
     public static function flush(): void

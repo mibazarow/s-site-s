@@ -84,7 +84,7 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             // Админ
-            $stmt = $pdo->prepare('INSERT INTO users (login, password_hash, role) VALUES (?, ?, "admin")');
+            $stmt = $pdo->prepare('INSERT INTO main_users (login, password_hash, role) VALUES (?, ?, "admin")');
             $stmt->execute([$login, password_hash($pass, PASSWORD_DEFAULT)]);
 
             // Настройки сайта
@@ -100,7 +100,7 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 'phone' => '+7 (900) 000-00-00',
                 'address' => 'г. Москва, ул. Новогодняя, 1',
             ];
-            $stmt = $pdo->prepare('INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)');
+            $stmt = $pdo->prepare('INSERT INTO main_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)');
             foreach ($settings as $key => $value) {
                 $stmt->execute([$key, $value]);
             }

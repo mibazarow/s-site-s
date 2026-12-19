@@ -9,7 +9,7 @@ namespace Kernel\Core;
 
 class Csrf
 {
-    public static function token(): string
+    public static function getToken(): string
     {
         if (empty($_SESSION['csrf'])) {
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
@@ -17,7 +17,7 @@ class Csrf
         return $_SESSION['csrf'];
     }
 
-    public static function check(?string $token = null): bool
+    public static function verifyToken(?string $token = null): bool
     {
         return hash_equals($_SESSION['csrf'] ?? '', (string)($token ?? ''));
     }

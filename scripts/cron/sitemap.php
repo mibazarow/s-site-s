@@ -9,7 +9,7 @@ declare(strict_types=1);
 require dirname(__DIR__, 2) . '/kernel/bootstrap.php';
 
 try {
-    $file = \Kernel\Core\Seo::generateSitemap();
+    $file = \Kernel\Modules\Content\Services\Seo::generateSitemap();
     echo 'Sitemap обновлён: ' . $file . PHP_EOL;
 } catch (Throwable $e) {
     fwrite(STDERR, 'Ошибка sitemap: ' . $e->getMessage() . PHP_EOL);

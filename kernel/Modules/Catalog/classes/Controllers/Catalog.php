@@ -1,0 +1,85 @@
+<?php
+declare(strict_types=1);
+
+namespace Kernel\Modules\Catalog\Controllers;
+
+use Kernel\Core\View;
+use Kernel\Modules\Catalog\Models\Category;
+use Kernel\Modules\Catalog\Models\Product;
+
+/**
+ * Витрина Catalog: категория, товар, поиск.
+ */
+class Catalog
+{
+    public function showCategory(array $params): void
+    {
+        $category = Category::getBySlug($params['slug']);
+        if (!$category) {
+            $this->notFound();
+            return;
+        }
+
+        $perPage = 12;
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $sort = (string)($_GET['sort'] ?? '');
+        $filters = [
+            'price_min' => trim((string)($_GET['price_min'] ?? '')),
+            'price_max' => trim((string)($_GET['price_max'] ?? '')),
+            'tags' => isset($_GET['tag']) ? (array)$_GET['tag'] : [],
+            'props' => (isset($_GET['prop']) && is_array($_GET['prop'])) ? $_GET['prop'] : [],
+        ];
+
+        $result = Product::getFiltered((int)$category['id'], $filters, $sort, $page, $perPage);
+        $options = Product::getFilterOptions((int)$category['id']);
+
+        View::render('catalog/category', [
+            'category' => $category,
+            'breadcrumbs' => Category::getBreadcrumbs($category),
+            'products' => $result['items'],
+            'total' => $result['total'],
+            'pages' => $result['pages'],
+            'page' => $page,
+            'perPage' => $perPage,
+            'filters' => $filters,
+            'options' => $options,
+            'sort' => $sort,
+            'meta_title' => $category['meta_title'] ?: $category['name'],
+            'meta_description' => $category['meta_description'] ?? '',
+        ]);
+    }
+
+    public function showProduct(array $params): void
+    {
+        $product = Product::getBySlug($params['slug']);
+        if (!$product) {
+            $this->notFound();
+            return;
+        }
+
+        View::render('catalog/detail', [
+            'product' => $product,
+            'images' => Product::getImages((int)$product['id']),
+            'properties' => Product::getProperties((int)$product['id']),
+            'meta_title' => $product['meta_title'] ?: $product['name'],
+            'meta_description' => $product['meta_description'] ?? '',
+        ]);
+    }
+
+    public function searchProducts(array $params): void
+    {
+        $query = trim((string)($_GET['q'] ?? ''));
+        $products = $query !== '' ? Product::search($query) : [];
+
+        View::render('catalog/search', [
+            'query' => $query,
+            'products' => $products,
+        ]);
+    }
+
+    private function notFound(): void
+    {
+        http_response_code(404);
+        View::render('errors/404');
+    }
+}

@@ -13,8 +13,8 @@
 - PHP 8.5+, MariaDB 10+ (MySQL-совместимо). Без фреймворков.
 - **Никаких Composer, npm-зависимостей в рантайме.** Проект самодостаточен: всё лежит в репозитории. Сторонние библиотеки (TinyMCE, PHPMailer, Bootstrap, библиотека поиска по отпечаткам) — вручную в `/assets/vendor/<name>/` вместе с их лицензионными файлами.
 - Шаблонизатор — чистые PHP-вьюхи. Не вводить Twig/Blade/свой парсер.
-- Ядро в `/kernel` (namespaces `Kernel\Core`, `Kernel\Models`, `Kernel\Controllers`, `Kernel\Modules`): Router, Database (PDO), View, Auth, Csrf, Settings — простые файлы, без магии, без DI-контейнеров, без автозагрузчика-магии (достаточно `spl_autoload_register` для своих классов). Модели — `kernel/Models/`, контроллеры — `kernel/Controllers/` (+ `Admin/`), модули — `kernel/Modules/`.
-- Тема — одна, `/themes/default/`, шаблоны должны быть читаемы владельцем проекта без погружения. Исходники визуала темы (`scss/`, `js/`) — внутри темы, админка — `admin/scss/`; компиляция (`build-assets.sh`) → `public/assets/css|js/`. Верх/низ страницы — `partials/header.php` / `partials/footer.php`, `layout.php` — тонкая сборка.
+- Ядро в `/kernel`: платформа — `kernel/Core/` (namespace `Kernel\Core`: Router, Database (PDO), View, Model, Auth, Csrf, Settings, Mailer, Html, ModuleRegistry), бизнес-логика — в доменных модулях `kernel/Modules/<Name>/` (namespace `Kernel\Modules\<Name>\`, классы в `classes/`): Main, Catalog, Sales, Customers, Content. Простые файлы, без магии, без DI-контейнеров, без фреймворков (достаточно `spl_autoload_register`). Автозагрузка PSR-4 в PascalCase: `Kernel\Modules\<Name>\<Путь>` → `kernel/Modules/<Name>/classes/<Путь>.php`. Маршруты и меню админки — из манифестов `module.php` (SPEC п.6.3, решение 21).
+- Тема — одна, `/themes/default/`, шаблоны должны быть читаемы владельцем проекта без погружения. Исходники визуала темы (`scss/`, `js/`) — внутри темы, админка — `kernel/Modules/Main/scss/`; компиляция (`scripts/build-assets.sh`) → `public/assets/css|js/`. Верх/низ страницы — `partials/header.php` / `partials/footer.php`, `layout.php` — тонкая сборка (меню и счётчик корзины собираются в layout централизованно).
 - Лицензия распространения — MIT; файл LICENSE в корне.
 
 ## Безопасность (обязательно всегда)
@@ -71,8 +71,9 @@
 - [x] Меню автоматом из категорий и страниц; раздел «Меню» и таблица menu_items упразднены; страницы в модалках (18.12, SPEC решение 18)
 - [x] Админка: редизайн UI по дизайн-скиллам (стоковые компоненты bootstrap + ink-сайдбар с иконками) без смены функционала (18.12, SPEC решение 19)
 - [x] Каталог наполнен реальным товаром: 120 позиций из christmastreedepot.co.uk (UK), 191 фото в public/assets/img/catalog (вне git), рерайт названий и описаний; импорт `scripts/import-catalog.php` (18.12)
-- [x] Файловая структура задокументирована: `STRUCTURE.md`; роуты ядра в `kernel/routes.php`, инструменты в `scripts/` (18.12)
-- [x] Раздача загрузок через CMS: контроллер `Kernel\Controllers\Uploads` отдаёт `/uploads/...` из `storage/uploads` (защита от path traversal, ETag/304, кэш-заголовки); симлинк `public/uploads` не нужен — nginx штатный (19.12)
+- [x] Файловая структура задокументирована: `STRUCTURE.md`; инструменты в `scripts/` (18.12)
+- [x] Модульный монолит (19.12, SPEC решение 21): ядро `kernel/Core` — только платформа; бизнес-логика в модулях `Main` (оркестратор + бэк-офис), `Catalog`, `Sales`, `Customers`, `Content`; классы в `classes/`, автозагрузка PSR-4 PascalCase; маршруты и меню — из манифестов `module.php`; таблицы БД с префиксами модулей (`catalog_`, `sales_`, `customers_`, `content_`, `main_`), миграция `scripts/migrate-tables.php`; у каждого модуля `README.md`
+- [x] Раздача загрузок через CMS: контроллер `Kernel\Modules\Main\Controllers\Uploads` отдаёт `/uploads/...` из `storage/uploads` (защита от path traversal, ETag/304, кэш-заголовки); симлинк `public/uploads` не нужен — nginx штатный (19.12)
 - [x] Проверки: `scripts/smoke.sh` (матрица кодов) и `scripts/test-unit.php` (юнит хелперов); GET-мутации админки — POST+CSRF; cookie-флаги HttpOnly/Secure/SameSite (18.12, SPEC решение 20)
 - [x] Каталог одной страницей: дерево категорий + товары, категории и товары в модалках (18.12, SPEC решение 17)
 - [x] CRM-раздел админки: счётчики + заказы с фильтром; отдельный раздел «Заказы» упразднён (18.12, SPEC решение 16)
@@ -88,6 +89,7 @@
 - [x] Стенд `sites.camouf.ru`: Debian + nginx + PHP 8.5 FPM + MariaDB + SSL (Let's Encrypt); деплой rsync-вочером + git bare-репозиторий
 - [x] Дрык-тест на стенде: витрина, корзина, заказ (списание/возврат остатков), сброс пароля, меню, медиа, настройки, логотип/favicon, accent, SEO-файлы — зелёные
 - [ ] Библиотека поиска по отпечаткам — предоставит владелец, встроить поверх FULLTEXT
+- [ ] PSR-15 middleware: вынести авторизацию/регистрацию/проверку доступа/CSRF из инлайн-вызовов в контроллерах в конвейер обработчиков (SPEC п.8, roadmap п.10) — не забыть, понадобится для авторизации и регистрации
 - [ ] Демо-фото ёлки — источник согласовать (сейчас сгенерированные SVG-placeholder'ы)
 - [ ] SMTP — креды владельца для реальной отправки (сейчас fallback `mail()`, на VM нет MTA)
 - [ ] Соцсети в настройках — отложены (декоративное, SPEC п.5)

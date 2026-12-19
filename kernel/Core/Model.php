@@ -15,7 +15,7 @@ abstract class Model
 
     public static function all(string $orderBy = 'id'): array
     {
-        return Database::conn()
+        return Database::getConnection()
             ->query('SELECT * FROM `' . static::$table . '`' . self::orderSql($orderBy))
             ->fetchAll();
     }
@@ -30,7 +30,7 @@ abstract class Model
         if ($limit > 0) {
             $sql .= ' LIMIT ' . $limit;
         }
-        $stmt = Database::conn()->prepare($sql);
+        $stmt = Database::getConnection()->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();
     }
@@ -50,10 +50,10 @@ abstract class Model
     {
         $cols = '`' . implode('`, `', array_keys($data)) . '`';
         $ph = implode(', ', array_fill(0, count($data), '?'));
-        Database::conn()
+        Database::getConnection()
             ->prepare('INSERT INTO `' . static::$table . '` (' . $cols . ') VALUES (' . $ph . ')')
             ->execute(array_values($data));
-        return (int)Database::conn()->lastInsertId();
+        return (int)Database::getConnection()->lastInsertId();
     }
 
     public static function update(int $id, array $data): bool
@@ -67,21 +67,21 @@ abstract class Model
         }
         $params = array_values($data);
         $params[] = $id;
-        return Database::conn()
+        return Database::getConnection()
             ->prepare('UPDATE `' . static::$table . '` SET ' . implode(', ', $sets) . ' WHERE id = ?')
             ->execute($params);
     }
 
     public static function delete(int $id): bool
     {
-        return Database::conn()
+        return Database::getConnection()
             ->prepare('DELETE FROM `' . static::$table . '` WHERE id = ?')
             ->execute([$id]);
     }
 
     public static function countWhere(array $conditions = []): int
     {
-        $pdo = Database::conn();
+        $pdo = Database::getConnection();
         if ($conditions === []) {
             return (int)$pdo->query('SELECT COUNT(*) FROM `' . static::$table . '`')->fetchColumn();
         }

@@ -1,0 +1,148 @@
+<?php
+declare(strict_types=1);
+
+namespace Kernel\Modules\Sales\Controllers;
+
+use Kernel\Core\Csrf;
+use Kernel\Core\Mailer;
+use Kernel\Core\Settings;
+use Kernel\Core\View;
+use Kernel\Modules\Catalog\Models\Product;
+use Kernel\Modules\Sales\Models\Cart as CartModel;
+use Kernel\Modules\Sales\Models\Order;
+
+/**
+ * Витрина Sales: корзина и оформление заказа.
+ */
+class Cart
+{
+    public function addToCart(array $params = []): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
+            http_response_code(403);
+            echo json_encode(['error' => 'csrf']);
+            return;
+        }
+
+        $id = (int)($_POST['id'] ?? 0);
+        $product = Product::getById($id);
+        if (!$product || (int)$product['quantity'] <= 0) {
+            http_response_code(404);
+            echo json_encode(['error' => 'not_found']);
+            return;
+        }
+
+        CartModel::add($id, 1);
+        echo json_encode(['count' => CartModel::getCount()]);
+    }
+
+    public function showCart(array $params = []): void
+    {
+        View::render('cart/index', [
+            'items' => CartModel::getItems(),
+        ]);
+    }
+
+    public function updateCart(array $params = []): void
+    {
+        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
+            http_response_code(403);
+            exit('Неверный CSRF-токен');
+        }
+
+        $id = (int)($_POST['id'] ?? 0);
+        $qty = (int)($_POST['qty'] ?? 0);
+        if ($id > 0) {
+            CartModel::update($id, $qty);
+        }
+
+        header('Location: /korzina');
+        exit;
+    }
+
+    public function removeFromCart(array $params = []): void
+    {
+        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
+            http_response_code(403);
+            exit('Неверный CSRF-токен');
+        }
+
+        $id = (int)($_POST['id'] ?? 0);
+        if ($id > 0) {
+            CartModel::remove($id);
+        }
+
+        header('Location: /korzina');
+        exit;
+    }
+
+    public function processCheckout(array $params = []): void
+    {
+        $items = CartModel::getItems();
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
+                http_response_code(403);
+                exit('Неверный CSRF-токен');
+            }
+            if (empty($items)) {
+                header('Location: /korzina');
+                exit;
+            }
+
+            $data = [
+                'customer_name' => trim($_POST['customer_name'] ?? ''),
+                'phone' => trim($_POST['phone'] ?? ''),
+                'email' => trim($_POST['email'] ?? ''),
+                'address' => trim($_POST['address'] ?? ''),
+                'comment' => trim($_POST['comment'] ?? ''),
+            ];
+
+            $errors = [];
+            if ($data['customer_name'] === '') $errors[] = 'Укажите имя';
+            if ($data['phone'] === '') $errors[] = 'Укажите телефон';
+            if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) $errors[] = 'Укажите корректный email';
+            if ($data['address'] === '') $errors[] = 'Укажите адрес доставки';
+
+            if ($errors) {
+                View::render('cart/checkout', [
+                    'items' => $items,
+                    'delivery_price' => Settings::get('delivery_price', '0'),
+                    'errors' => $errors,
+                    'form' => $data,
+                ]);
+                return;
+            }
+
+            try {
+                $orderId = Order::create($data, array_map(
+                    fn($item) => ['product' => $item, 'qty' => $item['qty']],
+                    $items
+                ));
+                $_SESSION['cart'] = [];
+                $order = Order::getByNumber('ЕЛ-' . str_pad((string)$orderId, 6, '0', STR_PAD_LEFT));
+                $orderItems = Order::getItems($orderId);
+                Mailer::notifyOrder($order, $orderItems);
+                View::render('cart/success', [
+                    'order' => $order,
+                    'items' => $orderItems,
+                ]);
+            } catch (\RuntimeException $ex) {
+                View::render('cart/checkout', [
+                    'items' => $items,
+                    'delivery_price' => Settings::get('delivery_price', '0'),
+                    'errors' => [$ex->getMessage()],
+                    'form' => $data,
+                ]);
+            }
+            return;
+        }
+
+        View::render('cart/checkout', [
+            'items' => $items,
+            'delivery_price' => Settings::get('delivery_price', '0'),
+        ]);
+    }
+}

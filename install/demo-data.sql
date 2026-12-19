@@ -1,7 +1,7 @@
 -- Демо «Ёлочный дворик»: 8 веток × игрушки = 30 товаров (SPEC п.4.13)
 -- Применяется установщиком; id заданы явно для детерминированности.
 
-INSERT INTO categories (id, parent_id, name, slug, sort) VALUES
+INSERT INTO catalog_categories (id, parent_id, name, slug, sort) VALUES
 (1, NULL, 'Ёлка', 'elka', 0),
 (2, 1, 'Стеклянные игрушки', 'styklennye-igrushki', 1),
 (3, 1, 'Деревянные игрушки', 'derevyannye-igrushki', 2),
@@ -12,7 +12,7 @@ INSERT INTO categories (id, parent_id, name, slug, sort) VALUES
 (8, 1, 'Носки и украшения', 'noski-i-ukrasheniya', 7),
 (9, 1, 'Вертепы', 'vertepy', 8);
 
-INSERT INTO products (id, category_id, name, slug, price, quantity, description_short, description_full, show_on_tree, is_active) VALUES
+INSERT INTO catalog_products (id, category_id, name, slug, price, quantity, description_short, description_full, show_on_tree, is_active) VALUES
 (1, 2, 'Красный стеклянный шар «Ретро»', 'krasnyj-steklyannyj-shar-retro', 350, 12, 'Классический советский шар с матовым покрытием.', 'Отсылка к детским новогодним праздникам: матовое стекло, глубокий красный цвет, металлический колпачок. Диаметр 8 см — идеальна и для большой ёлки, и для настольной.', 1, 1),
 (2, 2, 'Синий стеклянный шар с жидким серебром', 'sinij-steklyannyj-shar-s-zhidkim-serebrom', 420, 8, 'Шар с жидким серебром: узоры переливаются при повороте.', 'Ручная работа: стеклянная заготовка с серебряными хлопьями внутри. Каждый экземпляр уникален. Диаметр 8 см.', 1, 1),
 (3, 2, 'Стеклянная «Снежинка»', 'steklyannaya-snezhinka', 580, 5, 'Шестилучевая снежинка из тонкого стекла.', 'Лёгкая и хрупкая, как настоящая зимняя снежинка. Подвешивается на леске в комплекте. Диаметр 10 см.', 1, 1),
@@ -44,10 +44,10 @@ INSERT INTO products (id, category_id, name, slug, price, quantity, description_
 (29, 9, 'Вертеп «Святое семейство», дерево', 'vertep-svyatoe-seystvo-derevo', 1890, 1, 'Резные фигуры из оливкового дерева.', 'Мастерская работа из оливкового дерева: текстура и запах натурального материала.', 0, 1),
 (30, 9, 'Вертеп «Поклонение волхвов»', 'vertep-poklonenie-volhvov', 1200, 3, 'Группа из трёх фигур на подставке 20 см.', 'Волхвы с дарами в пути в Вифлеем: верблюд, ладан и мирра в композиции.', 0, 1);
 
-INSERT INTO properties_dict (id, prop_key) VALUES
+INSERT INTO catalog_properties_dict (id, prop_key) VALUES
 (1, 'Цвет'), (2, 'Материал'), (3, 'Размер');
 
-INSERT INTO product_properties (product_id, prop_key, prop_value) VALUES
+INSERT INTO catalog_product_properties (product_id, prop_key, prop_value) VALUES
 (1, 'Цвет', 'красный'), (1, 'Материал', 'стекло'), (1, 'Размер', '8 см'),
 (2, 'Цвет', 'синий'), (2, 'Материал', 'стекло'), (2, 'Размер', '8 см'),
 (3, 'Цвет', 'белый'), (3, 'Материал', 'стекло'), (3, 'Размер', '10 см'),
@@ -76,18 +76,18 @@ INSERT INTO product_properties (product_id, prop_key, prop_value) VALUES
 (29, 'Материал', 'дерево'),
 (30, 'Материал', 'дерево');
 
-INSERT INTO tags (id, name, slug) VALUES (1, 'Хит', 'hit'), (2, 'Новинка', 'new');
+INSERT INTO catalog_tags (id, name, slug) VALUES (1, 'Хит', 'hit'), (2, 'Новинка', 'new');
 
-INSERT INTO product_tags (product_id, tag_id) VALUES
+INSERT INTO catalog_product_tags (product_id, tag_id) VALUES
 (1, 1), (14, 1), (17, 1), (23, 1),
 (11, 2), (18, 2), (22, 2), (30, 2);
 
-INSERT INTO pages (id, title, slug, content_html, is_visible, sort) VALUES
+INSERT INTO content_pages (id, title, slug, content_html, is_visible, sort) VALUES
 (1, 'О магазине', 'o-magazine', '<p>«Ёлочный дворик» — мастерская новогодних игрушек. Мы собираем ёлочные украшения из стекла, дерева и ткани: от ретро-реплик до авторских вертепов.</p><p>Каждая игрушка проверена вручную и упакована так, чтобы доехать до ёлки в целости.</p>', 1, 1),
 (2, 'Доставка и оплата', 'dostavka-i-oplata', '<p>Доставляем курьером по городу — 300 ₽. Оплата при получении: смотрите товар, сверяйте комплектацию, потом платите.</p><p>Если игрушка приехала битой — заменим или вернём деньги без споров.</p>', 1, 2),
 (3, 'Контакты', 'kontakty', '<p>Адрес: г. Москва, ул. Новогодняя, 1 (мастерская и самовывоз).</p><p>Телефон: +7 (900) 000-00-00, email: shop@example.com. Работаем ежедневно с 10:00 до 20:00.</p>', 1, 3);
 
-INSERT INTO home_sections (id, type, settings_json, sort, is_active) VALUES
+INSERT INTO catalog_home_sections (id, type, settings_json, sort, is_active) VALUES
 (1, 'banner', '{"title": "Ёлочный дворик", "subtitle": "Наряди ёлку вместе с нами — 30 игрушек ручной работы"}', 1, 1),
 (2, 'products', '{"title": "Хиты", "limit": 4, "tag": "hit"}', 2, 1),
 (3, 'products', '{"title": "Новинки", "limit": 4}', 3, 1),

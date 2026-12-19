@@ -1,0 +1,62 @@
+<?php
+declare(strict_types=1);
+
+namespace Kernel\Modules\Content\Services;
+
+use RuntimeException;
+
+use Kernel\Core\Settings;
+use Kernel\Modules\Catalog\Models\Category;
+use Kernel\Modules\Catalog\Models\Product;
+use Kernel\Modules\Content\Models\Page;
+
+/**
+ * SEO (модуль Content): базовый URL и генерация sitemap.xml (SPEC п.4.10).
+ * URL'ы собирает из публичных API Catalog (категории, товары) и своих страниц.
+ * Базовый URL — из настройки site_url; для cron без веба она обязательна.
+ */
+class Seo
+{
+    public static function getBaseUrl(): string
+    {
+        $url = Settings::get('site_url', '');
+        if ($url === '' && isset($_SERVER['HTTP_HOST'])) {
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $url = $scheme . '://' . $_SERVER['HTTP_HOST'];
+        }
+        return rtrim($url, '/');
+    }
+
+    /**
+     * Собирает sitemap.xml из главной, категорий, товаров и страниц.
+     * Возвращает путь к записанному файлу.
+     */
+    public static function generateSitemap(): string
+    {
+        $base = self::getBaseUrl();
+
+        $urls = ['/' => true];
+        foreach (Category::getActiveSlugs() as $slug) {
+            $urls['/kategoriya/' . $slug] = true;
+        }
+        foreach (Product::getActiveSlugs() as $slug) {
+            $urls['/tovar/' . $slug] = true;
+        }
+        foreach (Page::getVisibleSlugs() as $slug) {
+            $urls['/stranica/' . $slug] = true;
+        }
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        foreach (array_keys($urls) as $path) {
+            $xml .= '  <url><loc>' . htmlspecialchars($base . $path, ENT_XML1) . '</loc></url>' . "\n";
+        }
+        $xml .= '</urlset>' . "\n";
+
+        $file = APP_ROOT . '/public/sitemap.xml';
+        if (file_put_contents($file, $xml) === false) {
+            throw new RuntimeException('Не удалось записать public/sitemap.xml');
+        }
+        return $file;
+    }
+}

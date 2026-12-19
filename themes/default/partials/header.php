@@ -16,11 +16,11 @@
     <?php
     $canonicalUrl = (string)($canonical ?? '');
     if ($canonicalUrl === '') {
-        $canonicalUrl = \Kernel\Core\Seo::baseUrl() . ($_SERVER['REQUEST_URI'] ?? '/');
+        $canonicalUrl = \Kernel\Modules\Content\Services\Seo::getBaseUrl() . ($_SERVER['REQUEST_URI'] ?? '/');
     }
     ?>
     <link rel="canonical" href="<?= e($canonicalUrl) ?>">
-    <meta name="csrf" content="<?= \Kernel\Core\Csrf::token() ?>">
+    <meta name="csrf" content="<?= \Kernel\Core\Csrf::getToken() ?>">
     <?php
     $favicon = \Kernel\Core\Settings::get('favicon_path', '') ?: '/assets/img/favicon.svg';
     $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($favicon, '.png') ? 'image/png' : 'image/x-icon');

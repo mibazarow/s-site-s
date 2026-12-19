@@ -13,7 +13,7 @@ class Database
 {
     private static ?PDO $pdo = null;
 
-    public static function conn(): PDO
+    public static function getConnection(): PDO
     {
         if (self::$pdo === null) {
             $cfg = require APP_ROOT . '/config/config.php';

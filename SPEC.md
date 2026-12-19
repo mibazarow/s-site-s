@@ -154,51 +154,68 @@ Self-hosted система управления сайтом для интерн
 ```
 /                      корень (вебрут хостинга)
 ├── public/            вебрутов: единственная точка входа
-│   ├── index.php      роутинг: URL → контроллер
+│   ├── index.php      роутинг: URL → контроллер (роуты из манифестов модулей)
 │   ├── .htaccess      rewrite для Apache (ЧПУ)
 │   ├── robots.txt     генерит установщик
 │   ├── sitemap.xml    генерит cron/движок
 │   └── assets/        скомпилированные css/ js/ + img/ (демо, favicon) + vendor/ (TinyMCE, Bootstrap + лицензии)
-├── kernel/            ядро: все классы (простые файлы, без магии; namespaces Kernel\Core, Kernel\Models, Kernel\Controllers, Kernel\Modules)
+├── kernel/            ядро и модули (простые файлы, без магии; PSR-4, PascalCase)
 │   ├── bootstrap.php  конфиг, autoloader, сессии, APP_DEBUG, логирование
-│   ├── helpers.php    e(), t(), url(), money(), translit()
-│   ├── Core/          Router, Database, View, Auth, Csrf, Settings, Cart, Mailer, Seo, Backup, Html, Model
+│   ├── helpers.php    e(), t(), url(), money(), translit(), order_status()
+│   ├── Core/          платформа: Router, Database, View, Model, Auth, Csrf, Settings, Mailer, Html, ModuleRegistry
 │   │   └── mail-templates/  HTML-шаблоны писем
-│   ├── Models/        Category, Product, Order, Customer, Page, Menu, Media
-│   ├── Controllers/   витрина: Home, Catalog, Cart, Account, Page, Uploads
-│   └── Modules/       модули (п.6.3); действует admin/ — админка:
-│       └── admin/     module.php, routes.php, Controllers/, views/, scss/
-├── routes.php         таблица маршрутов: URL → контроллер/действие
-├── themes/default/    тема: вьюхи + исходники визуала
-│   ├── layout.php     сборка: верх + контент + низ
-│   ├── partials/      header.php (верх), footer.php (низ), product-card
-│   ├── home.php, category.php, product.php, page.php
-│   ├── cart.php, checkout.php, account/*.php
+│   └── Modules/       доменные модули (п.6.3); у каждого module.php, routes.php, classes/, views/, README.md
+│       ├── Main/      оркестратор + бэк-офис (реестр модулей, админ-оболочка, настройки, бэкап, раздача загрузок)
+│       ├── Catalog/   товары, категории, цены, остатки, фото, поиск
+│       ├── Sales/     корзина, оформление, заказы, статусы, CRM
+│       ├── Customers/ аккаунты покупателей, вход, сброс пароля, кабинет
+│       └── Content/   страницы, меню, медиа, SEO (sitemap)
+├── themes/default/    тема: вьюхи витрины (по подпапкам-участкам) + исходники визуала
+│   ├── layout.php     сборка: верх + контент + низ (меню и корзина — централизованно)
+│   ├── partials/      header.php (верх), footer.php (низ)
+│   ├── home/, catalog/ (category, detail, search, card), cart/ (index, checkout, success)
+│   ├── account/*.php, content/page.php, errors/*.php, install.php
 │   ├── scss/          main.scss — стили темы (сборка → public/assets/css)
 │   └── js/            main.js — скрипты темы (сборка → public/assets/js)
 ├── lang/ru.php        строки интерфейса
-├── install/           веб-установщик + schema.sql + demo-data.sql
-├── cron/              sitemap.php (крон хостинга)
+├── install/           веб-установщик + schema.sql + demo-data.sql + nginx.conf.example
+├── scripts/           инструменты: deploy.sh, build-assets.sh, smoke.sh, test-unit.php,
+│                      import-catalog.php, migrate-tables.php, cron/sitemap.php
 ├── vendor/            PHPMailer (LGPL)
 ├── storage/           logs/ (вне public), uploads/ (загрузки)
 └── config/            config.php (генерит установщик, вне git)
 ```
 
-Поток запроса: `public/index.php` → bootstrap (конфиг, сессия) → `Router` читает `routes.php` и находит контроллер → контроллер (читает данные через `kernel/Models/`, мутации с `Csrf`-проверкой) → `View` рендерит вьюху темы в `layout.php` → HTML с `e()`-экранированием. Админка — тот же поток, но контроллеры модуля `kernel/Modules/admin/Controllers/`, вьюхи из `kernel/Modules/admin/views/`, маршруты из манифеста модуля, перед каждым действием проверка `Auth::isAdmin()`.
+Поток запроса: `public/index.php` → bootstrap (конфиг, сессия) → `ModuleRegistry` собирает маршруты активных модулей → `Router` находит контроллер → контроллер модуля (читает данные через модели своего/другого модуля по публичному API, мутации с `Csrf`-проверкой) → `View` рендерит вьюху (витрина — в теме, админка — в модуле) в `layout.php` → HTML с `e()`-экранированием. Витрина и админка домена живут в одном модуле (вертикальный срез); админ-вьюхи оборачиваются в layout модуля `Main`, перед каждым админ-действием — `Auth::requireAdmin()`. В перспективе сквозные проверки (авторизация, регистрация, CSRF) выносятся в middleware-конвейер по PSR-15 (SPEC п.8, roadmap п.10) — инлайн-вызовы в контроллерах при этом заменяются, а не дублируются.
 
-Отдача загрузок: файлы лежат в `storage/uploads/<подкаталог>/` (вне public, вне git, в бэкапе); URL вида `/uploads/<подкаталог>/<файл>` обрабатывает контроллер `Kernel\Controllers\Uploads`, который безопасно отдаёт файл из хранилища (защита от path traversal через `realpath`-containment, `ETag`/`Last-Modified` с поддержкой 304, `Cache-Control`, `X-Content-Type-Options: nosniff`). Настройка веб-сервера и симлинки не нужны: штатной маршрутизации всего в `index.php` достаточно — CMS разруливает раздачу сама.
+Отдача загрузок: файлы лежат в `storage/uploads/<подкаталог>/` (вне public, вне git, в бэкапе); URL вида `/uploads/<подкаталог>/<файл>` обрабатывает контроллер `Kernel\Modules\Main\Controllers\Uploads`, который безопасно отдаёт файл из хранилища (защита от path traversal через `realpath`-containment, `ETag`/`Last-Modified` с поддержкой 304, `Cache-Control`, `X-Content-Type-Options: nosniff`). Настройка веб-сервера и симлинки не нужны: штатной маршрутизации всего в `index.php` достаточно — CMS разруливает раздачу сама.
 
-### 6.3 Модульная система (решение 17.12.2026, вариант А)
+### 6.3 Модульная система (решение 19.12.2026, модульный монолит)
 
-Модульность — **точка расширения** для пользовательских дополнений. Встроенный магазин (каталог, корзина, заказы, аккаунт) остаётся в ядре; ядро не переписывается под модули.
+Раньше (вариант А, решение 17.12) магазин жил в ядре, а модулем была только админка. По требованию
+владельца система переведена в **модульный монолит**: бизнес-логика разбита на доменные модули,
+каждый — самодостаточная папка. Один код, один деплой, но чёткие границы и публичные API (без
+DI-контейнеров, шины событий и фреймворков — в духе «чистый PHP без магии», п.2).
 
-- **Модуль = папка** `/kernel/Modules/<имя>/` с манифестом `module.php` (title, version, routes, admin_menu, install.sql — всё необязательное).
-- **PSR-4 автозагрузка**: классы в пространстве имён `Kernel\Modules\<имя>` подхватываются `spl_autoload_register` из `/kernel/Modules/<имя>/...` автоматически, видны отовсюду. Без Composer.
-- **Маршруты модулей** склеиваются с общими через `routes.php` при сканировании манифестов в bootstrap.
-- **Активность**: папка есть → модуль активен; отключить — настройка `module_<имя>_enabled`. Страница «Модули» в админке: список, версии, вкл/выкл.
-- **Свои таблицы модуля** — через `install.sql` с префиксом `module_*.
-- **Вьюхи модуля** — `/kernel/Modules/<имя>/views/`, рендерятся через `View` с указанием пути.
-- Цена для ядра: ~15 строк в bootstrap (автолоадер + сканер) и возможность `Router::add()`.
+- **Модуль = папка** `kernel/Modules/<Name>/` (имя в PascalCase = сегмент неймспейса) с манифестом
+  `module.php`: `name`, `title`, `version`, `description`, `requires`, `routes`, `admin_menu`, `install`.
+- **Классы — в `classes/`**: автозагрузка `Kernel\Modules\<Name>\<Путь>` → `kernel/Modules/<Name>/classes/<Путь>.php`.
+  Появилась папка модуля — все её классы доступны сразу, ручных регистраций нет.
+- **Маршруты** каждого модуля в его `routes.php`; `public/index.php` собирает маршруты активных модулей
+  через `ModuleRegistry`. Отдельного `kernel/routes.php` больше нет.
+- **Вертикальный срез**: модуль держит и витрину, и админку своего домена. Админ-вьюхи оборачиваются
+  в layout модуля `Main` (`View::renderWithLayout`), витринные — в layout темы (`View::render`).
+- **Меню админки** строится из `admin_menu` манифестов (сортировка по `sort`), хардкода в layout нет.
+- **Активность**: папка есть → модуль активен; выключить — настройка `module_<Name>_enabled`.
+  Страница «Модули» в админке (`Main`): список, версии, зависимости, вкл/выкл, накатка `install.sql`.
+- **Таблицы модуля** — со своим префиксом (`catalog_`, `sales_`, `customers_`, `content_`, `main_`);
+  для сторонних модулей — `install.sql` в папке модуля.
+- **Расширяемость**: новый модуль (например, «Новости») = новая папка с манифестом; витринные шаблоны
+  может давать сам модуль в `views/storefront/` (тема имеет приоритет — `View::renderStorefront`).
+- **Связь между модулями** — только через публичные API (модели/сервисы), зависимости ацикличны:
+  Catalog и Customers самостоятельны; Sales → Catalog (товары, остатки); Content → Catalog (меню, sitemap);
+  Customers → Sales (миграция корзины при входе); Main → реестр всех.
+- Цена для ядра: `ModuleRegistry` (~90 строк) и `Router::add()`.
 
 ### 6.4 Микро-ORM, строгая типизация и инвентаризация классов (решение ночной сессии 17.12.2026)
 
@@ -206,70 +223,84 @@ Self-hosted система управления сайтом для интерн
 
 **Строгая типизация.** Все классы (ядро, модели, контроллеры) объявляют `declare(strict_types=1)` и имеют типизированные сигнатуры (аргументы и возврат). Типизированы также entry-скрипты (`public/index.php`, `cron/sitemap.php`). Строгий режим вскрыл и исправил несколько реальных багов (самоссылка `$data['name']` в `Admin\Products`, namespace-ловля `catch(RuntimeException)` в checkout, неквалифицированные `Category`/`Cart` в `Account`).
 
-**Инвентаризация классов** (состояние на 18.12.2026 (решение 12); всего 35 классов + vendored PHPMailer):
+**Инвентаризация классов** (состояние на 19.12.2026, модульный монолит; всего ~40 классов + vendored PHPMailer).
+Классы ядра — `Kernel\Core\*`; классы модулей — `Kernel\Modules\<Name>\*` в каталоге `classes/`.
 
 | Класс | Файл | Namespace | Назначение |
 |---|---|---|---|
-| **Ядро** |||
-| `Auth` | `kernel/Core/Auth.php` | `Kernel\Core` | Аутентификация админа и покупателя (сессии) |
-| `Backup` | `kernel/Core/Backup.php` | `Kernel\Core` | Бэкап: ZIP (SQL-дамп своим кодом + загрузки) |
-| `Cart` | `kernel/Core/Cart.php` | `Kernel\Core` | Корзина: гость (сессия) / авторизованный (БД), миграция при входе |
+| **Ядро (платформа)** |||
+| `Auth` | `kernel/Core/Auth.php` | `Kernel\Core` | Сессия и идентичность (админ/покупатель); проверку пароля делают модули |
 | `Csrf` | `kernel/Core/Csrf.php` | `Kernel\Core` | CSRF-токен для мутаций |
 | `Database` | `kernel/Core/Database.php` | `Kernel\Core` | Подключение PDO (singleton) |
 | `Html` | `kernel/Core/Html.php` | `Kernel\Core` | Whitelist-фильтр HTML из редактора (защита от XSS) |
 | `Mailer` | `kernel/Core/Mailer.php` | `Kernel\Core` | Почта: PHPMailer (SMTP) + fallback `mail()`; шаблоны заказа и сброса пароля |
 | `Model` | `kernel/Core/Model.php` | `Kernel\Core` | Микро-ORM: абстрактная база CRUD таблиц |
+| `ModuleRegistry` | `kernel/Core/ModuleRegistry.php` | `Kernel\Core` | Реестр модулей: скан манифестов, активность, порядок, меню |
 | `Router` | `kernel/Core/Router.php` | `Kernel\Core` | Таблица маршрутов → контроллер/действие, `{slug}`-параметры |
-| `Seo` | `kernel/Core/Seo.php` | `Kernel\Core` | Генерация `sitemap.xml` |
-| `Settings` | `kernel/Core/Settings.php` | `Kernel\Core` | Настройки сайта из БД (кеш в файл) |
-| `View` | `kernel/Core/View.php` | `Kernel\Core` | Рендер вьюх темы + layout |
-| **Модели** |||
-| `Category` | `kernel/Models/Category.php` | `Kernel\Models` | Категории: дерево, крошки, `menu()` → делегат к `Menu` |
-| `Customer` | `kernel/Models/Customer.php` | `Kernel\Models` | Покупатели: регистрация, вход, сброс пароля |
-| `Media` | `kernel/Models/Media.php` | `Kernel\Models` | Медиа-библиотека (таблица `media`) |
-| `Menu` | `kernel/Models/Menu.php` | `Kernel\Models` | Меню: автосборка из веток первого уровня + видимых страниц (решение 18) |
-| `Order` | `kernel/Models/Order.php` | `Kernel\Models` | Заказы: создание в транзакции со списанием остатков |
-| `Page` | `kernel/Models/Page.php` | `Kernel\Models` | Статичные страницы |
-| `Product` | `kernel/Models/Product.php` | `Kernel\Models` | Товары: каталог, фильтры, поиск, свойства, теги |
-| **Контроллеры витрины** |||
-| `Account` | `kernel/Controllers/Account.php` | `Kernel\Controllers` | Кабинет: регистрация/вход/сброс пароля/заказы |
-| `Cart` | `kernel/Controllers/Cart.php` | `Kernel\Controllers` | Корзина, оформление, заказ |
-| `Catalog` | `kernel/Controllers/Catalog.php` | `Kernel\Controllers` | Категория, товар, поиск, фильтры |
-| `Home` | `kernel/Controllers/Home.php` | `Kernel\Controllers` | Главная (секции, ёлка) |
-| `Page` | `kernel/Controllers/Page.php` | `Kernel\Controllers` | Показ статичной страницы |
-| **Контроллеры админки** |||
-| `Auth` | `kernel/Modules/admin/Controllers/Auth.php` | `Kernel\Modules\admin\Controllers` | Вход/выход админа |
-| `Backup` | `kernel/Modules/admin/Controllers/Backup.php` | `Kernel\Modules\admin\Controllers` | Скачивание бэкапа |
-| `Categories` | `kernel/Modules/admin/Controllers/Categories.php` | `Kernel\Modules\admin\Controllers` | CRUD категорий (модалка в каталоге) |
-| `Catalog` | `kernel/Modules/admin/Controllers/Catalog.php` | `Kernel\Modules\admin\Controllers` | Каталог одной страницей: дерево категорий + товары категории |
-| `Dashboard` | `kernel/Modules/admin/Controllers/Dashboard.php` | `Kernel\Modules\admin\Controllers` | CRM: список заказов с фильтром по статусу |
-| `Media` | `kernel/Modules/admin/Controllers/Media.php` | `Kernel\Modules\admin\Controllers` | Медиа-библиотека: загрузка/список/удаление |
-| `Orders` | `kernel/Modules/admin/Controllers/Orders.php` | `Kernel\Modules\admin\Controllers` | Заказы: список, просмотр, статус (возврат остатков при отмене) |
-| `Pages` | `kernel/Modules/admin/Controllers/Pages.php` | `Kernel\Modules\admin\Controllers` | Страницы: CRUD в модалке (WYSIWYG, HTML-фильтр); `data()` — JSON для модалки |
-| `Products` | `kernel/Modules/admin/Controllers/Products.php` | `Kernel\Modules\admin\Controllers` | Товары: CRUD (модалка в каталоге), фото, свойства, теги; `data()` — JSON для модалки |
-| `Seo` | `kernel/Modules/admin/Controllers/Seo.php` | `Kernel\Modules\admin\Controllers` | Форс-регенерация sitemap |
-| `Settings` | `kernel/Modules/admin/Controllers/Settings.php` | `Kernel\Modules\admin\Controllers` | Настройки: сайт, SMTP, логотип/favicon, тест-письмо |
+| `Settings` | `kernel/Core/Settings.php` | `Kernel\Core` | Настройки сайта из `main_settings` (кеш в файл) |
+| `View` | `kernel/Core/View.php` | `Kernel\Core` | Рендер вьюх: `render` (тема), `renderWithLayout` (модуль+layout), `renderStorefront` |
+| **Модуль Catalog** |||
+| `Product` | `…/Catalog/classes/Models/Product.php` | `Kernel\Modules\Catalog\Models` | Товары: каталог, фильтры, поиск; API остатков `getForUpdate`/`changeStock` |
+| `Category` | `…/Catalog/classes/Models/Category.php` | `Kernel\Modules\Catalog\Models` | Категории: дерево, крошки, `getTopLevel`/`getActiveSlugs` |
+| `Home` | `…/Catalog/classes/Controllers/Home.php` | `Kernel\Modules\Catalog\Controllers` | Витрина: главная (секции `catalog_home_sections`) |
+| `Catalog` | `…/Catalog/classes/Controllers/Catalog.php` | `Kernel\Modules\Catalog\Controllers` | Витрина: категория, товар, поиск |
+| `Admin\Catalog` | `…/Catalog/classes/Controllers/Admin/Catalog.php` | `Kernel\Modules\Catalog\Controllers\Admin` | Админ: `/admin/catalog` (дерево + товары) |
+| `Admin\Products` | `…/Catalog/classes/Controllers/Admin/Products.php` | `Kernel\Modules\Catalog\Controllers\Admin` | Админ: CRUD товаров, фото, свойства |
+| `Admin\Categories` | `…/Catalog/classes/Controllers/Admin/Categories.php` | `Kernel\Modules\Catalog\Controllers\Admin` | Админ: CRUD категорий |
+| **Модуль Sales** |||
+| `Cart` | `…/Sales/classes/Models/Cart.php` | `Kernel\Modules\Sales\Models` | Корзина: гость (сессия) / покупатель (`sales_cart_items`), миграция |
+| `Order` | `…/Sales/classes/Models/Order.php` | `Kernel\Modules\Sales\Models` | Заказы: создание в транзакции, статусы, позиции |
+| `Cart` | `…/Sales/classes/Controllers/Cart.php` | `Kernel\Modules\Sales\Controllers` | Витрина: корзина, оформление, успех |
+| `AccountOrders` | `…/Sales/classes/Controllers/AccountOrders.php` | `Kernel\Modules\Sales\Controllers` | Витрина: история заказов и повтор (`/account/orders`) |
+| `Admin\Dashboard` | `…/Sales/classes/Controllers/Admin/Dashboard.php` | `Kernel\Modules\Sales\Controllers\Admin` | Админ: CRM (`/admin`) — список заказов, фильтр |
+| `Admin\Orders` | `…/Sales/classes/Controllers/Admin/Orders.php` | `Kernel\Modules\Sales\Controllers\Admin` | Админ: заказ, статус (возврат остатков), правка |
+| **Модуль Customers** |||
+| `Customer` | `…/Customers/classes/Models/Customer.php` | `Kernel\Modules\Customers\Models` | Покупатели: регистрация, `verify`, сброс пароля |
+| `Account` | `…/Customers/classes/Controllers/Account.php` | `Kernel\Modules\Customers\Controllers` | Витрина: регистрация/вход/сброс/профиль |
+| **Модуль Content** |||
+| `Page` | `…/Content/classes/Models/Page.php` | `Kernel\Modules\Content\Models` | Статичные страницы |
+| `Menu` | `…/Content/classes/Models/Menu.php` | `Kernel\Modules\Content\Models` | Меню: автосборка из категорий Catalog + страниц |
+| `Media` | `…/Content/classes/Models/Media.php` | `Kernel\Modules\Content\Models` | Медиа-библиотека (`content_media`) |
+| `Seo` | `…/Content/classes/Services/Seo.php` | `Kernel\Modules\Content\Services` | Базовый URL и генерация `sitemap.xml` |
+| `Page` | `…/Content/classes/Controllers/Page.php` | `Kernel\Modules\Content\Controllers` | Витрина: страница `/stranica/{slug}` |
+| `Admin\Pages` | `…/Content/classes/Controllers/Admin/Pages.php` | `Kernel\Modules\Content\Controllers\Admin` | Админ: CRUD страниц (WYSIWYG, HTML-фильтр) |
+| `Admin\Media` | `…/Content/classes/Controllers/Admin/Media.php` | `Kernel\Modules\Content\Controllers\Admin` | Админ: медиа-библиотека |
+| `Admin\Seo` | `…/Content/classes/Controllers/Admin/Seo.php` | `Kernel\Modules\Content\Controllers\Admin` | Админ: форс-регенерация sitemap |
+| **Модуль Main** |||
+| `AdminUser` | `…/Main/classes/Models/AdminUser.php` | `Kernel\Modules\Main\Models` | Администраторы: проверка логина/пароля, смена пароля |
+| `Backup` | `…/Main/classes/Services/Backup.php` | `Kernel\Modules\Main\Services` | Бэкап: ZIP (SQL-дамп своим кодом + загрузки) |
+| `Uploads` | `…/Main/classes/Controllers/Uploads.php` | `Kernel\Modules\Main\Controllers` | Раздача `/uploads/...` из `storage/uploads` |
+| `Admin\Auth` | `…/Main/classes/Controllers/Admin/Auth.php` | `Kernel\Modules\Main\Controllers\Admin` | Админ: вход/выход/смена пароля |
+| `Admin\Settings` | `…/Main/classes/Controllers/Admin/Settings.php` | `Kernel\Modules\Main\Controllers\Admin` | Админ: настройки, SMTP, логотип/favicon, тест-письмо |
+| `Admin\Backup` | `…/Main/classes/Controllers/Admin/Backup.php` | `Kernel\Modules\Main\Controllers\Admin` | Админ: выгрузка бэкапа |
+| `Admin\Modules` | `…/Main/classes/Controllers/Admin/Modules.php` | `Kernel\Modules\Main\Controllers\Admin` | Админ: реестр модулей, вкл/выкл, install.sql |
 | **Vendored** |||
 | `PHPMailer\PHPMailer\*` | `/vendor/phpmailer/` | `PHPMailer\PHPMailer` | PHPMailer 7.5.0 (LGPL) — отправка почты |
 
-Entry-скрипты (не классы): `public/index.php` (единственная точка входа), `cron/sitemap.php`, `install/index.php` (веб-установщик), `install/gen-demo-images.php` (генерация демо-изображений), `kernel/bootstrap.php` (конфиг/автозагрузка/сессия/логирование), `kernel/helpers.php` (`e()`, `t()`, `url()`, `money()`, `translit()`), `routes.php`, `routes-admin.php`, `lang/ru.php`.
+Entry-скрипты (не классы): `public/index.php` (единственная точка входа), `scripts/cron/sitemap.php`,
+`install/index.php` (веб-установщик), `install/gen-demo-images.php`, `scripts/import-catalog.php`,
+`scripts/migrate-tables.php`, `kernel/bootstrap.php`, `kernel/helpers.php`, `lang/ru.php`.
 
 ## 7. Структура БД (эскиз)
 
-- `categories` (id, parent_id, name, slug, sort, meta_title, meta_description, is_active…)
-- `products` (id, category_id, name, slug, price, quantity, description_short, description_full, meta_title, meta_description, show_on_tree, is_active…)
-- `product_images` (product_id, path, sort)
-- `product_properties` (product_id, prop_key, prop_value) + `properties_dict` для ключей
-- `tags`, `product_tags`
-- `pages` (id, title, slug, content_html, meta…, is_visible, sort)
-- `home_sections` (id, type [banner|products|text], settings_json, sort, is_active) — секции главной страницы
-- `orders` (id, number, created_at, customer_id nullable, customer_name, phone, email, address, delivery_method, delivery_price, comment, total, status)
-- `order_items` (order_id, product_id, name_snapshot, price_snapshot, qty)
-- `settings` (key, value) — сайт, контакты, цвета, доставка, SMTP
-- `users` (id, login, password_hash, role) — в MVP одна запись (админ)
-- `customers` (id, email, password_hash, name, phone, reset_token, reset_expires, created_at) — покупатели; `user_carts` (customer_id, product_id, qty) — корзина авторизованных; гостевая корзина — cookie+сессия.
-- `media` (id, path, mime, created_at)
-- Меню (SPEC п.4.5, 5) собирается автоматически: ветки первого уровня + видимые страницы; отдельной таблицы и управления нет (решение 18).
+Имена таблиц несут префикс модуля-владельца (`catalog_`, `sales_`, `customers_`, `content_`, `main_`).
+
+- `catalog_categories` (id, parent_id, name, slug, sort, meta_title, meta_description, is_active…)
+- `catalog_products` (id, category_id, name, slug, price, quantity, description_short, description_full, meta_title, meta_description, show_on_tree, is_active…)
+- `catalog_product_images` (product_id, path, sort)
+- `catalog_product_properties` (product_id, prop_key, prop_value) + `catalog_properties_dict` для ключей
+- `catalog_tags`, `catalog_product_tags`
+- `catalog_home_sections` (id, type [banner|products|text], settings_json, sort, is_active) — секции главной страницы
+- `content_pages` (id, title, slug, content_html, meta…, is_visible, sort)
+- `content_media` (id, path, mime, created_at)
+- `sales_orders` (id, number, created_at, customer_id nullable, customer_name, phone, email, address, delivery_method, delivery_price, comment, total, status)
+- `sales_order_items` (order_id, product_id, name_snapshot, price_snapshot, qty)
+- `sales_cart_items` (customer_id, product_id, qty) — корзина авторизованных; гостевая корзина — сессия
+- `main_settings` (key, value) — сайт, контакты, цвета, доставка, SMTP, флаг `module_<Name>_enabled`
+- `main_users` (id, login, password_hash, role) — в MVP одна запись (админ)
+- `customers_accounts` (id, email, password_hash, name, phone, reset_token, reset_expires, created_at) — покупатели
+- Меню (SPEC п.4.5, 5) собирается автоматически: корневые категории + видимые страницы; отдельной таблицы и управления нет (решение 18).
+- Переименование живой БД — `scripts/migrate-tables.php` (идемпотентный `RENAME TABLE`).
 
 ## 8. Roadmap / перспективы (вне MVP, зафиксировать в ТЗ)
 
@@ -282,6 +313,14 @@ Entry-скрипты (не классы): `public/index.php` (единствен
 7. **Система тем / конструктор внешнего вида**; микроразметка schema.org на фронтенде.
 8. **Мультисайтовость.**
 9. **Усложнение установки** (Docker, CLI-установщик).
+10. **PSR-15 middleware (конвейер обработчиков запросов).** Сквозные обязанности — авторизация
+    (админ/покупатель), регистрация, проверка доступа, CSRF — переносятся из инлайн-вызовов в
+    контроллерах в middleware-конвейер по PSR-15 (HTTP Request Handlers). Это позволит вешать
+    проверки на маршруты/группы (например, весь `/admin/*` → middleware авторизации; все мутации →
+    CSRF-middleware) без дублирования кода в каждом действии. Сейчас `Router` диспатчит напрямую в
+    контроллер, а `Auth::requireAdmin()` / `Csrf::verifyToken()` вызываются внутри действий; перевод на
+    PSR-15 — следующая эволюция ядра (не ломает текущую модульную структуру: middleware живёт в
+    `kernel/Core`, модули остаются как есть).
 
 ## 9. Нефункциональные требования
 
@@ -325,3 +364,5 @@ Entry-скрипты (не классы): `public/index.php` (единствен
 19. **Редизайн админки (18.12.2026):** функционал не менялся. Компоненты — стоковые bootstrap'овские (кнопки primary/secondary/outline/danger, таблицы, бейджи text-bg-*, ссылки, фокус); кастомом оставлена только оболочка (`kernel/Modules/admin/scss/admin.scss`): канвас #f4f4f2, ink-сайдбар #14171b с inline-SVG-иконками меню, структурный канбан, плоский ink-логин без градиента.
 
 20. **Security-фиксы и проверки (18.12.2026):** GET-мутации переведены на POST с CSRF (`/admin/seo/sitemap`, `/admin/backup`, иначе 405); session-cookie получают `HttpOnly; SameSite=Lax; Secure` (secure — только при HTTPS); `public/sitemap.xml` на сервере доступен группе на запись (rsync его не трогает); в репозитории `scripts/smoke.sh` (матрица кодов витрины/админки) и `scripts/test-unit.php` (юнит хелперов и констант статусов).
+
+21. **Модульный монолит (19.12.2026):** по требованию владельца плоская структура заменена на доменные модули (п.6.3). Ядро (`kernel/Core`) — только платформа (Router, Database, View, Model, Auth-сессия, Csrf, Settings, Mailer, Html, ModuleRegistry); бизнес-логика вынесена в модули `Main` (оркестратор + бэк-офис), `Catalog`, `Sales`, `Customers`, `Content`. Классы модулей — в `classes/`, автозагрузка PSR-4 в PascalCase (`Kernel\Modules\<Name>\…` → `kernel/Modules/<Name>/classes/…`), без `strtolower`. Маршруты — из манифестов модулей (`kernel/routes.php` упразднён), админ-меню — из `admin_menu` манифестов. Витрина и админка домена в одном модуле (вертикальный срез); админ-вьюхи оборачиваются в layout `Main`, витринные — в layout темы, шаблоны витрины живут в теме по подпапкам-участкам (`home/`, `catalog/`, `cart/`, `account/`, `content/`). Все таблицы БД переименованы с префиксами модулей (`catalog_`, `sales_`, `customers_`, `content_`, `main_`); живая БД мигрирует `scripts/migrate-tables.php`. Раздача загрузок — через `Main\Uploads` (без симлинков и особых location nginx). URL, поведение и данные не изменились. Решение 14 (админка как единственный модуль) этим решением заменено.

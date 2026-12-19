@@ -1,0 +1,158 @@
+<?php
+declare(strict_types=1);
+
+namespace Kernel\Modules\Customers\Controllers;
+
+use Kernel\Core\Auth;
+use Kernel\Core\Csrf;
+use Kernel\Core\Mailer;
+use Kernel\Core\Settings;
+use Kernel\Core\View;
+use Kernel\Modules\Customers\Models\Customer;
+use Kernel\Modules\Sales\Models\Cart;
+
+/**
+ * Витрина Customers: регистрация, вход, выход, сброс пароля, профиль кабинета.
+ * История заказов и повтор — зона модуля Sales (маршруты /account/orders, /account/reorder).
+ * При входе/регистрации гостевая корзина мигрирует в аккаунт (Cart::migrateGuestToCustomer).
+ */
+class Account
+{
+    public function showRegisterForm(array $params = []): void
+    {
+        View::render('account/register', ['error' => '']);
+    }
+
+    public function showLoginForm(array $params = []): void
+    {
+        View::render('account/login', ['error' => '']);
+    }
+
+    public function register(array $params = []): void
+    {
+        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
+            http_response_code(403);
+            exit('Неверный CSRF-токен');
+        }
+
+        $email = trim($_POST['email'] ?? '');
+        $password = (string)($_POST['password'] ?? '');
+        $name = trim($_POST['name'] ?? '');
+        $phone = trim($_POST['phone'] ?? '');
+
+        $errors = [];
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Некорректный email';
+        if (strlen($password) < 6) $errors[] = 'Пароль минимум 6 символов';
+        if ($name === '') $errors[] = 'Укажите имя';
+        if (Customer::emailExists($email)) $errors[] = 'Такой email уже зарегистрирован';
+
+        if ($errors) {
+            View::render('account/register', ['error' => implode('; ', $errors)]);
+            return;
+        }
+
+        $id = Customer::create($email, $password, $name, $phone);
+        Auth::setCustomer($id);
+        Cart::migrateGuestToCustomer($id);
+
+        header('Location: /account');
+        exit;
+    }
+
+    public function login(array $params = []): void
+    {
+        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
+            http_response_code(403);
+            exit('Неверный CSRF-токен');
+        }
+
+        $customer = Customer::verify(trim($_POST['email'] ?? ''), (string)($_POST['password'] ?? ''));
+        if ($customer) {
+            Auth::setCustomer((int)$customer['id']);
+            Cart::migrateGuestToCustomer((int)$customer['id']);
+            header('Location: /account');
+            exit;
+        }
+
+        View::render('account/login', ['error' => 'Неверный email или пароль']);
+    }
+
+    public function logout(array $params = []): void
+    {
+        Auth::logoutCustomer();
+        header('Location: /');
+        exit;
+    }
+
+    public function showForgotForm(array $params = []): void
+    {
+        View::render('account/forgot', ['sent' => false, 'error' => '']);
+    }
+
+    public function requestReset(array $params = []): void
+    {
+        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
+            http_response_code(403);
+            exit('Неверный CSRF-токен');
+        }
+        $email = trim($_POST['email'] ?? '');
+        $token = filter_var($email, FILTER_VALIDATE_EMAIL) ? Customer::createPasswordReset($email) : null;
+        if ($token !== null) {
+            $customer = Customer::getByEmail($email);
+            $link = rtrim(Settings::get('site_url', ''), '/') . '/reset?token=' . $token;
+            Mailer::sendPasswordReset($email, (string)($customer['name'] ?? ''), $link);
+        }
+        // Не раскрываем, существует ли email — всегда «письмо отправлено» (анти-перебор)
+        View::render('account/forgot', ['sent' => true, 'error' => '']);
+    }
+
+    public function showResetForm(array $params = []): void
+    {
+        $token = (string)($_GET['token'] ?? '');
+        if (Customer::getByResetToken($token) === null) {
+            View::render('account/forgot', ['sent' => false, 'error' => 'Ссылка недействительна или истекла. Запросите новую.']);
+            return;
+        }
+        View::render('account/reset', ['token' => $token, 'error' => '']);
+    }
+
+    public function resetPassword(array $params = []): void
+    {
+        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
+            http_response_code(403);
+            exit('Неверный CSRF-токен');
+        }
+        $token = (string)($_POST['token'] ?? '');
+        $customer = Customer::getByResetToken($token);
+        if ($customer === null) {
+            View::render('account/forgot', ['sent' => false, 'error' => 'Ссылка недействительна или истекла.']);
+            return;
+        }
+        $password = (string)($_POST['password'] ?? '');
+        $password2 = (string)($_POST['password2'] ?? '');
+        if (strlen($password) < 6) {
+            View::render('account/reset', ['token' => $token, 'error' => 'Пароль минимум 6 символов']);
+            return;
+        }
+        if ($password !== $password2) {
+            View::render('account/reset', ['token' => $token, 'error' => 'Пароли не совпадают']);
+            return;
+        }
+        Customer::updatePassword((int)$customer['id'], $password);
+        Auth::setCustomer((int)$customer['id']);
+        Cart::migrateGuestToCustomer((int)$customer['id']);
+        header('Location: /account');
+        exit;
+    }
+
+    public function showAccount(array $params = []): void
+    {
+        if (!Auth::isCustomer()) {
+            header('Location: /login');
+            exit;
+        }
+
+        $customer = Customer::getById((int)Auth::getCustomerId());
+        View::render('account/index', ['customer' => $customer]);
+    }
+}

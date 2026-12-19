@@ -17,8 +17,8 @@ $assert = static function (bool $cond, string $name) use (&$fail): void {
 $assert(order_status('new') === 'Новый', 'order_status: new');
 $assert(order_status('cancelled') === 'Отменён', 'order_status: cancelled');
 $assert(order_status('zzz') === 'zzz', 'order_status: fallback к ключу');
-$assert(\Kernel\Models\Order::STATUSES === \Kernel\Modules\admin\Controllers\Orders::STATUSES, 'STATUSES: модель и контроллер совпадают');
-$assert(count(\Kernel\Modules\admin\Controllers\Orders::BADGES) === count(\Kernel\Models\Order::STATUSES), 'BADGES: по бейджу на статус');
+$assert(\Kernel\Modules\Sales\Models\Order::STATUSES === \Kernel\Modules\Sales\Controllers\Admin\Orders::STATUSES, 'STATUSES: модель и контроллер совпадают');
+$assert(count(\Kernel\Modules\Sales\Controllers\Admin\Orders::BADGES) === count(\Kernel\Modules\Sales\Models\Order::STATUSES), 'BADGES: по бейджу на статус');
 $assert(translit('Ёлка') === 'elka', 'translit: ё -> e');
 $assert(str_contains(money(1234.5), '1'), 'money: форматирует');
 

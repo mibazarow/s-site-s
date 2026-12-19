@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 mkdir -p public/assets/css public/assets/js
 
 # SCSS -> CSS (expanded) и min.css (compressed)
-for dir in themes/default/scss kernel/Modules/admin/scss; do
+for dir in themes/default/scss kernel/Modules/Main/scss; do
   [ -d "$dir" ] || continue
   for f in "$dir"/*.scss; do
     [ -e "$f" ] || continue

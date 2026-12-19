@@ -1,0 +1,59 @@
+<?php
+declare(strict_types=1);
+
+namespace Kernel\Modules\Main\Controllers;
+
+/**
+ * Раздача загруженных файлов (медиа-библиотека, фото товаров, логотип/favicon).
+ *
+ * Файлы лежат вне веб-рута в storage/uploads/<подкаталог>/, а в БД хранится URL
+ * вида /uploads/<подкаталог>/<файл>. Main отдаёт файл сам, поэтому веб-сервер
+ * (nginx/Apache) не требует особых настроек: достаточно штатной маршрутизации
+ * всего в index.php. Никаких симлинков и тонких конфигов не нужно.
+ */
+class Uploads
+{
+    public function showFile(array $params): void
+    {
+        $root = realpath(APP_ROOT . '/storage/uploads');
+        if ($root === false) {
+            $this->notFound();
+            return;
+        }
+
+        $file = realpath($root . '/' . $params['dir'] . '/' . $params['file']);
+        // Защита от path traversal: резолв-путь обязан лежать строго внутри storage/uploads
+        if ($file === false || !str_starts_with($file, $root . DIRECTORY_SEPARATOR) || !is_file($file)) {
+            $this->notFound();
+            return;
+        }
+
+        $size = (int)filesize($file);
+        $mtime = (int)filemtime($file);
+        $etag = '"' . md5($file . '|' . $mtime . '|' . $size) . '"';
+
+        header('Cache-Control: public, max-age=604800');
+        header('X-Content-Type-Options: nosniff');
+        header('ETag: ' . $etag);
+        header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
+
+        // Условный запрос: файл не менялся — отвечаем 304 без тела
+        $ifNoneMatch = $_SERVER['HTTP_IF_NONE_MATCH'] ?? '';
+        $ifModifiedSince = $_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? '';
+        $fresh = $ifNoneMatch === $etag
+            || ($ifModifiedSince !== '' && strtotime($ifModifiedSince) >= $mtime);
+        if ($fresh) {
+            http_response_code(304);
+            return;
+        }
+
+        header('Content-Type: ' . (mime_content_type($file) ?: 'application/octet-stream'));
+        header('Content-Length: ' . $size);
+        readfile($file);
+    }
+
+    private function notFound(): void
+    {
+        http_response_code(404);
+    }
+}

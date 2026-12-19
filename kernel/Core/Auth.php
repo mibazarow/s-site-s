@@ -3,31 +3,26 @@ declare(strict_types=1);
 
 namespace Kernel\Core;
 
-use Kernel\Models\Customer;
-
 /**
- * Аутентификация: админ (users) и покупатель (customers).
+ * Аутентификация: только сессия и идентичность (админ, покупатель).
+ * Проверку учётных данных делают модули: админ — Main, покупатель — Customers.
  */
-
 class Auth
 {
-    public static function loginAdmin(string $login, string $password): bool
-    {
-        $stmt = Database::conn()->prepare('SELECT id, password_hash FROM users WHERE login = ?');
-        $stmt->execute([$login]);
-        $user = $stmt->fetch();
-
-        if ($user && password_verify($password, $user['password_hash'])) {
-            session_regenerate_id(true);
-            $_SESSION['admin_id'] = (int)$user['id'];
-            return true;
-        }
-        return false;
-    }
-
     public static function isAdmin(): bool
     {
         return !empty($_SESSION['admin_id']);
+    }
+
+    public static function getAdminId(): ?int
+    {
+        return isset($_SESSION['admin_id']) ? (int)$_SESSION['admin_id'] : null;
+    }
+
+    public static function setAdmin(int $id): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['admin_id'] = $id;
     }
 
     public static function logoutAdmin(): void
@@ -43,27 +38,20 @@ class Auth
         }
     }
 
-    // ---------- Покупатели ----------
-
-    public static function loginCustomer(string $email, string $password): bool
-    {
-        $customer = Customer::byEmail($email);
-        if ($customer && password_verify($password, $customer['password_hash'])) {
-            session_regenerate_id(true);
-            $_SESSION['customer_id'] = (int)$customer['id'];
-            return true;
-        }
-        return false;
-    }
-
-    public static function customerId(): ?int
+    public static function getCustomerId(): ?int
     {
         return isset($_SESSION['customer_id']) ? (int)$_SESSION['customer_id'] : null;
     }
 
     public static function isCustomer(): bool
     {
-        return self::customerId() !== null;
+        return self::getCustomerId() !== null;
+    }
+
+    public static function setCustomer(int $id): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['customer_id'] = $id;
     }
 
     public static function logoutCustomer(): void

@@ -17,7 +17,7 @@ class Mailer
     private static string $lastError = '';
 
     /**
-     * Отправить письмо. true — успех; иначе false и Mailer::lastError().
+     * Отправить письмо. true — успех; иначе false и Mailer::getLastError().
      */
     public static function send(string $to, string $subject, string $html): bool
     {
@@ -59,7 +59,7 @@ class Mailer
         }
     }
 
-    public static function lastError(): string
+    public static function getLastError(): string
     {
         return self::$lastError;
     }

@@ -17,20 +17,20 @@ if (!is_array($manifest) || empty($manifest['sections'])) {
     exit(1);
 }
 
-$pdo = Database::conn();
+$pdo = Database::getConnection();
 $used = [];
 $pdo->beginTransaction();
 try {
-    $pdo->exec('DELETE FROM products');
-    $pdo->exec('DELETE FROM categories');
-    $pdo->exec('DELETE FROM tags');
+    $pdo->exec('DELETE FROM catalog_products');
+    $pdo->exec('DELETE FROM catalog_categories');
+    $pdo->exec('DELETE FROM catalog_tags');
 
-    $insCat = $pdo->prepare('INSERT INTO categories (parent_id, name, slug, sort, is_active) VALUES (NULL, ?, ?, ?, 1)');
+    $insCat = $pdo->prepare('INSERT INTO catalog_categories (parent_id, name, slug, sort, is_active) VALUES (NULL, ?, ?, ?, 1)');
     $insProd = $pdo->prepare(
-        'INSERT INTO products (category_id, name, slug, price, quantity, description_short, description_full, show_on_tree, is_active)
+        'INSERT INTO catalog_products (category_id, name, slug, price, quantity, description_short, description_full, show_on_tree, is_active)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)'
     );
-    $insImg = $pdo->prepare('INSERT INTO product_images (product_id, path, sort) VALUES (?, ?, ?)');
+    $insImg = $pdo->prepare('INSERT INTO catalog_product_images (product_id, path, sort) VALUES (?, ?, ?)');
 
     $sortCat = 0;
     $nProd = 0;

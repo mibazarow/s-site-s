@@ -1,7 +1,8 @@
 -- Схема БД «Ёлочный дворик» (SPEC.md раздел 7)
 -- Применяется установщиком целиком.
+-- Имена таблиц несут префикс модуля-владельца: catalog_, sales_, customers_, content_, main_.
 
-CREATE TABLE categories (
+CREATE TABLE catalog_categories (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     parent_id INT UNSIGNED NULL,
     name VARCHAR(255) NOT NULL,
@@ -12,10 +13,10 @@ CREATE TABLE categories (
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     UNIQUE KEY uq_slug (slug),
     KEY idx_parent (parent_id),
-    CONSTRAINT fk_cat_parent FOREIGN KEY (parent_id) REFERENCES categories (id) ON DELETE CASCADE
+    CONSTRAINT fk_catalog_cat_parent FOREIGN KEY (parent_id) REFERENCES catalog_categories (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE products (
+CREATE TABLE catalog_products (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     category_id INT UNSIGNED NOT NULL,
     name VARCHAR(255) NOT NULL,
@@ -33,50 +34,58 @@ CREATE TABLE products (
     KEY idx_category (category_id),
     KEY idx_price (price),
     FULLTEXT KEY ftx_search (name, description_short),
-    CONSTRAINT fk_prod_cat FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE CASCADE
+    CONSTRAINT fk_catalog_prod_cat FOREIGN KEY (category_id) REFERENCES catalog_categories (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE product_images (
+CREATE TABLE catalog_product_images (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     product_id INT UNSIGNED NOT NULL,
     path VARCHAR(500) NOT NULL,
     sort INT NOT NULL DEFAULT 0,
     KEY idx_product (product_id),
-    CONSTRAINT fk_img_prod FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
+    CONSTRAINT fk_catalog_img_prod FOREIGN KEY (product_id) REFERENCES catalog_products (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE properties_dict (
+CREATE TABLE catalog_properties_dict (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     prop_key VARCHAR(100) NOT NULL,
     UNIQUE KEY uq_key (prop_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE product_properties (
+CREATE TABLE catalog_product_properties (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     product_id INT UNSIGNED NOT NULL,
     prop_key VARCHAR(100) NOT NULL,
     prop_value VARCHAR(255) NOT NULL,
     KEY idx_product (product_id),
     KEY idx_key_value (prop_key, prop_value),
-    CONSTRAINT fk_prop_prod FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
+    CONSTRAINT fk_catalog_prop_prod FOREIGN KEY (product_id) REFERENCES catalog_products (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE tags (
+CREATE TABLE catalog_tags (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     slug VARCHAR(100) NOT NULL,
     UNIQUE KEY uq_slug (slug)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE product_tags (
+CREATE TABLE catalog_product_tags (
     product_id INT UNSIGNED NOT NULL,
     tag_id INT UNSIGNED NOT NULL,
     PRIMARY KEY (product_id, tag_id),
-    CONSTRAINT fk_pt_prod FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE,
-    CONSTRAINT fk_pt_tag FOREIGN KEY (tag_id) REFERENCES tags (id) ON DELETE CASCADE
+    CONSTRAINT fk_catalog_pt_prod FOREIGN KEY (product_id) REFERENCES catalog_products (id) ON DELETE CASCADE,
+    CONSTRAINT fk_catalog_pt_tag FOREIGN KEY (tag_id) REFERENCES catalog_tags (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE pages (
+CREATE TABLE catalog_home_sections (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    type ENUM('banner','products','text') NOT NULL,
+    settings_json JSON NULL,
+    sort INT NOT NULL DEFAULT 0,
+    is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE content_pages (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
     slug VARCHAR(255) NOT NULL,
@@ -88,15 +97,7 @@ CREATE TABLE pages (
     UNIQUE KEY uq_slug (slug)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE home_sections (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    type ENUM('banner','products','text') NOT NULL,
-    settings_json JSON NULL,
-    sort INT NOT NULL DEFAULT 0,
-    is_active TINYINT(1) NOT NULL DEFAULT 1
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE users (
+CREATE TABLE main_users (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     login VARCHAR(100) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
@@ -104,7 +105,7 @@ CREATE TABLE users (
     UNIQUE KEY uq_login (login)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE customers (
+CREATE TABLE customers_accounts (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
@@ -116,16 +117,16 @@ CREATE TABLE customers (
     UNIQUE KEY uq_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE user_carts (
+CREATE TABLE sales_cart_items (
     customer_id INT UNSIGNED NOT NULL,
     product_id INT UNSIGNED NOT NULL,
     qty INT NOT NULL DEFAULT 1,
     PRIMARY KEY (customer_id, product_id),
-    CONSTRAINT fk_uc_cust FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE CASCADE,
-    CONSTRAINT fk_uc_prod FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
+    CONSTRAINT fk_sales_uc_cust FOREIGN KEY (customer_id) REFERENCES customers_accounts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_sales_uc_prod FOREIGN KEY (product_id) REFERENCES catalog_products (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE orders (
+CREATE TABLE sales_orders (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     number VARCHAR(20) NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -142,10 +143,10 @@ CREATE TABLE orders (
     UNIQUE KEY uq_number (number),
     KEY idx_status (status),
     KEY idx_customer (customer_id),
-    CONSTRAINT fk_ord_cust FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE SET NULL
+    CONSTRAINT fk_sales_ord_cust FOREIGN KEY (customer_id) REFERENCES customers_accounts (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE order_items (
+CREATE TABLE sales_order_items (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     order_id INT UNSIGNED NOT NULL,
     product_id INT UNSIGNED NULL,
@@ -153,19 +154,18 @@ CREATE TABLE order_items (
     price_snapshot DECIMAL(10,2) NOT NULL,
     qty INT NOT NULL DEFAULT 1,
     KEY idx_order (order_id),
-    CONSTRAINT fk_oi_ord FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
-    CONSTRAINT fk_oi_prod FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE SET NULL
+    CONSTRAINT fk_sales_oi_ord FOREIGN KEY (order_id) REFERENCES sales_orders (id) ON DELETE CASCADE,
+    CONSTRAINT fk_sales_oi_prod FOREIGN KEY (product_id) REFERENCES catalog_products (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE settings (
+CREATE TABLE main_settings (
     `key` VARCHAR(100) PRIMARY KEY,
     `value` TEXT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE media (
+CREATE TABLE content_media (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     path VARCHAR(500) NOT NULL,
     mime VARCHAR(100) NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
