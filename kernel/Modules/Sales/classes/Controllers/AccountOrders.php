@@ -42,6 +42,14 @@ class AccountOrders
         }
 
         $orderId = (int)($_POST['order_id'] ?? 0);
+        // Защита от IDOR: повторить можно только свой заказ
+        $check = Database::getConnection()->prepare('SELECT id FROM sales_orders WHERE id = ? AND customer_id = ?');
+        $check->execute([$orderId, Auth::getCustomerId()]);
+        if (!$check->fetch()) {
+            http_response_code(403);
+            exit('Заказ не найден');
+        }
+
         $stmt = Database::getConnection()->prepare('SELECT * FROM sales_order_items WHERE order_id = ?');
         $stmt->execute([$orderId]);
 

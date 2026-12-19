@@ -35,7 +35,8 @@ class Home
                     : Product::getLatest((int)($settings['limit'] ?? 4));
             }
             if ($section['type'] === 'text') {
-                $section['html'] = $settings['html'] ?? '';
+                // HTML секции прогоняем через whitelist-фильтр (как контент страниц)
+                $section['html'] = \Kernel\Core\Html::filter((string)($settings['html'] ?? ''));
             }
         }
 

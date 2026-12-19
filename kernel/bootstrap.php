@@ -17,6 +17,11 @@ if (is_file(APP_ROOT . '/config/config.php')) {
     define('APP_INSTALLED', false);
 }
 
+// Базовые security-заголовки для всех ответов (защита от clickjacking и MIME-sniffing)
+header('X-Frame-Options: SAMEORIGIN');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+
 // Логирование в /storage/logs/ (вне public) + простая ротация по размеру (SPEC п.4.12)
 $logDir = APP_ROOT . '/storage/logs';
 if (!is_dir($logDir)) {

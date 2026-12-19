@@ -24,11 +24,11 @@
     <?php endif; ?>
 
     <?php if (!empty($product['description_short'])): ?>
-        <div class="product-short"><?= $product['description_short'] ?></div>
+        <div class="product-short"><?= e($product['description_short']) ?></div>
     <?php endif; ?>
 
     <?php if (!empty($product['description_full'])): ?>
-        <div class="product-full"><?= $product['description_full'] ?></div>
+        <div class="product-full"><?= e($product['description_full']) ?></div>
     <?php endif; ?>
 
     <?php if (!empty($properties)): ?>
