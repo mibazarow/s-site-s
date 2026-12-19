@@ -31,8 +31,8 @@ class Home
             if ($section['type'] === 'products') {
                 $section['title'] = $settings['title'] ?? '';
                 $section['products'] = !empty($settings['tag'])
-                    ? Product::getByTag((string)$settings['tag'], (int)($settings['limit'] ?? 4))
-                    : Product::getLatest((int)($settings['limit'] ?? 4));
+                    ? Product::getByTag((string)$settings['tag'], (int)($settings['limit'] ?? Product::DEFAULT_LIMIT))
+                    : Product::getLatest((int)($settings['limit'] ?? Product::DEFAULT_LIMIT));
             }
             if ($section['type'] === 'text') {
                 // HTML секции прогоняем через whitelist-фильтр (как контент страниц)

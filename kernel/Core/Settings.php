@@ -9,6 +9,8 @@ namespace Kernel\Core;
 
 class Settings
 {
+    private const CACHE_TTL = 300; // кеш настроек живёт 5 минут
+
     private static ?array $cache = null;
 
     public static function getAll(): array
@@ -17,7 +19,7 @@ class Settings
             return self::$cache;
         }
         $file = APP_ROOT . '/storage/cache/settings.php';
-        if (is_file($file) && filemtime($file) > time() - 300) {
+        if (is_file($file) && filemtime($file) > time() - self::CACHE_TTL) {
             self::$cache = require $file;
             return self::$cache;
         }

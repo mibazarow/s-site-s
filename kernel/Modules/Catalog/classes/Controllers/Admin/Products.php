@@ -12,6 +12,8 @@ use Kernel\Core\Database;
  */
 class Products
 {
+    private const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
     /**
      * Данные товара для модалки каталога (JSON).
      */
@@ -140,7 +142,7 @@ class Products
             if ($files['error'][$i] !== UPLOAD_ERR_OK) {
                 continue;
             }
-            if ($files['size'][$i] > 5 * 1024 * 1024) {
+            if ($files['size'][$i] > self::MAX_UPLOAD_BYTES) {
                 continue;
             }
             $mime = mime_content_type($files['tmp_name'][$i]);

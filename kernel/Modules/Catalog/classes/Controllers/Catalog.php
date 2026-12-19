@@ -12,6 +12,8 @@ use Kernel\Modules\Catalog\Models\Product;
  */
 class Catalog
 {
+    private const PER_PAGE = 12;
+
     public function showCategory(array $params): void
     {
         $category = Category::getBySlug($params['slug']);
@@ -20,7 +22,7 @@ class Catalog
             return;
         }
 
-        $perPage = 12;
+        $perPage = self::PER_PAGE;
         $page = max(1, (int)($_GET['page'] ?? 1));
         $sort = (string)($_GET['sort'] ?? '');
         $filters = [

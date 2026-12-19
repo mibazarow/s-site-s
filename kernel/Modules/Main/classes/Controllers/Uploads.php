@@ -13,6 +13,8 @@ namespace Kernel\Modules\Main\Controllers;
  */
 class Uploads
 {
+    private const CACHE_MAX_AGE = 604800; // 7 дней
+
     public function showFile(array $params): void
     {
         $root = realpath(APP_ROOT . '/storage/uploads');
@@ -32,7 +34,7 @@ class Uploads
         $mtime = (int)filemtime($file);
         $etag = '"' . md5($file . '|' . $mtime . '|' . $size) . '"';
 
-        header('Cache-Control: public, max-age=604800');
+        header('Cache-Control: public, max-age=' . self::CACHE_MAX_AGE);
         header('X-Content-Type-Options: nosniff');
         header('ETag: ' . $etag);
         header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');

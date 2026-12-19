@@ -12,6 +12,7 @@ use Kernel\Core\Model;
 class Category extends Model
 {
     protected static string $table = 'catalog_categories';
+    private const MENU_LIMIT = 12;
 
     public static function getBySlug(string $slug): ?array
     {
@@ -29,7 +30,7 @@ class Category extends Model
     public static function getTopLevel(): array
     {
         return Database::getConnection()
-            ->query('SELECT name, slug FROM catalog_categories WHERE parent_id IS NULL AND is_active = 1 ORDER BY sort LIMIT 12')
+            ->query('SELECT name, slug FROM catalog_categories WHERE parent_id IS NULL AND is_active = 1 ORDER BY sort LIMIT ' . self::MENU_LIMIT)
             ->fetchAll();
     }
 

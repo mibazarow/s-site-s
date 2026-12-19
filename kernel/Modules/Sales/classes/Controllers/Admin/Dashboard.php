@@ -14,6 +14,8 @@ use Kernel\Modules\Sales\Models\Order;
  */
 class Dashboard
 {
+    private const ORDERS_LIMIT = 200;
+
     public function showDashboard(array $params = []): void
     {
         Auth::requireAdmin();
@@ -21,10 +23,10 @@ class Dashboard
         $pdo = Database::getConnection();
         $status = (string)($_GET['status'] ?? '');
         if ($status !== '' && in_array($status, Order::STATUSES, true)) {
-            $stmt = $pdo->prepare('SELECT * FROM sales_orders WHERE status = ? ORDER BY id DESC LIMIT 200');
+            $stmt = $pdo->prepare('SELECT * FROM sales_orders WHERE status = ? ORDER BY id DESC LIMIT ' . self::ORDERS_LIMIT);
             $stmt->execute([$status]);
         } else {
-            $stmt = $pdo->query('SELECT * FROM sales_orders ORDER BY id DESC LIMIT 200');
+            $stmt = $pdo->query('SELECT * FROM sales_orders ORDER BY id DESC LIMIT ' . self::ORDERS_LIMIT);
         }
 
         View::renderWithLayout('dashboard', [

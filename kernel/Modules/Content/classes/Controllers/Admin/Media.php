@@ -16,12 +16,14 @@ use Kernel\Modules\Content\Models\Media as MediaModel;
 class Media
 {
     private const ALLOWED = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
+    private const LIST_LIMIT = 300;
+    private const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
     public function showMedia(array $params = []): void
     {
         Auth::requireAdmin();
 
-        $files = Database::getConnection()->query('SELECT * FROM content_media ORDER BY id DESC LIMIT 300')->fetchAll();
+        $files = Database::getConnection()->query('SELECT * FROM content_media ORDER BY id DESC LIMIT ' . self::LIST_LIMIT)->fetchAll();
         View::renderWithLayout('media/index', ['files' => $files], 'kernel/Modules/Content/views', 'kernel/Modules/Main/views');
     }
 
@@ -34,7 +36,7 @@ class Media
         }
 
         if (!empty($_FILES['file']['name']) && (int)($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
-            if ((int)$_FILES['file']['size'] <= 5 * 1024 * 1024) {
+            if ((int)$_FILES['file']['size'] <= self::MAX_UPLOAD_BYTES) {
                 $mime = (string)mime_content_type((string)$_FILES['file']['tmp_name']);
                 if (isset(self::ALLOWED[$mime])) {
                     $dir = APP_ROOT . '/storage/uploads/media';

@@ -15,6 +15,8 @@ class Product extends Model
 {
     protected static string $table = 'catalog_products';
     private const IMAGE_SUB = '(SELECT path FROM catalog_product_images WHERE product_id = catalog_products.id ORDER BY sort LIMIT 1) AS image';
+    private const SEARCH_LIMIT = 50;
+    public const DEFAULT_LIMIT = 4;
 
     public static function getBySlug(string $slug): ?array
     {
@@ -133,7 +135,7 @@ class Product extends Model
         ];
     }
 
-    public static function getLatest(int $limit = 4): array
+    public static function getLatest(int $limit = self::DEFAULT_LIMIT): array
     {
         $stmt = Database::getConnection()->prepare(
             'SELECT *, ' . self::IMAGE_SUB . ' FROM catalog_products WHERE is_active = 1 ORDER BY created_at DESC LIMIT ' . max(1, $limit)
@@ -142,7 +144,7 @@ class Product extends Model
         return $stmt->fetchAll();
     }
 
-    public static function getByTag(string $tagSlug, int $limit = 4): array
+    public static function getByTag(string $tagSlug, int $limit = self::DEFAULT_LIMIT): array
     {
         $stmt = Database::getConnection()->prepare(
             'SELECT catalog_products.*, ' . self::IMAGE_SUB . ' FROM catalog_products
@@ -158,7 +160,7 @@ class Product extends Model
     public static function search(string $query): array
     {
         $stmt = Database::getConnection()->prepare(
-            'SELECT *, ' . self::IMAGE_SUB . ' FROM catalog_products WHERE is_active = 1 AND MATCH(name, description_short) AGAINST (? IN BOOLEAN MODE) LIMIT 50'
+            'SELECT *, ' . self::IMAGE_SUB . ' FROM catalog_products WHERE is_active = 1 AND MATCH(name, description_short) AGAINST (? IN BOOLEAN MODE) LIMIT ' . self::SEARCH_LIMIT
         );
         $stmt->execute([$query]);
         return $stmt->fetchAll();

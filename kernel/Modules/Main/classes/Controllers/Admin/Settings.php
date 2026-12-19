@@ -16,6 +16,8 @@ use Kernel\Core\View;
  */
 class Settings
 {
+    private const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
     private const KEYS = [
         'site_name' => 'Название сайта',
         'site_email' => 'Email продавца',
@@ -79,7 +81,7 @@ class Settings
         if (empty($_FILES[$field]['name']) || (int)($_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             return;
         }
-        if ((int)$_FILES[$field]['size'] > 5 * 1024 * 1024) {
+        if ((int)$_FILES[$field]['size'] > self::MAX_UPLOAD_BYTES) {
             return;
         }
         $mime = (string)mime_content_type((string)$_FILES[$field]['tmp_name']);

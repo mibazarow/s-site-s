@@ -12,6 +12,7 @@ use Kernel\Core\Model;
 class Customer extends Model
 {
     protected static string $table = 'customers_accounts';
+    private const RESET_TTL = 3600; // токен сброса пароля живёт 1 час (SPEC п.4.7)
 
     public static function getByEmail(string $email): ?array
     {
@@ -63,7 +64,7 @@ class Customer extends Model
         $token = bin2hex(random_bytes(32));
         self::update((int)$customer['id'], [
             'reset_token' => $token,
-            'reset_expires' => date('Y-m-d H:i:s', time() + 3600),
+            'reset_expires' => date('Y-m-d H:i:s', time() + self::RESET_TTL),
         ]);
         return $token;
     }

@@ -12,13 +12,15 @@ use Kernel\Modules\Catalog\Models\Category;
  */
 class Menu
 {
+    private const PAGE_LIMIT = 6;
+
     public static function getItems(): array
     {
         $menu = [];
         foreach (Category::getTopLevel() as $row) {
             $menu[] = ['title' => $row['name'], 'url' => '/kategoriya/' . $row['slug']];
         }
-        $stmt = Database::getConnection()->query('SELECT title, slug FROM content_pages WHERE is_visible = 1 ORDER BY sort LIMIT 6');
+        $stmt = Database::getConnection()->query('SELECT title, slug FROM content_pages WHERE is_visible = 1 ORDER BY sort LIMIT ' . self::PAGE_LIMIT);
         foreach ($stmt->fetchAll() as $row) {
             $menu[] = ['title' => $row['title'], 'url' => '/stranica/' . $row['slug']];
         }
