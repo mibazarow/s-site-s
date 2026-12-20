@@ -422,6 +422,10 @@ button:active,
   position: sticky;
   top: 0;
   z-index: 50;
+  transition: box-shadow 0.2s ease;
+}
+.site-header.is-scrolled {
+  box-shadow: 0 10px 24px -16px rgba(54, 44, 32, 0.4);
 }
 .site-header .header-inner {
   display: flex;

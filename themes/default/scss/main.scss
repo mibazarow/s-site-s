@@ -269,6 +269,10 @@ button,
   position: sticky;
   top: 0;
   z-index: 50;
+  transition: box-shadow 0.2s ease;
+
+  // тень под шапкой только после первого скролла (класс вешает main.js)
+  &.is-scrolled { box-shadow: 0 10px 24px -16px rgba(54, 44, 32, 0.4); }
 
   .header-inner {
     display: flex;

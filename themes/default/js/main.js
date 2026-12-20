@@ -35,6 +35,16 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // Тень под шапкой после скролла
+    var headerEl = document.querySelector('.site-header');
+    if (headerEl) {
+        var onScroll = function () {
+            headerEl.classList.toggle('is-scrolled', window.scrollY > 8);
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+    }
+
     // Мобильное меню (бургер)
     var burger = document.getElementById('burger');
     var header = document.querySelector('.site-header');
