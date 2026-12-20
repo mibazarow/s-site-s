@@ -8,5 +8,6 @@
 
 <article class="page page--narrow">
     <h1><?= e($page['title']) ?></h1>
+    <div class="page-divider" aria-hidden="true">✦</div>
     <div class="page-content"><?= $page['content_html'] ?></div>
 </article>

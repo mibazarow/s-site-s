@@ -1385,7 +1385,25 @@ label { display: block; margin: 14px 0; font-weight: 600; color: $pine-deep; fon
   padding: 40px 44px;
   margin: 20px 0 48px;
 
-  h1 { margin-bottom: 20px; }
+  h1 { margin-bottom: 16px; }
+
+  // праздничная черта между заголовком и текстом: линия — звезда — линия
+  .page-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 26px;
+    color: $terra;
+    font-size: 0.9rem;
+
+    &::before, &::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: $line;
+    }
+  }
+
   .page-content { font-size: 1.02rem; color: $ink;
     h2, h3 { margin-top: 1.4em; }
     p { color: #4a4034; }

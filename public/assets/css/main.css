@@ -1760,7 +1760,21 @@ label {
   margin: 20px 0 48px;
 }
 .page h1 {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+}
+.page .page-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 26px;
+  color: #c06a3e;
+  font-size: 0.9rem;
+}
+.page .page-divider::before, .page .page-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e8ddca;
 }
 .page .page-content {
   font-size: 1.02rem;
