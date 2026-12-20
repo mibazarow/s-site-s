@@ -14,7 +14,9 @@ use Kernel\Modules\Catalog\Models\Category;
 class Product extends Model
 {
     protected static string $table = 'catalog_products';
-    private const IMAGE_SUB = '(SELECT path FROM catalog_product_images WHERE product_id = catalog_products.id ORDER BY sort LIMIT 1) AS image';
+    // Превью-фото и метки товаров: подставляются в выборки как image и tags
+    private const IMAGE_SUB = '(SELECT path FROM catalog_product_images WHERE product_id = catalog_products.id ORDER BY sort LIMIT 1) AS image,
+            (SELECT GROUP_CONCAT(t.slug) FROM catalog_product_tags pt JOIN catalog_tags t ON t.id = pt.tag_id WHERE pt.product_id = catalog_products.id) AS tags';
     private const SEARCH_LIMIT = 50;
     public const DEFAULT_LIMIT = 4;
 

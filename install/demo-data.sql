@@ -44,6 +44,9 @@ INSERT INTO catalog_products (id, category_id, name, slug, price, quantity, desc
 (29, 9, 'Вертеп «Святое семейство», дерево', 'vertep-svyatoe-seystvo-derevo', 1890, 1, 'Резные фигуры из оливкового дерева.', 'Мастерская работа из оливкового дерева: текстура и запах натурального материала.', 0, 1),
 (30, 9, 'Вертеп «Поклонение волхвов»', 'vertep-poklonenie-volhvov', 1200, 3, 'Группа из трёх фигур на подставке 20 см.', 'Волхвы с дарами в пути в Вифлеем: верблюд, ладан и мирра в композиции.', 0, 1);
 
+-- Разносим даты добавления: часть товаров свежая (бейдж «Новинка»), часть — «созревшие» за последние месяцы
+UPDATE catalog_products SET created_at = DATE_SUB(NOW(), INTERVAL ((id * 7 + 4) % 90) DAY);
+
 INSERT INTO catalog_properties_dict (id, prop_key) VALUES
 (1, 'Цвет'), (2, 'Материал'), (3, 'Размер');
 
@@ -76,11 +79,10 @@ INSERT INTO catalog_product_properties (product_id, prop_key, prop_value) VALUES
 (29, 'Материал', 'дерево'),
 (30, 'Материал', 'дерево');
 
-INSERT INTO catalog_tags (id, name, slug) VALUES (1, 'Хит', 'hit'), (2, 'Новинка', 'new');
+INSERT INTO catalog_tags (id, name, slug) VALUES (1, 'Хит', 'hit');
 
 INSERT INTO catalog_product_tags (product_id, tag_id) VALUES
-(1, 1), (14, 1), (17, 1), (23, 1),
-(11, 2), (18, 2), (22, 2), (30, 2);
+(1, 1), (14, 1), (17, 1), (23, 1);
 
 INSERT INTO content_pages (id, title, slug, content_html, is_visible, sort) VALUES
 (1, 'О магазине', 'o-magazine', '<p>«Ёлочный дворик» — мастерская новогодних игрушек. Мы собираем ёлочные украшения из стекла, дерева и ткани: от ретро-реплик до авторских вертепов.</p><p>Каждая игрушка проверена вручную и упакована так, чтобы доехать до ёлки в целости.</p>', 1, 1),

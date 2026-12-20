@@ -1444,6 +1444,11 @@ button:active,
   color: #3e5c46;
   font-weight: 600;
 }
+.product .product-info .product-badges {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
 .product .product-info .product-price {
   font-size: 2rem;
   font-weight: 700;
@@ -1799,6 +1804,12 @@ label {
   color: #c06a3e;
   line-height: 1;
   margin-bottom: 10px;
+}
+.error-page .error-page__script {
+  font-family: "Caveat", "Playfair Display", cursive;
+  font-size: 1.6rem;
+  color: #a2542c;
+  margin: 0 auto 4px;
 }
 .error-page h1 {
   font-size: 1.6rem;

@@ -30,6 +30,23 @@ function money(float|string $amount): string
 }
 
 /**
+ * Метки товара для карточки: «Новинка» (добавлен за последние 14 дней) и «Хит» (тег hit).
+ * @return array<int, array{0: string, 1: string}> [css-модификатор, подпись]
+ */
+function product_badges(array $product): array
+{
+    $badges = [];
+    $created = strtotime((string)($product['created_at'] ?? ''));
+    if ($created !== false && $created >= strtotime('-14 days')) {
+        $badges[] = ['new', 'Новинка'];
+    }
+    if (in_array('hit', explode(',', (string)($product['tags'] ?? '')), true)) {
+        $badges[] = ['hit', 'Хит'];
+    }
+    return $badges;
+}
+
+/**
  * Транслит кириллицы в латиницу (для slug'ов, SPEC: ё→e).
  */
 function order_status(string $status): string

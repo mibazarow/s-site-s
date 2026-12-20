@@ -1186,6 +1186,8 @@ button,
   }
 
   .product-info {
+    .product-badges { display: flex; gap: 6px; margin-top: 12px; }
+
     .product-price {
       font-size: 2rem;
       font-weight: 700;
@@ -1417,6 +1419,12 @@ label { display: block; margin: 14px 0; font-weight: 600; color: $pine-deep; fon
     color: $terra;
     line-height: 1;
     margin-bottom: 10px;
+  }
+  .error-page__script {
+    font-family: $font-script;
+    font-size: 1.6rem;
+    color: $terra-deep;
+    margin: 0 auto 4px;
   }
   h1 { font-size: 1.6rem; }
   p { color: $muted; max-width: 440px; margin: 0 auto 26px; }

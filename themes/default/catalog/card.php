@@ -7,6 +7,14 @@
 <article class="product-card">
     <a class="card-link" href="/tovar/<?= e($product['slug']) ?>">
         <div class="product-card__img">
+            <?php $badges = product_badges($product); ?>
+            <?php if ($badges): ?>
+                <div class="product-card__badges">
+                    <?php foreach ($badges as [$mod, $label]): ?>
+                        <span class="badge badge--<?= e($mod) ?>"><?= e($label) ?></span>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
             <?php if (!empty($product['image'])): ?>
                 <img src="<?= e($product['image']) ?>" alt="<?= e($product['name']) ?>" loading="lazy">
             <?php else: ?>

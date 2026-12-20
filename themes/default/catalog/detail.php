@@ -36,6 +36,14 @@ $showFull = $full !== '' && $full !== $short && !str_starts_with($full, $short);
     </div>
 
     <div class="product-info">
+        <?php $badges = product_badges($product); ?>
+        <?php if ($badges): ?>
+            <div class="product-badges">
+                <?php foreach ($badges as [$mod, $label]): ?>
+                    <span class="badge badge--<?= e($mod) ?>"><?= e($label) ?></span>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
         <span class="product-price"><?= money($product['price']) ?></span>
 
         <?php if ($inStock): ?>
