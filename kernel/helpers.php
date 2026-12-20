@@ -30,6 +30,21 @@ function money(float|string $amount): string
 }
 
 /**
+ * Обложка статьи витрины. Файлы лежат вне git (как фото каталога), едут rsync-деплоем;
+ * на чистой установке обложки нет — вьюха рисует градиентную заглушку.
+ */
+function article_cover(string $slug): ?string
+{
+    $map = [
+        'kak-vybrat-elochnuyu-igrushku' => '/assets/img/catalog/3740_0.webp',
+        'girlyandy-i-svet' => '/assets/img/catalog/3722_0.webp',
+        'kak-naryadit-elku' => '/assets/img/sections/hero-tree.webp',
+    ];
+    $path = $map[$slug] ?? null;
+    return ($path !== null && is_file(APP_ROOT . '/public' . $path)) ? $path : null;
+}
+
+/**
  * Метки товара для карточки: «Новинка» (добавлен за последние 14 дней) и «Хит» (тег hit).
  * @return array<int, array{0: string, 1: string}> [css-модификатор, подпись]
  */

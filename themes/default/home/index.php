@@ -215,7 +215,9 @@ $aboutImage = '/assets/img/catalog/3740_0.webp'; // ёлочные игрушк�
         <div class="articles-grid">
             <a class="article-card" href="/stranica/kak-vybrat-elochnuyu-igrushku">
                 <span class="article-card__cover">
-                    <img src="/assets/img/catalog/3740_0.webp" alt="" loading="lazy">
+                    <?php if ($cover = article_cover('kak-vybrat-elochnuyu-igrushku')): ?>
+                        <img src="<?= e($cover) ?>" alt="" loading="lazy">
+                    <?php endif; ?>
                     <span class="badge article-card__tag">Гид</span>
                 </span>
                 <span class="article-card__body">
@@ -226,7 +228,9 @@ $aboutImage = '/assets/img/catalog/3740_0.webp'; // ёлочные игрушк�
             </a>
             <a class="article-card" href="/stranica/girlyandy-i-svet">
                 <span class="article-card__cover">
-                    <img src="/assets/img/catalog/3722_0.webp" alt="" loading="lazy">
+                    <?php if ($cover = article_cover('girlyandy-i-svet')): ?>
+                        <img src="<?= e($cover) ?>" alt="" loading="lazy">
+                    <?php endif; ?>
                     <span class="badge article-card__tag">Советы</span>
                 </span>
                 <span class="article-card__body">
@@ -237,7 +241,9 @@ $aboutImage = '/assets/img/catalog/3740_0.webp'; // ёлочные игрушк�
             </a>
             <a class="article-card" href="/stranica/kak-naryadit-elku">
                 <span class="article-card__cover">
-                    <img src="/assets/img/sections/hero-tree.webp" alt="" loading="lazy">
+                    <?php if ($cover = article_cover('kak-naryadit-elku')): ?>
+                        <img src="<?= e($cover) ?>" alt="" loading="lazy">
+                    <?php endif; ?>
                     <span class="badge article-card__tag">Мастерская</span>
                 </span>
                 <span class="article-card__body">

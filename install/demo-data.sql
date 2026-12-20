@@ -45,7 +45,7 @@ INSERT INTO catalog_products (id, category_id, name, slug, price, quantity, desc
 (30, 9, 'Вертеп «Поклонение волхвов»', 'vertep-poklonenie-volhvov', 1200, 3, 'Группа из трёх фигур на подставке 20 см.', 'Волхвы с дарами в пути в Вифлеем: верблюд, ладан и мирра в композиции.', 0, 1);
 
 -- Разносим даты добавления: часть товаров свежая (бейдж «Новинка»), часть — «созревшие» за последние месяцы
-UPDATE catalog_products SET created_at = DATE_SUB(NOW(), INTERVAL ((id * 7 + 4) % 90) DAY);
+UPDATE catalog_products SET created_at = DATE_SUB(NOW(), INTERVAL ((id * 3 + 9) % 90) DAY);
 
 INSERT INTO catalog_properties_dict (id, prop_key) VALUES
 (1, 'Цвет'), (2, 'Материал'), (3, 'Размер');
