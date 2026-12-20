@@ -3,12 +3,21 @@
  * История заказов покупателя.
  */
 ?>
-<h1>Мои заказы</h1>
+<nav class="breadcrumbs"><a href="/">Главная</a> &rsaquo; <a href="/account">Кабинет</a> &rsaquo; <span>Заказы</span></nav>
 
-<p><a href="/account">← В кабинет</a></p>
+<div class="page-head">
+    <h1>Мои заказы</h1>
+</div>
+
+<p><a href="/account">&larr; В кабинет</a></p>
 
 <?php if (empty($orders)): ?>
-    <p>Заказов пока нет. <a href="/">Нарядить ёлку!</a></p>
+    <div class="empty-state">
+        <span class="empty-state__ico">📦</span>
+        <h2>Заказов пока нет</h2>
+        <p>Вы ещё ничего не заказывали. Самое время — в каталоге более 120 праздничных позиций.</p>
+        <a class="btn btn--lg" href="/">Перейти в каталог</a>
+    </div>
 <?php else: ?>
     <?php foreach ($orders as $order): ?>
         <div class="order-card-store">
@@ -18,10 +27,10 @@
                 — <span class="status status--<?= e($order['status']) ?>"><?= e(order_status($order['status'])) ?></span>
                 — <strong><?= money($order['total']) ?></strong>
             </p>
-            <form method="post" action="/account/reorder" class="inline">
+            <form method="post" action="/account/reorder">
                 <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                 <input type="hidden" name="order_id" value="<?= (int)$order['id'] ?>">
-                <button type="submit" class="button button-gold">Повторить заказ</button>
+                <button type="submit" class="btn btn--sm">Повторить заказ</button>
             </form>
         </div>
     <?php endforeach; ?>

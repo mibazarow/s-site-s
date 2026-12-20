@@ -5,6 +5,7 @@
  */
 ?>
 <section class="order-success">
+    <span class="order-success__ico">✓</span>
     <h1>Спасибо! Заказ <?= e($order['number']) ?> принят</h1>
     <p>Мы свяжемся с вами по телефону <?= e($order['phone']) ?> для подтверждения доставки.</p>
 
@@ -23,5 +24,5 @@
         </tr>
     </table>
 
-    <p><a class="button" href="/">Вернуться в каталог — нарядить ещё ёлку</a></p>
+    <p><a class="btn btn--lg" href="/">Вернуться в каталог — нарядить ещё ёлку</a></p>
 </section>

@@ -1,9 +1,10 @@
-// Витрина: корзина и ёлка
+// Витрина: корзина и мобильное меню
 
 document.addEventListener('DOMContentLoaded', function () {
     var meta = document.querySelector('meta[name="csrf"]');
     var csrf = meta ? meta.content : '';
 
+    // Добавление в корзину (ajax + CSRF)
     window.addToCart = function (id) {
         fetch('/korzina/add', {
             method: 'POST',
@@ -11,20 +12,36 @@ document.addEventListener('DOMContentLoaded', function () {
             body: 'id=' + encodeURIComponent(id) + '&csrf=' + encodeURIComponent(csrf)
         })
             .then(function (r) { return r.json(); })
-            .then(function (data) {
-                var link = document.querySelector('.cart-link');
-                if (link && typeof data.count === 'number') {
-                    link.innerHTML = '&#128722; Корзина' + (data.count ? ' (' + data.count + ')' : '');
-                }
-                // зажигаем игрушку на ёлке, если она на странице
-                var spots = document.querySelectorAll('.tree-svg circle[fill="#37474f"]');
-                if (spots.length) {
-                    var palette = ['#c62828', '#f9a825', '#1565c0', '#ffffff', '#2e7d32', '#ff8f00'];
-                    var spot = spots[0];
-                    spot.setAttribute('fill', palette[Math.floor(Math.random() * palette.length)]);
-                    spot.setAttribute('stroke', '#ffd54f');
-                }
-            })
+            .then(function (data) { updateCartBadge(data.count); })
             .catch(function () { alert('Не получилось добавить в корзину'); });
     };
+
+    function updateCartBadge(count) {
+        var btn = document.querySelector('.btn-cart');
+        if (!btn) { return; }
+        var el = btn.querySelector('.count');
+        count = parseInt(count, 10);
+        if (count > 0) {
+            if (el) {
+                el.textContent = count;
+            } else {
+                el = document.createElement('span');
+                el.className = 'count';
+                el.textContent = count;
+                btn.appendChild(el);
+            }
+        } else if (el) {
+            el.remove();
+        }
+    }
+
+    // Мобильное меню (бургер)
+    var burger = document.getElementById('burger');
+    var header = document.querySelector('.site-header');
+    if (burger && header) {
+        burger.addEventListener('click', function () {
+            var open = header.classList.toggle('nav-open');
+            burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    }
 });

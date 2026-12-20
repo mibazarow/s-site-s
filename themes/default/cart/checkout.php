@@ -1,14 +1,26 @@
 <?php
 /**
- * Оформление заказа.
+ * Оформление заказа: состав заказа + контакты и адрес доставки.
  * @var array $items
  */
+$total = (float)($delivery_price ?? 0);
+foreach (($items ?? []) as $it) {
+    $total += (float)$it['price'] * (int)$it['qty'];
+}
 ?>
-<h1><?= e(t('checkout')) ?></h1>
+<nav class="breadcrumbs"><a href="/">Главная</a> &rsaquo; <a href="/korzina">Корзина</a> &rsaquo; <span>Оформление</span></nav>
+
+<div class="page-head">
+    <h1><?= e(t('checkout')) ?></h1>
+</div>
 
 <?php if (empty($items)): ?>
-    <p><?= e(t('cart_empty')) ?></p>
-    <p><a href="/">Вернуться в каталог</a></p>
+    <div class="empty-state">
+        <span class="empty-state__ico">🛒</span>
+        <h2>Корзина пуста</h2>
+        <p><?= e(t('cart_empty')) ?></p>
+        <a class="btn btn--lg" href="/">Вернуться в каталог</a>
+    </div>
 <?php else: ?>
     <?php if (!empty($errors)): ?>
         <div class="errors">
@@ -18,38 +30,39 @@
         </div>
     <?php endif; ?>
 
-    <table class="cart-table">
-        <?php $total = (float)($delivery_price ?? 0); ?>
-        <?php foreach ($items as $item): ?>
-            <?php $total += (float)$item['price'] * (int)$item['qty']; ?>
-            <tr>
-                <td><?= e($item['name']) ?></td>
-                <td><?= money($item['price']) ?></td>
-                <td><?= (int)$item['qty'] ?></td>
-                <td><?= money((float)$item['price'] * (int)$item['qty']) ?></td>
-            </tr>
-        <?php endforeach; ?>
-        <tr>
-            <td colspan="3">Доставка курьером</td>
-            <td><?= money($delivery_price ?? 0) ?></td>
-        </tr>
-        <tr>
-            <th colspan="3">Итого</th>
-            <th><?= money($total) ?></th>
-        </tr>
-    </table>
+    <div class="checkout-grid">
+        <div class="checkout-summary">
+            <h3>Ваш заказ</h3>
+            <table class="cart-table">
+                <?php foreach ($items as $item): ?>
+                    <tr>
+                        <td><?= e($item['name']) ?> × <?= (int)$item['qty'] ?></td>
+                        <td><?= money((float)$item['price'] * (int)$item['qty']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <tr>
+                    <td>Доставка курьером</td>
+                    <td><?= money($delivery_price ?? 0) ?></td>
+                </tr>
+                <tr>
+                    <th>Итого</th>
+                    <th><?= money($total) ?></th>
+                </tr>
+            </table>
+            <p class="checkout-note">Оплата при получении. Если передумаете — откажитесь от заказа прямо при курьере, платить ничего не нужно.</p>
+        </div>
 
-    <form method="post" action="/oformlenie">
-        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+        <form class="checkout-form" method="post" action="/oformlenie">
+            <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
 
-        <label>Имя <input type="text" name="customer_name" value="<?= e($form['customer_name'] ?? '') ?>" required></label>
-        <label>Телефон <input type="tel" name="phone" value="<?= e($form['phone'] ?? '') ?>" required></label>
-        <label>Email <input type="email" name="email" value="<?= e($form['email'] ?? '') ?>" required></label>
-        <label>Адрес доставки <input type="text" name="address" value="<?= e($form['address'] ?? '') ?>" required></label>
-        <label>Комментарий <textarea name="comment"><?= e($form['comment'] ?? '') ?></textarea></label>
+            <label>Имя <input type="text" name="customer_name" value="<?= e($form['customer_name'] ?? '') ?>" required></label>
+            <label>Телефон <input type="tel" name="phone" value="<?= e($form['phone'] ?? '') ?>" required></label>
+            <label>Email <input type="email" name="email" value="<?= e($form['email'] ?? '') ?>" required></label>
+            <label>Адрес доставки <input type="text" name="address" value="<?= e($form['address'] ?? '') ?>" required></label>
+            <label>Комментарий к заказу <textarea name="comment" rows="3"><?= e($form['comment'] ?? '') ?></textarea></label>
 
-        <p>Оплата при получении. Доставка курьером: <strong><?= money($delivery_price ?? 0) ?></strong></p>
-
-        <button type="submit" class="button-gold">Подтвердить заказ</button>
-    </form>
+            <button type="submit" class="btn btn--lg btn--block">Подтвердить заказ</button>
+            <p class="checkout-note">Нажимая кнопку, вы соглашаетесь на обработку персональных данных для доставки заказа.</p>
+        </form>
+    </div>
 <?php endif; ?>

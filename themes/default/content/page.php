@@ -1,10 +1,12 @@
 <?php
 /**
- * Статичная страница.
+ * Статичная страница / статья.
  * @var array $page
  */
 ?>
-<article class="page">
+<nav class="breadcrumbs"><a href="/">Главная</a> &rsaquo; <span><?= e($page['title']) ?></span></nav>
+
+<article class="page page--narrow">
     <h1><?= e($page['title']) ?></h1>
     <div class="page-content"><?= $page['content_html'] ?></div>
 </article>

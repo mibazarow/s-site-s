@@ -1,15 +1,22 @@
 <?php
 /**
- * Верх страницы: <head> + шапка сайта + меню.
- * Чтобы поменять верх сайта — правь этот файл.
+ * Верх страницы: <head> + шапка сайта (логотип, меню категорий, поиск, корзина).
+ * Меню и счётчик корзины приходят из layout.php ($menu, $cart_count).
+ * Категории (/kategoriya/…) — в основную навигацию; страницы (/stranica/…) — в подвал.
  */
+$menuItems = $menu ?? [];
+$cats  = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/kategoriya/')));
+$pages = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/stranica/')));
+$siteName = \Kernel\Core\Settings::get('site_name', 'Ёлочный дворик');
+$phone = \Kernel\Core\Settings::get('phone', '');
+$logoPath = \Kernel\Core\Settings::get('logo_path', '');
 ?>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= e($meta_title ?? \Kernel\Core\Settings::get('site_name', 'Ёлочный дворик')) ?></title>
+    <title><?= e($meta_title ?? $siteName) ?></title>
     <?php if (!empty($meta_description)): ?>
     <meta name="description" content="<?= e($meta_description) ?>">
     <?php endif; ?>
@@ -27,29 +34,47 @@
     ?>
     <link rel="icon" type="<?= $favType ?>" href="<?= e($favicon) ?>">
     <link rel="stylesheet" href="/assets/css/main.min.css">
-    <?php
-    $accent = \Kernel\Core\Settings::get('accent_color', '#2e7d32');
-    if (!preg_match('/^#[0-9a-fA-F]{3,8}$/', $accent)) {
-        $accent = '#2e7d32';
-    }
-    ?>
-    <style>:root{--accent:<?= e($accent) ?>}</style>
 </head>
 <body>
-<header class="site-header">
+
+<div class="topbar">
     <div class="container">
-        <?php $logo = \Kernel\Core\Settings::get('logo_path', ''); ?>
-        <a class="logo" href="/"><?php if ($logo !== ''): ?><img src="<?= e($logo) ?>" alt="" style="height:32px;vertical-align:middle"><?php else: ?>&#127876;<?php endif; ?> <?= e(\Kernel\Core\Settings::get('site_name', 'Ёлочный дворик')) ?></a>
-        <nav class="menu">
-            <?php foreach (($menu ?? []) as $item): ?>
+        <span class="topbar__gold">✦ Ручная работа и праздничное настроение</span>
+        <span>Бесплатная доставка от 3 000 ₽</span>
+        <?php if ($phone !== ''): ?><span>☎ <?= e($phone) ?></span><?php endif; ?>
+    </div>
+</div>
+
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="logo" href="/">
+            <span class="logo-mark" aria-hidden="true">
+                <?php if ($logoPath !== ''): ?>
+                    <img src="<?= e($logoPath) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px">
+                <?php else: ?>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.5 5.5h-2.2l3.2 5h-2.3L17 17H7l2.8-4.5H7.5l3.2-5H8.5L12 2z"/><path d="M12 17v4"/></svg>
+                <?php endif; ?>
+            </span>
+            <span><?= e($siteName) ?><small>мастерская игрушек</small></span>
+        </a>
+
+        <button class="burger icon-btn" id="burger" aria-label="Меню" aria-expanded="false" aria-controls="mainMenu">☰</button>
+
+        <nav class="menu" id="mainMenu">
+            <?php foreach ($cats as $item): ?>
                 <a href="<?= e($item['url']) ?>"><?= e($item['title']) ?></a>
             <?php endforeach; ?>
-            <a class="cart-link" href="/korzina">&#128722; Корзина<?= !empty($cart_count) ? ' (' . (int)$cart_count . ')' : '' ?></a>
-            <?php if (\Kernel\Core\Auth::isCustomer()): ?>
-                <a href="/account">&#128100; Кабинет</a>
-            <?php else: ?>
-                <a href="/login">Войти</a>
-            <?php endif; ?>
         </nav>
+
+        <div class="header-actions">
+            <form class="header-search" action="/poisk" method="get" role="search">
+                <input type="text" name="q" placeholder="Поиск игрушек…" aria-label="Поиск">
+                <button type="submit" aria-label="Найти">⌕</button>
+            </form>
+            <a class="icon-btn" href="<?= \Kernel\Core\Auth::isCustomer() ? '/account' : '/login' ?>" aria-label="Кабинет" title="Кабинет">☺</a>
+            <a class="btn btn-cart" href="/korzina">
+                Корзина<?php if (!empty($cart_count)): ?><span class="count"><?= (int)$cart_count ?></span><?php endif; ?>
+            </a>
+        </div>
     </div>
 </header>

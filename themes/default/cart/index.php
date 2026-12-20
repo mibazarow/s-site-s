@@ -3,26 +3,43 @@
  * Корзина: состав, изменение количества, удаление.
  * @var array $items
  */
+$total = 0.0;
+foreach (($items ?? []) as $it) {
+    $total += (float)$it['price'] * (int)$it['qty'];
+}
 ?>
-<h1>Корзина (<?= (int)($cart_count ?? 0) ?>)</h1>
+<nav class="breadcrumbs"><a href="/">Главная</a> &rsaquo; <span>Корзина</span></nav>
+
+<div class="page-head">
+    <h1>Корзина<?php if (!empty($items)): ?> (<?= (int)($cart_count ?? 0) ?>)<?php endif; ?></h1>
+</div>
 
 <?php if (empty($items)): ?>
-    <p><?= e(t('cart_empty')) ?></p>
-    <p><a href="/"><?= e(t('home_title')) ?> — вернуться в каталог</a></p>
+    <div class="empty-state">
+        <span class="empty-state__ico">🛒</span>
+        <h2>Корзина пуста</h2>
+        <p><?= e(t('cart_empty')) ?> Самое время это исправить — в каталоге более 120 праздничных позиций.</p>
+        <a class="btn btn--lg" href="/"><?= e(t('home_title')) ?> — вернуться в каталог</a>
+    </div>
 <?php else: ?>
     <table class="cart-table">
         <tr><th>Товар</th><th>Цена</th><th>Кол-во</th><th>Сумма</th><th></th></tr>
-        <?php $total = 0; ?>
         <?php foreach ($items as $item): ?>
-            <?php $total += (float)$item['price'] * (int)$item['qty']; ?>
             <tr>
-                <td><?= e($item['name']) ?></td>
+                <td>
+                    <span class="cart-product">
+                        <?php if (!empty($item['image'])): ?>
+                            <img src="<?= e($item['image']) ?>" alt="">
+                        <?php endif; ?>
+                        <a href="/tovar/<?= e($item['slug'] ?? '') ?>"><?= e($item['name']) ?></a>
+                    </span>
+                </td>
                 <td><?= money($item['price']) ?></td>
                 <td>
                     <form method="post" action="/korzina/update" class="inline-form">
                         <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                         <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
-                        <input type="number" name="qty" value="<?= (int)$item['qty'] ?>" min="0" max="99" class="qty-input">
+                        <input type="number" name="qty" value="<?= (int)$item['qty'] ?>" min="0" max="99" class="qty-input" aria-label="Количество">
                         <button type="submit" class="btn-small-link">Обновить</button>
                     </form>
                 </td>
@@ -37,6 +54,9 @@
             </tr>
         <?php endforeach; ?>
     </table>
-    <p class="cart-total">Итого: <strong><?= money($total) ?></strong></p>
-    <p><a class="button" href="/oformlenie"><?= e(t('checkout')) ?></a></p>
+
+    <div class="cart-footer">
+        <p class="cart-total">Итого: <strong><?= money($total) ?></strong></p>
+        <a class="btn btn--lg" href="/oformlenie"><?= e(t('checkout')) ?></a>
+    </div>
 <?php endif; ?>

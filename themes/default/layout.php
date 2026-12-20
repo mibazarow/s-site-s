@@ -12,7 +12,7 @@ $menu = \Kernel\Modules\Content\Models\Menu::getItems();
 $cart_count = \Kernel\Modules\Sales\Models\Cart::getCount();
 require __DIR__ . '/partials/header.php';
 ?>
-<main class="container">
+<main class="<?= empty($full_width) ? 'container' : '' ?>">
     <?= $content ?? '' ?>
 </main>
 <?php
