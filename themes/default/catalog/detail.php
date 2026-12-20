@@ -27,9 +27,19 @@ $showFull = $full !== '' && $full !== $short && !str_starts_with($full, $short);
 
     <div class="product-gallery">
         <?php if (!empty($images)): ?>
-            <?php foreach ($images as $image): ?>
-                <img src="<?= e($image) ?>" alt="<?= e($product['name']) ?>">
-            <?php endforeach; ?>
+            <img id="galleryMain" src="<?= e($images[0]) ?>" alt="<?= e($product['name']) ?>">
+            <?php if (count($images) > 1): ?>
+                <div class="product-gallery__thumbs">
+                    <?php foreach ($images as $i => $image): ?>
+                        <button type="button"
+                                class="product-gallery__thumb<?= $i === 0 ? ' is-active' : '' ?>"
+                                data-full="<?= e($image) ?>"
+                                aria-label="Фото товара <?= $i + 1 ?>">
+                            <img src="<?= e($image) ?>" alt="" loading="lazy">
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         <?php else: ?>
             <div class="product-gallery__noimg">Фото скоро появится</div>
         <?php endif; ?>

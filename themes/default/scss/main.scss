@@ -1248,6 +1248,24 @@ button,
       background: linear-gradient(155deg, #f3ecdf, #e9dcc6);
       aspect-ratio: 1;
       object-fit: cover;
+      box-shadow: $shadow;
+    }
+
+    .product-gallery__thumbs { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .product-gallery__thumb {
+      width: 76px;
+      height: 76px;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: $radius-sm;
+      overflow: hidden;
+      cursor: pointer;
+      background: linear-gradient(155deg, #f3ecdf, #e9dcc6);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+
+      &:hover { border-color: $pine-soft; transform: translateY(-2px); }
+      &.is-active { border-color: $terra; }
     }
 
     .product-gallery__noimg {

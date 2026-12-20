@@ -35,6 +35,19 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // Галерея товара: миниатюра переключает главное фото
+    var galleryMain = document.getElementById('galleryMain');
+    var thumbs = document.querySelectorAll('.product-gallery__thumb');
+    if (galleryMain && thumbs.length) {
+        thumbs.forEach(function (thumb) {
+            thumb.addEventListener('click', function () {
+                galleryMain.src = thumb.dataset.full;
+                thumbs.forEach(function (t) { t.classList.remove('is-active'); });
+                thumb.classList.add('is-active');
+            });
+        });
+    }
+
     // Тень под шапкой после скролла
     var headerEl = document.querySelector('.site-header');
     if (headerEl) {
