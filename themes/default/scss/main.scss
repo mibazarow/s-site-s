@@ -1062,7 +1062,11 @@ button,
   }
 
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  a { color: rgba(255, 253, 248, 0.75); &:hover { color: $gold; } }
+  a {
+    color: rgba(255, 253, 248, 0.75);
+    transition: color 0.15s ease, padding-left 0.15s ease;
+    &:hover { color: $gold; padding-left: 4px; }
+  }
 
   .footer-contacts { display: grid; gap: 12px;
     div { display: flex; gap: 10px; align-items: flex-start; }
@@ -1528,6 +1532,13 @@ label { display: block; margin: 14px 0; font-weight: 600; color: $pine-deep; fon
 }
 
 .product-card__badges .badge { box-shadow: 0 2px 8px rgba(54, 44, 32, 0.18); }
+
+// стрелки «читать/смотреть» подают знак на ховере карточки
+.article-card__more,
+.cat-card__body span { transition: transform 0.2s ease; }
+
+.article-card:hover .article-card__more,
+.cat-card:hover .cat-card__body span { transform: translateX(4px); }
 
 // ---------- Ошибки 404/500 ----------
 .error-page {

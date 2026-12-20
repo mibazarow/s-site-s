@@ -1269,9 +1269,11 @@ button:active,
 }
 .site-footer a {
   color: rgba(255, 253, 248, 0.75);
+  transition: color 0.15s ease, padding-left 0.15s ease;
 }
 .site-footer a:hover {
   color: #d9a441;
+  padding-left: 4px;
 }
 .site-footer .footer-contacts {
   display: grid;
@@ -1896,6 +1898,16 @@ label {
 
 .product-card__badges .badge {
   box-shadow: 0 2px 8px rgba(54, 44, 32, 0.18);
+}
+
+.article-card__more,
+.cat-card__body span {
+  transition: transform 0.2s ease;
+}
+
+.article-card:hover .article-card__more,
+.cat-card:hover .cat-card__body span {
+  transform: translateX(4px);
 }
 
 .error-page {

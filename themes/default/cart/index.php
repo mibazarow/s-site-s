@@ -4,14 +4,16 @@
  * @var array $items
  */
 $total = 0.0;
+$count = 0;
 foreach (($items ?? []) as $it) {
     $total += (float)$it['price'] * (int)$it['qty'];
+    $count += (int)$it['qty'];
 }
 ?>
 <nav class="breadcrumbs"><a href="/">Главная</a> &rsaquo; <span>Корзина</span></nav>
 
 <div class="page-head">
-    <h1>Корзина<?php if (!empty($items)): ?> (<?= (int)($cart_count ?? 0) ?>)<?php endif; ?></h1>
+    <h1>Корзина<?php if (!empty($items)): ?> (<?= $count ?>)<?php endif; ?></h1>
 </div>
 
 <?php if (empty($items)): ?>
