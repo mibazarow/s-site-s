@@ -9,10 +9,18 @@ $hasFilters = !empty($options['tags']) || !empty($options['props']);
 ?>
 <nav class="breadcrumbs">
     <a href="/">Главная</a>
-    <?php foreach (($breadcrumbs ?? []) as $crumb): ?>
-        &rsaquo; <a href="/kategoriya/<?= e($crumb['slug']) ?>"><?= e($crumb['name']) ?></a>
+    <?php
+    // Цепочка уже включает текущую категорию последней — её рисуем текстом, не ссылкой
+    $crumbs = $breadcrumbs ?? [];
+    $lastCrumb = array_key_last($crumbs);
+    ?>
+    <?php foreach ($crumbs as $ci => $crumb): ?>
+        &rsaquo; <?php if ($ci === $lastCrumb): ?>
+            <span><?= e($crumb['name']) ?></span>
+        <?php else: ?>
+            <a href="/kategoriya/<?= e($crumb['slug']) ?>"><?= e($crumb['name']) ?></a>
+        <?php endif; ?>
     <?php endforeach; ?>
-    &rsaquo; <span><?= e($category['name']) ?></span>
 </nav>
 
 <div class="page-head">
@@ -53,15 +61,6 @@ $hasFilters = !empty($options['tags']) || !empty($options['props']);
                     </div>
                 <?php endforeach; ?>
 
-                <div class="filter-group">
-                    <span class="filter-title">Сортировка</span>
-                    <select name="sort">
-                        <option value="" <?= ($sort ?? '') === '' ? 'selected' : '' ?>>Сначала новые</option>
-                        <option value="price_asc" <?= ($sort ?? '') === 'price_asc' ? 'selected' : '' ?>>Дешевле</option>
-                        <option value="price_desc" <?= ($sort ?? '') === 'price_desc' ? 'selected' : '' ?>>Дороже</option>
-                    </select>
-                </div>
-
                 <div class="filter-actions">
                     <button type="submit" class="btn btn--sm">Показать</button>
                     <a class="btn btn--sm btn--ghost" href="<?= e($catUrl) ?>">Сбросить</a>
@@ -70,8 +69,28 @@ $hasFilters = !empty($options['tags']) || !empty($options['props']);
         </aside>
     <?php endif; ?>
 
+    <?php
+    // Ссылки сортировки сохраняют активные фильтры, но сбрасывают страницу
+    $sortParams = $_GET;
+    unset($sortParams['page']);
+    $sortOptions = [
+        '' => 'Сначала новые',
+        'price_asc' => 'Дешевле',
+        'price_desc' => 'Дороже',
+    ];
+    ?>
+
     <div class="catalog-main">
-        <p class="results-count">Найдено товаров: <?= (int)($total ?? 0) ?></p>
+        <div class="catalog-toolbar">
+            <p class="results-count">Найдено товаров: <?= (int)($total ?? 0) ?></p>
+            <nav class="sort-links" aria-label="Сортировка">
+                <span class="sort-links__label">Сортировка:</span>
+                <?php foreach ($sortOptions as $value => $label): ?>
+                    <?php $surl = $catUrl . '?' . http_build_query(array_merge($sortParams, ['sort' => $value])); ?>
+                    <a class="sort-link <?= ($sort ?? '') === $value ? 'active' : '' ?>" href="<?= e($surl) ?>"><?= e($label) ?></a>
+                <?php endforeach; ?>
+            </nav>
+        </div>
 
         <?php if (empty($products)): ?>
             <p>По заданным фильтрам ничего не найдено. <a href="<?= e($catUrl) ?>">Сбросить фильтры</a></p>

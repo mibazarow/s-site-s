@@ -59,10 +59,18 @@ class Catalog
             return;
         }
 
+        // Похожие: та же категория, кроме текущего товара
+        $related = array_values(array_filter(
+            Product::getByCategory((int)$product['category_id']),
+            static fn(array $p): bool => (int)$p['id'] !== (int)$product['id']
+        ));
+
         View::render('catalog/detail', [
             'product' => $product,
+            'category' => Category::getById((int)$product['category_id']),
             'images' => Product::getImages((int)$product['id']),
             'properties' => Product::getProperties((int)$product['id']),
+            'related' => array_slice($related, 0, 4),
             'meta_title' => $product['meta_title'] ?: $product['name'],
             'meta_description' => $product['meta_description'] ?? '',
         ]);

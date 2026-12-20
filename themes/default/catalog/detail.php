@@ -2,13 +2,24 @@
 /**
  * Карточка товара: галерея, цена, наличие, описание, свойства, добавление в корзину.
  * @var array $product
+ * @var array|null $category
  * @var array $images
  * @var array $properties
+ * @var array $related
  */
 $inStock = (int)$product['quantity'] > 0;
+
+// Короткое и полное описание часто дублируют друг друга — показываем без повтора
+$short = trim((string)($product['description_short'] ?? ''));
+$full = trim((string)($product['description_full'] ?? ''));
+$showFull = $full !== '' && $full !== $short && !str_starts_with($full, $short);
 ?>
 <nav class="breadcrumbs">
-    <a href="/">Главная</a> &rsaquo; <span><?= e($product['name']) ?></span>
+    <a href="/">Главная</a>
+    <?php if ($category): ?>
+        &rsaquo; <a href="/kategoriya/<?= e($category['slug']) ?>"><?= e($category['name']) ?></a>
+    <?php endif; ?>
+    &rsaquo; <span><?= e($product['name']) ?></span>
 </nav>
 
 <article class="product">
@@ -33,12 +44,12 @@ $inStock = (int)$product['quantity'] > 0;
             <span class="product-status product-status--out">Нет в наличии</span>
         <?php endif; ?>
 
-        <?php if (!empty($product['description_short'])): ?>
-            <p class="product-desc"><?= e($product['description_short']) ?></p>
+        <?php if ($short !== ''): ?>
+            <p class="product-desc"><?= e($short) ?></p>
         <?php endif; ?>
 
-        <?php if (!empty($product['description_full'])): ?>
-            <div class="product-desc"><?= nl2br(e($product['description_full'])) ?></div>
+        <?php if ($showFull): ?>
+            <div class="product-desc"><?= nl2br(e($full)) ?></div>
         <?php endif; ?>
 
         <?php if (!empty($properties)): ?>
@@ -59,5 +70,27 @@ $inStock = (int)$product['quantity'] > 0;
                 <span class="out-of-stock"><?= e(t('out_of_stock')) ?></span>
             <?php endif; ?>
         </div>
+
+        <ul class="product-perks">
+            <li><span class="product-perks__ico">🚚</span> Доставка по России, бесплатно от 3 000 ₽</li>
+            <li><span class="product-perks__ico">🛡️</span> Битое или не подошло — заменим или вернём деньги</li>
+            <li><span class="product-perks__ico">✦</span> Бережная праздничная упаковка в подарок</li>
+        </ul>
     </div>
 </article>
+
+<?php if (!empty($related)): ?>
+    <section class="section section--tight">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Из этой же категории</span>
+                <h2>Похожие <em>товары</em></h2>
+            </div>
+        </div>
+        <div class="products-grid">
+            <?php foreach ($related as $product): ?>
+                <?php require APP_ROOT . '/themes/' . APP_THEME . '/catalog/card.php'; ?>
+            <?php endforeach; ?>
+        </div>
+    </section>
+<?php endif; ?>

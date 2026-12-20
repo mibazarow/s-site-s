@@ -18,7 +18,7 @@ foreach (($items ?? []) as $it) {
     <div class="empty-state">
         <span class="empty-state__ico">🛒</span>
         <h2>Корзина пуста</h2>
-        <p><?= e(t('cart_empty')) ?></p>
+        <p>Добавьте игрушки из каталога — и вернитесь к оформлению заказа.</p>
         <a class="btn btn--lg" href="/">Вернуться в каталог</a>
     </div>
 <?php else: ?>

@@ -2,38 +2,47 @@
 //  Ёлочный дворик — тема витрины (редизайн)
 //  Направление: современный каркас + праздничная душа.
 //  Палитра: крем + терракота + хвоя (уют, ручная работа, premium).
-//  Шрифты: Playfair Display (заголовки) + Inter (текст), self-hosted.
+//  Шрифты: Playfair Display + курсив, Caveat (рукописные акценты), Inter (текст), self-hosted.
 // ============================================================
 
 @use 'sass:color';
+@use 'sass:map';
 
 // ---------- Шрифты (self-hosted, без CDN) ----------
+// Кортеж: семейство, слаг файлов, вес, стиль (normal|italic).
 $fonts: (
-  ('Playfair Display', 'playfair-display', 600),
-  ('Playfair Display', 'playfair-display', 700),
-  ('Playfair Display', 'playfair-display', 800),
-  ('Inter', 'inter', 400),
-  ('Inter', 'inter', 600),
-  ('Inter', 'inter', 700),
+  ('Playfair Display', 'playfair-display', 600, normal),
+  ('Playfair Display', 'playfair-display', 700, normal),
+  ('Playfair Display', 'playfair-display', 800, normal),
+  ('Playfair Display', 'playfair-display', 600, italic),
+  ('Playfair Display', 'playfair-display', 700, italic),
+  ('Caveat', 'caveat', 600, normal),
+  ('Caveat', 'caveat', 700, normal),
+  ('Inter', 'inter', 400, normal),
+  ('Inter', 'inter', 600, normal),
+  ('Inter', 'inter', 700, normal),
 );
 $ur-cyr: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 $ur-lat: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD;
 
-@each $family, $slug, $weight in $fonts {
+$style-suffix: (normal: '', italic: '-italic');
+
+@each $family, $slug, $weight, $style in $fonts {
+  $suffix: map.get($style-suffix, $style);
   @font-face {
     font-family: $family;
-    font-style: normal;
+    font-style: $style;
     font-weight: $weight;
     font-display: swap;
-    src: url('/assets/fonts/#{$slug}-cyrillic-#{$weight}.woff2') format('woff2');
+    src: url('/assets/fonts/#{$slug}-cyrillic-#{$weight}#{$suffix}.woff2') format('woff2');
     unicode-range: $ur-cyr;
   }
   @font-face {
     font-family: $family;
-    font-style: normal;
+    font-style: $style;
     font-weight: $weight;
     font-display: swap;
-    src: url('/assets/fonts/#{$slug}-latin-#{$weight}.woff2') format('woff2');
+    src: url('/assets/fonts/#{$slug}-latin-#{$weight}#{$suffix}.woff2') format('woff2');
     unicode-range: $ur-lat;
   }
 }
@@ -61,6 +70,7 @@ $shadow-lg: 0 14px 40px rgba(54, 44, 32, 0.14);
 
 $font-head: 'Playfair Display', Georgia, 'Times New Roman', serif;
 $font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+$font-script: 'Caveat', 'Playfair Display', cursive; // рукописные акценты: подписи, бейджи
 
 $wrap: 1200px;
 
@@ -225,7 +235,13 @@ button,
   }
 
   span { display: inline-flex; align-items: center; gap: 7px; }
-  .topbar__gold { color: $gold; }
+  .topbar__gold {
+    color: $gold;
+    font-family: $font-script;
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
 }
 
 // ---------- Шапка ----------
@@ -240,7 +256,7 @@ button,
   .header-inner {
     display: flex;
     align-items: center;
-    gap: 28px;
+    gap: 18px;
     min-height: 72px;
   }
 
@@ -271,21 +287,28 @@ button,
 
     small {
       display: block;
-      font-family: $font-body;
-      font-size: 0.62rem;
+      font-family: $font-script;
+      font-size: 1.05rem;
       font-weight: 600;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
+      letter-spacing: 0.01em;
+      text-transform: none;
       color: $terra;
+      line-height: 1.1;
     }
+  }
+
+  // Вторая строка шапки: навигация по категориям.
+  // На мобильной ширине превращается в выпадашку по бургеру (см. media 720).
+  .nav-row {
+    border-top: 1px solid $line;
+
+    .menu { padding: 6px 0; }
   }
 
   .menu {
     display: flex;
     align-items: center;
     gap: 4px;
-    margin-left: auto;
-    flex-wrap: wrap;
 
     a {
       color: $ink;
@@ -302,6 +325,7 @@ button,
     align-items: center;
     gap: 10px;
     flex-shrink: 0;
+    margin-left: auto;
   }
 
   .icon-btn {
@@ -316,6 +340,10 @@ button,
     border: 1px solid $line;
     color: $pine-deep;
     font-size: 1.1rem;
+    // перебиваем глобальный button{padding:12px 24px}: кнопка фиксированного размера,
+    // а как flex-элемент ещё и не юнит ниже min-content
+    padding: 0;
+    min-width: 0;
     &:hover { border-color: $pine-soft; color: $pine-deep; }
 
     .count {
@@ -341,6 +369,8 @@ button,
     color: #fff;
     padding: 10px 20px;
     &:hover { background: $pine-deep; color: #fff; }
+
+    .btn-cart__ico { display: none; }
 
     .count {
       background: $gold;
@@ -389,11 +419,14 @@ button,
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    padding: 0;
+    min-width: 0;
     &:hover { background: $pine-deep; }
   }
 }
 
-.burger { display: none; }
+// specificity: .site-header .icon-btn задаёт display, поэтому бургер глушим тем же весом
+.site-header .burger { display: none; }
 
 // ---------- Герой ----------
 .hero {
@@ -422,7 +455,8 @@ button,
     color: $pine-deep;
 
     em {
-      font-style: normal;
+      font-style: italic; // настоящее italic-лицо Playfair, не синтетический наклон
+      font-weight: 700;
       color: $terra;
       position: relative;
     }
@@ -510,16 +544,10 @@ button,
       flex-shrink: 0;
     }
 
-    b { display: block; color: $pine-deep; font-size: 0.95rem; }
+    b { display: block; color: $pine-deep; font-family: $font-script; font-size: 1.3rem; font-weight: 700; line-height: 1.1; }
     span { font-size: 0.8rem; color: $muted; }
   }
 
-  .hero-spark {
-    position: absolute;
-    color: $gold;
-    opacity: 0.85;
-    pointer-events: none;
-  }
 }
 
 // ---------- Преимущества ----------
@@ -802,7 +830,7 @@ button,
         font-size: 0.95rem;
       }
 
-      b { display: block; color: $pine-deep; font-size: 0.95rem; }
+      b { display: block; color: $pine-deep; font-family: $font-script; font-size: 1.25rem; font-weight: 700; line-height: 1.1; }
       span { font-size: 0.8rem; color: $muted; }
     }
   }
@@ -1010,6 +1038,38 @@ button,
 
 .catalog-layout--full { grid-template-columns: 1fr; }
 
+// Панель над сеткой: счётчик + сортировка (видна всегда, даже без фильтров)
+.catalog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+
+  .results-count { margin: 0; }
+
+  .sort-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+
+    &__label { color: $muted; font-size: 0.9rem; margin-right: 4px; }
+  }
+
+  .sort-link {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid $line;
+    background: $paper;
+    font-size: 0.88rem;
+    color: $ink;
+    &:hover { border-color: $pine-soft; color: $pine-deep; }
+    &.active { background: $pine; border-color: $pine; color: #fff; }
+  }
+}
+
 .catalog-filters {
   background: $paper;
   border: 1px solid $line;
@@ -1152,6 +1212,30 @@ button,
     }
 
     .product-add { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+    // Короткие гарантии под кнопкой — снимают возражения покупателя
+    .product-perks {
+      list-style: none;
+      margin: 26px 0 0;
+      padding: 18px 0 0;
+      border-top: 1px solid $line;
+      display: grid;
+      gap: 10px;
+
+      li { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; color: $muted; }
+
+      &__ico {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: $terra-soft;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+        flex-shrink: 0;
+      }
+    }
   }
 }
 
@@ -1472,7 +1556,7 @@ label { display: block; margin: 14px 0; font-weight: 600; color: $pine-deep; fon
   .hero .hero-media { max-width: 460px; }
   .about-split { grid-template-columns: 1fr; gap: 32px; }
   .cta-band { grid-template-columns: 1fr; padding: 40px 32px; }
-  .footer-grid { grid-template-columns: repeat(2, 1fr); }
+  .site-footer .footer-grid { grid-template-columns: repeat(2, 1fr); }
   .catalog-layout { grid-template-columns: 1fr; }
   .catalog-filters { position: static; }
 }
@@ -1486,37 +1570,57 @@ label { display: block; margin: 14px 0; font-weight: 600; color: $pine-deep; fon
   .articles-grid { grid-template-columns: 1fr; }
   .product { grid-template-columns: 1fr; padding: 22px; gap: 24px; }
 
-  .burger { display: inline-flex; }
+  .site-header .burger { display: inline-flex; }
   .header-search { padding: 4px; }
   .header-search input { display: none; }
 
-  .site-header .header-inner { min-height: 62px; position: relative; }
-  .site-header .menu {
+  .site-header .header-inner { min-height: 62px; gap: 8px; }
+  .site-header .header-actions { gap: 8px; }
+  .site-header .logo { font-size: 1.2rem; gap: 8px; }
+  .site-header .logo .logo-mark { width: 34px; height: 34px; }
+  .site-header .logo small { font-size: 0.9rem; }
+  .site-header .icon-btn { width: 38px; height: 38px; }
+  .site-header .header-search button { width: 30px; height: 30px; }
+  // корзина компактная: только глиф и счётчик
+  .site-header .btn-cart { padding: 9px 12px; gap: 6px; }
+  .site-header .btn-cart .btn-cart__text { display: none; }
+  .site-header .btn-cart .btn-cart__ico { display: inline; }
+  // Навигация по категориям: скрыта, по бургеру открывается выпадашкой
+  .site-header .nav-row {
     display: none;
     position: absolute;
     top: 100%;
-    left: -24px;
-    right: -24px;
+    left: 0;
+    right: 0;
     background: $cream;
-    border-top: 1px solid $line;
     border-bottom: 1px solid $line;
     box-shadow: $shadow-lg;
+    z-index: 40;
+  }
+  .site-header.nav-open .nav-row { display: block; }
+  .nav-row .menu {
     flex-direction: column;
     align-items: stretch;
-    padding: 12px 24px 20px;
+    padding: 12px 0 20px;
     gap: 2px;
-    margin-left: 0;
-    z-index: 40;
 
     a { padding: 12px 14px; border-radius: $radius-sm; }
   }
-  .site-header.nav-open .menu { display: flex; }
 
   .hero .hero-inner { padding: 44px 0 52px; }
   .hero .hero-badge { left: 12px; bottom: 16px; }
-  .footer-grid { grid-template-columns: 1fr; gap: 28px; }
+  .site-footer .footer-grid { grid-template-columns: 1fr; gap: 28px; }
   .page { padding: 26px 22px; }
   .form-card { padding: 24px 20px; }
   .checkout-grid { grid-template-columns: 1fr; }
   .cart-footer { justify-content: stretch; .btn { flex: 1; } }
+}
+
+@media (max-width: 480px) {
+  .container { padding: 0 16px; }
+  // На узких экранах убираем лишнее из шапки: кабинет есть в подвале, подпись логотипа — декор
+  .site-header .header-account { display: none; }
+  .site-header .logo small { display: none; }
+  .site-header .logo { font-size: 1.05rem; }
+  .site-header .header-inner, .site-header .header-actions { gap: 6px; }
 }

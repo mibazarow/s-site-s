@@ -58,23 +58,27 @@ $logoPath = \Kernel\Core\Settings::get('logo_path', '');
             <span><?= e($siteName) ?><small>мастерская игрушек</small></span>
         </a>
 
-        <button class="burger icon-btn" id="burger" aria-label="Меню" aria-expanded="false" aria-controls="mainMenu">☰</button>
-
-        <nav class="menu" id="mainMenu">
-            <?php foreach ($cats as $item): ?>
-                <a href="<?= e($item['url']) ?>"><?= e($item['title']) ?></a>
-            <?php endforeach; ?>
-        </nav>
-
         <div class="header-actions">
             <form class="header-search" action="/poisk" method="get" role="search">
                 <input type="text" name="q" placeholder="Поиск игрушек…" aria-label="Поиск">
                 <button type="submit" aria-label="Найти">⌕</button>
             </form>
-            <a class="icon-btn" href="<?= \Kernel\Core\Auth::isCustomer() ? '/account' : '/login' ?>" aria-label="Кабинет" title="Кабинет">☺</a>
-            <a class="btn btn-cart" href="/korzina">
-                Корзина<?php if (!empty($cart_count)): ?><span class="count"><?= (int)$cart_count ?></span><?php endif; ?>
+            <a class="icon-btn header-account" href="<?= \Kernel\Core\Auth::isCustomer() ? '/account' : '/login' ?>" aria-label="Кабинет" title="Кабинет">☺</a>
+            <a class="btn btn-cart" href="/korzina" aria-label="Корзина">
+                <span class="btn-cart__ico" aria-hidden="true">🛒</span><span class="btn-cart__text">Корзина</span><?php if (!empty($cart_count)): ?><span class="count"><?= (int)$cart_count ?></span><?php endif; ?>
             </a>
+            <button class="burger icon-btn" id="burger" aria-label="Меню" aria-expanded="false" aria-controls="navRow">☰</button>
+        </div>
+    </div>
+
+    <!-- Вторая строка шапки: категории. На мобильной — выпадашка по бургеру -->
+    <div class="nav-row" id="navRow">
+        <div class="container">
+            <nav class="menu" id="mainMenu">
+                <?php foreach ($cats as $item): ?>
+                    <a href="<?= e($item['url']) ?>"><?= e($item['title']) ?></a>
+                <?php endforeach; ?>
+            </nav>
         </div>
     </div>
 </header>
