@@ -392,6 +392,14 @@ button:active,
   color: rgba(255, 253, 248, 0.92);
   font-size: 0.85rem;
 }
+.topbar a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.topbar a:hover {
+  color: #d9a441;
+}
 .topbar .container {
   display: flex;
   align-items: center;

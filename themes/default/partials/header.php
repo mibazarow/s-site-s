@@ -41,7 +41,9 @@ $logoPath = \Kernel\Core\Settings::get('logo_path', '');
     <div class="container">
         <span class="topbar__gold">✦ Ручная работа и праздничное настроение</span>
         <span>Бесплатная доставка от 3 000 ₽</span>
-        <?php if ($phone !== ''): ?><span>☎ <?= e($phone) ?></span><?php endif; ?>
+        <?php if ($phone !== ''): ?>
+            <a class="topbar-phone" href="tel:<?= e(preg_replace('/\D+/', '', $phone)) ?>">☎ <?= e($phone) ?></a>
+        <?php endif; ?>
     </div>
 </div>
 

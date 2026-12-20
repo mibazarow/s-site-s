@@ -52,7 +52,9 @@ $address = \Kernel\Core\Settings::get('address', '');
             <div>
                 <h4>Контакты</h4>
                 <div class="footer-contacts">
-                    <?php if ($phone !== ''): ?><div><span class="ico">☎</span><span><?= e($phone) ?></span></div><?php endif; ?>
+                    <?php if ($phone !== ''): ?>
+                        <div><span class="ico">☎</span><a href="tel:<?= e(preg_replace('/\D+/', '', $phone)) ?>"><?= e($phone) ?></a></div>
+                    <?php endif; ?>
                     <?php if ($email !== ''): ?><div><span class="ico">✉</span><span><?= e($email) ?></span></div><?php endif; ?>
                     <?php if ($address !== ''): ?><div><span class="ico">📍</span><span><?= e($address) ?></span></div><?php endif; ?>
                     <div><span class="ico">🕑</span><span>Ежедневно 10:00–20:00</span></div>

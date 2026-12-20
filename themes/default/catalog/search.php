@@ -16,7 +16,12 @@
 
 <?php if (($query ?? '') !== ''): ?>
     <?php if (empty($products)): ?>
-        <p class="search-empty">По запросу «<?= e($query) ?>» ничего не найдено. Попробуйте изменить формулировку или загляните в <a href="/kategoriya/elochnye-igrushki">каталог</a>.</p>
+        <div class="empty-state">
+            <span class="empty-state__ico">🔍</span>
+            <h2>Ничего не нашлось</h2>
+            <p>По запросу «<?= e($query) ?>» пусто. Попробуйте другое слово — или загляните в каталог, там больше 120 праздничных позиций.</p>
+            <a class="btn btn--lg" href="/kategoriya/elochnye-igrushki">В каталог</a>
+        </div>
     <?php else: ?>
         <p class="results-count">Найдено товаров: <?= count($products) ?></p>
         <div class="products-grid">
