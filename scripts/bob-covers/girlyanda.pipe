@@ -1,0 +1,16 @@
+# Гирлянда огоньков: провисающий трос и тёплые лампочки
+# Обложка категории «Гирлянды и освещение». Тёмный хвойный фон, цвета linear.
+# Хвоя тёмная #21382B → (0.015, 0.041, 0.024)
+
+_path = spline([(-0.35, 0, 0.50), (-0.2, 0, 0.38), (0, 0, 0.32), (0.2, 0, 0.38), (0.35, 0, 0.50)], n=25)
+wire = tube(_path, r=0.004) | mat("plastic", color=(0.05, 0.09, 0.06), roughness=0.4)
+bulbs = sphere(0.011, at=[(_path[i][0], _path[i][1], _path[i][2] - 0.014) for i in range(2, len(_path), 3)]) | mat("plastic", color=(0.9, 0.75, 0.5), emissive=(1, 0.72, 0.4), emission=2.5)
+
+_path2 = spline([(-0.30, 0.12, 0.55), (-0.12, 0.12, 0.44), (0.08, 0.12, 0.40), (0.30, 0.12, 0.50)], n=17)
+wire2 = tube(_path2, r=0.0035) | mat("plastic", color=(0.05, 0.09, 0.06), roughness=0.4)
+bulbs2 = sphere(0.009, at=[(_path2[i][0], _path2[i][1], _path2[i][2] - 0.012) for i in range(2, len(_path2), 3)]) | mat("plastic", color=(0.9, 0.75, 0.5), emissive=(1, 0.72, 0.4), emission=2.5)
+
+world(top=(0.015, 0.041, 0.024), horizon=(0.015, 0.041, 0.024), bottom=(0.015, 0.041, 0.024), strength=0.5)
+light("area", at=(0, -0.4, 0.7), look=(0, 0, 0.42), power=3, size=0.5, color=(1, 0.85, 0.65))
+camera((0.0, -0.85, 0.45), (0, 0, 0.42), fov=40)
+render(size=(900, 1200), spp=128, denoise=true, ground=false)

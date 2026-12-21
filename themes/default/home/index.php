@@ -88,9 +88,14 @@ $aboutImage = '/assets/img/catalog/3740_0.webp'; // ёлочные игрушк�
 
         <div class="cat-grid">
             <?php foreach ($categories as $cat): ?>
+                <?php
+                // 3D-обложки категории (рендеры Bob) приоритетнее фото товара
+                $cat3d = '/assets/img/categories/' . $cat['slug'] . '.webp';
+                $catSrc = is_file(APP_ROOT . '/public' . $cat3d) ? $cat3d : ($cat['image'] ?? '');
+                ?>
                 <a class="cat-card" href="/kategoriya/<?= e($cat['slug']) ?>">
-                    <?php if (!empty($cat['image'])): ?>
-                        <img src="<?= e($cat['image']) ?>" alt="<?= e($cat['name']) ?>" loading="lazy">
+                    <?php if ($catSrc !== ''): ?>
+                        <img src="<?= e($catSrc) ?>" alt="<?= e($cat['name']) ?>" loading="lazy">
                     <?php endif; ?>
                     <span class="cat-card__body">
                         <h3><?= e($cat['name']) ?></h3>

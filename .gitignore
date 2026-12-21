@@ -16,3 +16,5 @@ storage/backups/
 *.bak
 # Фото каталога (демо-контент, едут rsync-деплоем, не в git)
 public/assets/img/catalog/
+# 3D-обложки категорий (рендеры Bob, туда же)
+public/assets/img/categories/

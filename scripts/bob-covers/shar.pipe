@@ -1,0 +1,21 @@
+# Подвесные ёлочные шары: стекло, золотник, завиток, инлеи, тонкий трос
+# Обложка категории «Ёлочные игрушки». Цвета — linear (sRGB палитры конвертированы)
+# Терракота #9E3017 → (0.342, 0.029, 0.009); крем #EFE0BD → (0.868, 0.752, 0.508); фон #F0E4CC → (0.905, 0.796, 0.605)
+
+ball = sphere(0.05, at=(0, 0, 0.10)) | mat("plastic", color=(0.342, 0.029, 0.009), roughness=0.18, clearcoat=1.0)
+cap = cyl(0.014, 0.02, z0=0.144) | mat("gold", roughness=0.25)
+hook = torus(0.008, 0.0015, rot=(90, 0, 0), at=(0, 0, 0.170)) | mat("gold", roughness=0.25)
+band1 = torus(0.0502, 0.0012, at=(0, 0, 0.10)) | mat("gold", roughness=0.3)
+band2 = torus(0.0502, 0.0012, rot=(65, 0, 0), at=(0, 0, 0.10)) | mat("gold", roughness=0.3)
+wire = cyl(0.0005, 0.32, z0=0.170) | mat("gold", roughness=0.4)
+
+ball2 = sphere(0.032, at=(0.085, 0.02, 0.055)) | mat("glass", color=(0.868, 0.752, 0.508), roughness=0.06)
+cap2 = cyl(0.009, 0.014, z0=0.083, at=(0.085, 0.02, 0)) | mat("gold", roughness=0.25)
+hook2 = torus(0.006, 0.0012, rot=(90, 0, 0), at=(0.085, 0.02, 0.102)) | mat("gold", roughness=0.25)
+wire2 = cyl(0.0005, 0.39, z0=0.102, at=(0.085, 0.02, 0)) | mat("gold", roughness=0.4)
+
+light("area", at=(-0.5, -0.35, 0.55), look=(0, 0, 0.08), power=10, size=0.4, color=(1, 0.85, 0.65))
+light("area", at=(0.45, 0.3, 0.35), look=(0, 0, 0.08), power=4, size=0.3, color=(0.9, 0.95, 1))
+world(top=(0.905, 0.796, 0.605), horizon=(0.905, 0.796, 0.605), bottom=(0.905, 0.796, 0.605), strength=0.9)
+camera((0.30, -0.38, 0.22), (0.02, 0, 0.10), fov=34)
+render(size=(900, 1200), spp=128, denoise=true, ground=ground(color=(0.905, 0.796, 0.605), roughness=0.6))
