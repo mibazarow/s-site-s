@@ -6,6 +6,7 @@ namespace Kernel\Modules\Sales\Models;
 use RuntimeException;
 use Throwable;
 
+use Kernel\Core\Auth;
 use Kernel\Core\Cache;
 use Kernel\Core\Database;
 use Kernel\Core\Model;
@@ -54,6 +55,8 @@ class Order extends Model
 
             $orderId = self::insertRow([
                 'number' => '', // номер = ЕЛ-<id>, проставим после вставки
+                // привязка к аккаунту, если заказ оформлен вошедшим (иначе NULL — гость)
+                'customer_id' => Auth::getCustomerId(),
                 'customer_name' => $data['customer_name'],
                 'phone' => $data['phone'],
                 'email' => $data['email'],
