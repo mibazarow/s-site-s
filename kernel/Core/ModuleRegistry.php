@@ -68,32 +68,6 @@ class ModuleRegistry
     }
 
     /**
-     * Активные модули в порядке зависимостей (requires) — для накатки install.sql.
-     *
-     * @return array<string, array>
-     */
-    public static function getOrderedManifests(): array
-    {
-        $all  = self::getActiveManifests();
-        $out  = [];
-        $seen = [];
-        $visit = static function (string $name) use (&$visit, &$out, &$seen, $all): void {
-            if (isset($seen[$name]) || !isset($all[$name])) {
-                return;
-            }
-            $seen[$name] = true;
-            foreach ((array)($all[$name]['requires'] ?? []) as $dep) {
-                $visit((string)$dep);
-            }
-            $out[$name] = $all[$name];
-        };
-        foreach (array_keys($all) as $name) {
-            $visit($name);
-        }
-        return $out;
-    }
-
-    /**
      * Пункты админ-меню всех активных модулей, отсортированные по sort.
      * Каждый пункт: title, url, icon (svg path), sort.
      *

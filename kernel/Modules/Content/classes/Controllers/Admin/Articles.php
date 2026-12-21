@@ -7,6 +7,7 @@ use Kernel\Core\Auth;
 use Kernel\Core\Cache;
 use Kernel\Core\Csrf;
 use Kernel\Core\Html;
+use Kernel\Core\Upload;
 use Kernel\Core\View;
 use Kernel\Modules\Content\Models\Article;
 use Kernel\Modules\Content\Models\ArticleCategory;
@@ -197,26 +198,9 @@ class Articles
      */
     private function uploadCover(int $articleId, array $file): ?string
     {
-        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            return null;
-        }
-        if ((int)($file['size'] ?? 0) > self::MAX_UPLOAD_BYTES) {
-            return null;
-        }
         $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-        $mime = mime_content_type($file['tmp_name']);
-        if (!isset($allowed[$mime])) {
-            return null;
-        }
-        $dir = APP_ROOT . '/storage/uploads/articles';
-        if (!is_dir($dir)) {
-            mkdir($dir, 0775, true);
-        }
-        $name = 'article-' . $articleId . '-' . bin2hex(random_bytes(6)) . '.' . $allowed[$mime];
-        if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name)) {
-            return null;
-        }
-        return '/uploads/articles/' . $name;
+        $saved = Upload::accept($file, $allowed, self::MAX_UPLOAD_BYTES, 'articles', 'article-' . $articleId . '-');
+        return $saved['path'] ?? null;
     }
 
     private function buildSlug(string $text): string

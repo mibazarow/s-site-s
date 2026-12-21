@@ -5,6 +5,7 @@ namespace Kernel\Modules\Catalog\Controllers\Admin;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
+use Kernel\Core\Upload;
 use Kernel\Modules\Catalog\Models\Product;
 
 /**
@@ -115,26 +116,18 @@ class Products
     private function uploadImages(int $productId, array $files): void
     {
         $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-        $dir = APP_ROOT . '/storage/uploads/products';
-        if (!is_dir($dir)) {
-            mkdir($dir, 0775, true);
-        }
 
         $count = count($files['name']);
         for ($i = 0; $i < $count; $i++) {
-            if ($files['error'][$i] !== UPLOAD_ERR_OK) {
-                continue;
-            }
-            if ($files['size'][$i] > self::MAX_UPLOAD_BYTES) {
-                continue;
-            }
-            $mime = mime_content_type($files['tmp_name'][$i]);
-            if (!isset($allowed[$mime])) {
-                continue;
-            }
-            $name = 'product-' . $productId . '-' . bin2hex(random_bytes(6)) . '.' . $allowed[$mime];
-            if (move_uploaded_file($files['tmp_name'][$i], $dir . '/' . $name)) {
-                Product::addImage($productId, '/uploads/products/' . $name, $i);
+            $saved = Upload::accept(
+                ['error' => $files['error'][$i], 'size' => $files['size'][$i], 'tmp_name' => $files['tmp_name'][$i]],
+                $allowed,
+                self::MAX_UPLOAD_BYTES,
+                'products',
+                'product-' . $productId . '-'
+            );
+            if ($saved !== null) {
+                Product::addImage($productId, $saved['path'], $i);
             }
         }
     }

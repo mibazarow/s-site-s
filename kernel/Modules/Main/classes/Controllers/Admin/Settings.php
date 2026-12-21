@@ -7,6 +7,7 @@ use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
 use Kernel\Core\Mailer;
 use Kernel\Core\Settings as SettingsStore;
+use Kernel\Core\Upload;
 use Kernel\Core\View;
 
 /**
@@ -78,27 +79,17 @@ class Settings
      */
     private function saveUpload(string $field, string $settingKey): void
     {
-        if (empty($_FILES[$field]['name']) || (int)($_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        if (empty($_FILES[$field]['name'])) {
             return;
         }
-        if ((int)$_FILES[$field]['size'] > self::MAX_UPLOAD_BYTES) {
-            return;
-        }
-        $mime = (string)mime_content_type((string)$_FILES[$field]['tmp_name']);
+        // SVG не принимается (риск XSS при отдаче из того же домена)
         $allowed = [
             'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif',
             'image/x-icon' => 'ico', 'image/vnd.microsoft.icon' => 'ico',
         ];
-        if (!isset($allowed[$mime])) {
-            return;
-        }
-        $dir = APP_ROOT . '/storage/uploads/settings';
-        if (!is_dir($dir)) {
-            mkdir($dir, 0775, true);
-        }
-        $name = $field . '-' . bin2hex(random_bytes(6)) . '.' . $allowed[$mime];
-        if (move_uploaded_file((string)$_FILES[$field]['tmp_name'], $dir . '/' . $name)) {
-            SettingsStore::saveValue($settingKey, '/uploads/settings/' . $name);
+        $saved = Upload::accept($_FILES[$field], $allowed, self::MAX_UPLOAD_BYTES, 'settings', $field . '-');
+        if ($saved !== null) {
+            SettingsStore::saveValue($settingKey, $saved['path']);
         }
     }
 

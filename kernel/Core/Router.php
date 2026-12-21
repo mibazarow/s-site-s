@@ -13,11 +13,6 @@ class Router
 {
     private array $routes = [];
 
-    public function loadRoutes(string $file): void
-    {
-        $this->routes = array_merge($this->routes, require $file);
-    }
-
     public function addRoute(array $routes): void
     {
         $this->routes = array_merge($this->routes, $routes);

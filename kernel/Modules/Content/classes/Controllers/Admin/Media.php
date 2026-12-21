@@ -5,6 +5,7 @@ namespace Kernel\Modules\Content\Controllers\Admin;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
+use Kernel\Core\Upload;
 use Kernel\Core\View;
 use Kernel\Modules\Content\Models\Media as MediaModel;
 
@@ -34,19 +35,10 @@ class Media
             exit('Неверный CSRF-токен');
         }
 
-        if (!empty($_FILES['file']['name']) && (int)($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
-            if ((int)$_FILES['file']['size'] <= self::MAX_UPLOAD_BYTES) {
-                $mime = (string)mime_content_type((string)$_FILES['file']['tmp_name']);
-                if (isset(self::ALLOWED[$mime])) {
-                    $dir = APP_ROOT . '/storage/uploads/media';
-                    if (!is_dir($dir)) {
-                        mkdir($dir, 0775, true);
-                    }
-                    $name = 'media-' . bin2hex(random_bytes(6)) . '.' . self::ALLOWED[$mime];
-                    if (move_uploaded_file((string)$_FILES['file']['tmp_name'], $dir . '/' . $name)) {
-                        MediaModel::insertRow(['path' => '/uploads/media/' . $name, 'mime' => $mime]);
-                    }
-                }
+        if (!empty($_FILES['file']['name'])) {
+            $saved = Upload::accept($_FILES['file'], self::ALLOWED, self::MAX_UPLOAD_BYTES, 'media', 'media-');
+            if ($saved !== null) {
+                MediaModel::insertRow(['path' => $saved['path'], 'mime' => $saved['mime']]);
             }
         }
 

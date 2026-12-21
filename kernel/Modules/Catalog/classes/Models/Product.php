@@ -59,20 +59,6 @@ class Product extends Model
     }
 
     /**
-     * Товары категории и всех её подразделов (для страницы корневой категории).
-     */
-    public static function getByCategoryTree(int $categoryId): array
-    {
-        $ids = Category::getSubtreeIds($categoryId);
-        $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = Database::getConnection()->prepare(
-            'SELECT *, ' . self::IMAGE_SUB . " FROM catalog_products WHERE category_id IN ($placeholders) AND is_active = 1 ORDER BY created_at DESC"
-        );
-        $stmt->execute($ids);
-        return $stmt->fetchAll();
-    }
-
-    /**
      * Фильтрованная и пагинированная выдача для страницы категории (SPEC п.4.3).
      * $f: price_min, price_max, tags (массив id тегов), props (ключ => значение).
      * Возвращает ['items' => ..., 'total' => ..., 'pages' => ...].
@@ -143,19 +129,6 @@ class Product extends Model
             'SELECT *, ' . self::IMAGE_SUB . ' FROM catalog_products WHERE is_active = 1 ORDER BY created_at DESC LIMIT ' . max(1, $limit)
         );
         $stmt->execute();
-        return $stmt->fetchAll();
-    }
-
-    public static function getByTag(string $tagSlug, int $limit = self::DEFAULT_LIMIT): array
-    {
-        $stmt = Database::getConnection()->prepare(
-            'SELECT catalog_products.*, ' . self::IMAGE_SUB . ' FROM catalog_products
-             JOIN catalog_product_tags pt ON pt.product_id = catalog_products.id
-             JOIN catalog_tags t ON t.id = pt.tag_id
-             WHERE t.slug = ? AND catalog_products.is_active = 1
-             ORDER BY catalog_products.created_at DESC LIMIT ' . max(1, $limit)
-        );
-        $stmt->execute([$tagSlug]);
         return $stmt->fetchAll();
     }
 
