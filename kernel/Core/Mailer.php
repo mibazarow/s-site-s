@@ -7,6 +7,7 @@ use RuntimeException;
 
 /**
  * Почта: PHPMailer (vendored) + fallback на mail(). Настройки — в БД (SPEC п.4.9).
+ * ВРЕМЕННО ОТЛОЖЕНА (решение 22 от 21.12.2026): сайт живёт без почты.
  */
 
 use PHPMailer\PHPMailer\PHPMailer;
@@ -14,6 +15,9 @@ use PHPMailer\PHPMailer\Exception;
 
 class Mailer
 {
+    /** Почта отложена решением владельца (21.12.2026). При подключении SMTP — true и креды в конфиг сервера. */
+    public const ENABLED = false;
+
     private static string $lastError = '';
 
     /**
@@ -22,6 +26,11 @@ class Mailer
     public static function send(string $to, string $subject, string $html): bool
     {
         self::$lastError = '';
+        if (!self::ENABLED) {
+            // отложенная почта: не дёргаем PHPMailer и не засоряем лог
+            self::$lastError = 'Почта временно отключена (Mailer::ENABLED = false)';
+            return false;
+        }
         $mail = new PHPMailer(true);
         try {
             $host = Settings::get('smtp_host', '');

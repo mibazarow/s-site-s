@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Sales\Controllers;
 
+use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
 use Kernel\Core\Mailer;
 use Kernel\Core\Settings;
 use Kernel\Core\View;
 use Kernel\Modules\Catalog\Models\Product;
+use Kernel\Modules\Customers\Models\Consent;
 use Kernel\Modules\Sales\Models\Cart as CartModel;
 use Kernel\Modules\Sales\Models\Order;
 
@@ -105,6 +107,8 @@ class Cart
             if ($data['phone'] === '') $errors[] = 'Укажите телефон';
             if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) $errors[] = 'Укажите корректный email';
             if ($data['address'] === '') $errors[] = 'Укажите адрес доставки';
+            // согласие на обработку ПДн обязательно и по умолчанию не проставлено (SPEC решение 23)
+            if (empty($_POST['consent'])) $errors[] = 'Нужно согласие на обработку персональных данных';
 
             if ($errors) {
                 View::render('cart/checkout', [
@@ -121,6 +125,8 @@ class Cart
                     fn($item) => ['product' => $item, 'qty' => $item['qty']],
                     $items
                 ));
+                // фиксируем факт согласия на обработку ПДн (SPEC решение 23)
+                Consent::log(Auth::getCustomerId(), $orderId, 'checkout');
                 $_SESSION['cart'] = [];
                 $order = Order::getByNumber('ЕЛ-' . str_pad((string)$orderId, 6, '0', STR_PAD_LEFT));
                 $orderItems = Order::getItems($orderId);

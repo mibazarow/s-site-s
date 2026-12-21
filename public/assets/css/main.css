@@ -1722,6 +1722,35 @@ button:active,
   color: rgb(119.04, 41.0971428571, 29.76);
 }
 
+.form-consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.9rem;
+  color: #362c20;
+  margin: 16px 0 6px;
+}
+.form-consent input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: #c06a3e;
+  flex-shrink: 0;
+}
+
+.form-consent__text {
+  margin: 0 0 18px 28px;
+  font-size: 0.85rem;
+  color: #7d7161;
+}
+.form-consent__text summary {
+  cursor: pointer;
+  color: #a2542c;
+}
+.form-consent__text p {
+  margin: 8px 0 0;
+}
+
 input[type=text], input[type=tel], input[type=email], input[type=password], input[type=number], textarea, select {
   width: 100%;
   padding: 12px 14px;

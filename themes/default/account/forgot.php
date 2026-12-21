@@ -11,6 +11,12 @@
             <p>Если этот email зарегистрирован, мы отправили ссылку для смены пароля. Проверьте почту.</p>
         </div>
         <p class="form-foot"><a href="/login">Вернуться ко входу</a></p>
+    <?php elseif (!\Kernel\Core\Mailer::ENABLED): ?>
+        <div class="success-note">
+            <p>Почта временно недоступна: сброс пароля по email приостановлен.</p>
+            <p>Скоро подключим почту — загляните чуть позже.</p>
+        </div>
+        <p class="form-foot"><a href="/login">Вернуться ко входу</a></p>
     <?php else: ?>
         <p class="form-sub">Укажите email — пришлём ссылку для смены пароля.</p>
 

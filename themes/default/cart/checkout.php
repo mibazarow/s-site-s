@@ -61,8 +61,10 @@ foreach (($items ?? []) as $it) {
             <label>Адрес доставки <input type="text" name="address" value="<?= e($form['address'] ?? '') ?>" required></label>
             <label>Комментарий к заказу <textarea name="comment" rows="3"><?= e($form['comment'] ?? '') ?></textarea></label>
 
+            <?php $consent_purpose = 'оформления и доставки заказа'; ?>
+            <?php require APP_ROOT . '/themes/' . APP_THEME . '/partials/consent.php'; ?>
+
             <button type="submit" class="btn btn--lg btn--block">Подтвердить заказ</button>
-            <p class="checkout-note">Нажимая кнопку, вы соглашаетесь на обработку персональных данных для доставки заказа.</p>
         </form>
     </div>
 <?php endif; ?>

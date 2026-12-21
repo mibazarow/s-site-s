@@ -8,6 +8,7 @@ use Kernel\Core\Csrf;
 use Kernel\Core\Mailer;
 use Kernel\Core\Settings;
 use Kernel\Core\View;
+use Kernel\Modules\Customers\Models\Consent;
 use Kernel\Modules\Customers\Models\Customer;
 use Kernel\Modules\Sales\Models\Cart;
 
@@ -47,6 +48,7 @@ class Account
         if (strlen($password) < self::MIN_PASSWORD) $errors[] = 'Пароль минимум ' . self::MIN_PASSWORD . ' символов';
         if ($name === '') $errors[] = 'Укажите имя';
         if (Customer::emailExists($email)) $errors[] = 'Такой email уже зарегистрирован';
+        if (empty($_POST['consent'])) $errors[] = 'Нужно согласие на обработку персональных данных';
 
         if ($errors) {
             View::render('account/register', ['error' => implode('; ', $errors)]);
@@ -54,6 +56,7 @@ class Account
         }
 
         $id = Customer::create($email, $password, $name, $phone);
+        Consent::log($id, null, 'registration');
         Auth::setCustomer($id);
         Cart::migrateGuestToCustomer($id);
 
@@ -96,6 +99,11 @@ class Account
         if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
             http_response_code(403);
             exit('Неверный CSRF-токен');
+        }
+        // почта отложена (решение 22): токены не создаём, показываем честную заглушку
+        if (!Mailer::ENABLED) {
+            View::render('account/forgot', ['sent' => false, 'error' => 'Почта временно недоступна: сброс по email приостановлен. Попробуйте позже.']);
+            return;
         }
         $email = trim($_POST['email'] ?? '');
         $token = filter_var($email, FILTER_VALIDATE_EMAIL) ? Customer::createPasswordReset($email) : null;

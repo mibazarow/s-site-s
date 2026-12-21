@@ -1401,6 +1401,33 @@ button,
 }
 
 // ---------- Формы ----------
+// согласие на обработку ПДн: галка + раскрываемый текст (SPEC решение 23)
+.form-consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.9rem;
+  color: $ink;
+  margin: 16px 0 6px;
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: $terra;
+    flex-shrink: 0;
+  }
+}
+
+.form-consent__text {
+  margin: 0 0 18px 28px;
+  font-size: 0.85rem;
+  color: $muted;
+
+  summary { cursor: pointer; color: $terra-deep; }
+  p { margin: 8px 0 0; }
+}
+
 input[type=text], input[type=tel], input[type=email], input[type=password], input[type=number], textarea, select {
   width: 100%;
   padding: 12px 14px;

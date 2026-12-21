@@ -17,6 +17,8 @@
         <label>Email <input type="email" name="email" required></label>
         <label>Телефон <input type="tel" name="phone"></label>
         <label>Пароль <input type="password" name="password" required></label>
+        <?php $consent_purpose = 'создания и работы кабинета'; ?>
+        <?php require APP_ROOT . '/themes/' . APP_THEME . '/partials/consent.php'; ?>
         <button type="submit" class="btn btn--block">Зарегистрироваться</button>
     </form>
 

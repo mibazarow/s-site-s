@@ -39,6 +39,68 @@ class Customer extends Model
     }
 
     /**
+     * Покупатели с числом заказов — для админ-раздела «Персональные данные».
+     */
+    public static function listWithOrders(int $limit = 200): array
+    {
+        return Database::getConnection()->query(
+            'SELECT a.id, a.name, a.email, a.phone, a.created_at, COUNT(o.id) AS orders_count
+             FROM customers_accounts a
+             LEFT JOIN sales_orders o ON o.customer_id = a.id
+             GROUP BY a.id, a.name, a.email, a.phone, a.created_at
+             ORDER BY a.id DESC LIMIT ' . max(1, $limit)
+        )->fetchAll();
+    }
+
+    /**
+     * Обезличивание по запросу субъекта (SPEC решение 23): контакты заменяются заглушкой,
+     * аккаунт блокируется (пароль — случайная строка), из журнала согласий снимаются идентификаторы.
+     * Заказы остаются как хоззапись, но без контактов клиента.
+     */
+    public static function anonymize(int $id): void
+    {
+        $anonEmail = 'anon' . $id . '@deleted.invalid';
+        $pdo = Database::getConnection();
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare(
+                'UPDATE customers_accounts SET name = ?, email = ?, phone = ?, password_hash = ?, reset_token = NULL, reset_expires = NULL WHERE id = ?'
+            )->execute(['Аноним', $anonEmail, '', password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT), $id]);
+            $pdo->prepare(
+                'UPDATE sales_orders SET customer_name = ?, phone = ?, email = ?, address = ?, comment = NULL WHERE customer_id = ?'
+            )->execute(['Аноним', '', $anonEmail, '', $id]);
+            $pdo->prepare('UPDATE customers_consents SET customer_id = NULL, ip = ?, user_agent = ? WHERE customer_id = ?')
+                ->execute(['', '', $id]);
+            $pdo->commit();
+        } catch (\Throwable $ex) {
+            $pdo->rollBack();
+            throw $ex;
+        }
+    }
+
+    /**
+     * Полное удаление: аккаунт и его записи журнала согласий удаляются; заказы остаются
+     * (FK на customer_id обнулится), но их контакты обезличиваются тем же способом.
+     */
+    public static function purge(int $id): void
+    {
+        $anonEmail = 'anon' . $id . '@deleted.invalid';
+        $pdo = Database::getConnection();
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare(
+                'UPDATE sales_orders SET customer_name = ?, phone = ?, email = ?, address = ?, comment = NULL WHERE customer_id = ?'
+            )->execute(['Аноним', '', $anonEmail, '', $id]);
+            $pdo->prepare('DELETE FROM customers_consents WHERE customer_id = ?')->execute([$id]);
+            $pdo->prepare('DELETE FROM customers_accounts WHERE id = ?')->execute([$id]);
+            $pdo->commit();
+        } catch (\Throwable $ex) {
+            $pdo->rollBack();
+            throw $ex;
+        }
+    }
+
+    /**
      * Проверка учётных данных: возвращает строку покупателя при успехе, иначе null.
      * Сессию поднимает контроллер (Auth::setCustomer).
      */

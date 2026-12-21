@@ -117,6 +117,20 @@ CREATE TABLE customers_accounts (
     UNIQUE KEY uq_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE customers_consents (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT UNSIGNED NULL,
+    order_id INT UNSIGNED NULL,
+    kind VARCHAR(20) NOT NULL DEFAULT 'checkout',
+    ip VARCHAR(45) NOT NULL DEFAULT '',
+    user_agent VARCHAR(255) NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_cust (customer_id),
+    KEY idx_order (order_id),
+    CONSTRAINT fk_cust_cons_cust FOREIGN KEY (customer_id) REFERENCES customers_accounts (id) ON DELETE SET NULL,
+    CONSTRAINT fk_cust_cons_ord FOREIGN KEY (order_id) REFERENCES sales_orders (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE sales_cart_items (
     customer_id INT UNSIGNED NOT NULL,
     product_id INT UNSIGNED NOT NULL,
