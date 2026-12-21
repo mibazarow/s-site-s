@@ -7,6 +7,14 @@ $byStatus = [];
 foreach (($orders ?? []) as $order) {
     $byStatus[$order['status']][] = $order;
 }
+// канбан: ручной порядок карточек внутри колонки (pos), затем новые сверху
+if ($view === 'kanban') {
+    foreach ($byStatus as &$list) {
+        usort($list, static fn(array $a, array $b): int =>
+            ((int)$a['pos'] <=> (int)$b['pos']) ?: ((int)$b['id'] <=> (int)$a['id']));
+    }
+    unset($list);
+}
 ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h1 class="h3 mb-0">CRM</h1>
@@ -121,13 +129,13 @@ foreach (($orders ?? []) as $order) {
                         </div>
                     <?php endforeach; ?>
                     <?php if (empty($byStatus[$key])): ?>
-                        <div class="text-muted small text-center py-3">пусто</div>
+                        <div class="text-muted small text-center py-3 crm-col-empty">пусто</div>
                     <?php endif; ?>
                 </div>
             </div>
         <?php endforeach; ?>
     </div>
-    <p class="text-muted small mt-2">Перетаскивай карточки между колонками — статус заказа изменится.</p>
+    <p class="text-muted small mt-2">Перетаскивай карточки между колонками и внутри них — статус и порядок обновятся.</p>
 <?php endif; ?>
 
 <?php if ($view === 'table'): ?>
@@ -170,6 +178,7 @@ foreach (($orders ?? []) as $order) {
             var offX = startX - rect.left, offY = startY - rect.top;
             var moved = false;
             var parent = card.parentNode, next = card.nextSibling;
+            var ghost = null;
 
             function overCol(x, y) {
                 var el = document.elementFromPoint(x, y);
@@ -185,10 +194,43 @@ foreach (($orders ?? []) as $order) {
                 card.style.width = rect.width + 'px';
                 card.style.left = (x - offX) + 'px';
                 card.style.top = (y - offY) + 'px';
+                ghost = document.createElement('div');
+                ghost.className = 'crm-ghost';
+                ghost.style.height = rect.height + 'px';
             }
             function place(x, y) {
                 card.style.left = (x - offX) + 'px';
                 card.style.top = (y - offY) + 'px';
+            }
+            // призрак: полупрозрачный слот, куда карточка ляжет в колонке под курсором
+            function ghostAt(x, y) {
+                document.querySelectorAll('.crm-col-over').forEach(function (c) { c.classList.remove('crm-col-over'); });
+                var col = overCol(x, y);
+                if (!col) return null;
+                col.classList.add('crm-col-over');
+                var body = col.querySelector('.crm-col-body');
+                var cards = Array.prototype.filter.call(body.querySelectorAll('.crm-card'), function (c) { return c !== card; });
+                var ref = null;
+                for (var i = 0; i < cards.length; i++) {
+                    var r = cards[i].getBoundingClientRect();
+                    if (y < r.top + r.height / 2) { ref = cards[i]; break; }
+                }
+                if (ghost.parentNode !== body || ghost.nextSibling !== ref) {
+                    body.insertBefore(ghost, ref);
+                }
+                return col;
+            }
+            // куда ляжет карточка: id соседних карточек для серверной перестановки
+            function dropInfo() {
+                if (!ghost || !ghost.parentNode) return null;
+                var b = ghost.nextElementSibling;
+                while (b && !b.classList.contains('crm-card')) b = b.nextElementSibling;
+                var a = ghost.previousElementSibling;
+                while (a && !a.classList.contains('crm-card')) a = a.previousElementSibling;
+                return {
+                    before: b ? b.getAttribute('data-id') : '',
+                    after: a ? a.getAttribute('data-id') : ''
+                };
             }
             function move(ev) {
                 if (!moved) {
@@ -196,15 +238,14 @@ foreach (($orders ?? []) as $order) {
                     lift(ev.clientX, ev.clientY);
                 }
                 place(ev.clientX, ev.clientY);
-                document.querySelectorAll('.crm-col-over').forEach(function (c) { c.classList.remove('crm-col-over'); });
-                var col = overCol(ev.clientX, ev.clientY);
-                if (col) col.classList.add('crm-col-over');
+                ghostAt(ev.clientX, ev.clientY);
             }
             function release() {
                 document.removeEventListener('pointermove', move);
                 document.removeEventListener('pointerup', up);
                 document.removeEventListener('pointercancel', up);
                 document.querySelectorAll('.crm-col-over').forEach(function (c) { c.classList.remove('crm-col-over'); });
+                if (ghost) { ghost.remove(); ghost = null; }
                 if (!moved) return;
                 card.classList.remove('crm-card-grab');
                 card.style.cssText = '';
@@ -213,9 +254,13 @@ foreach (($orders ?? []) as $order) {
             function up(ev) {
                 var wasMoved = moved;
                 var col = wasMoved ? overCol(ev.clientX, ev.clientY) : null;
+                var info = (wasMoved && col) ? dropInfo() : null;
                 release();
                 if (!wasMoved || !col) return;
                 var body = 'csrf=' + encodeURIComponent(csrf) + '&id=' + encodeURIComponent(card.getAttribute('data-id')) + '&status=' + encodeURIComponent(col.getAttribute('data-status'));
+                if (info) {
+                    body += '&before=' + encodeURIComponent(info.before) + '&after=' + encodeURIComponent(info.after);
+                }
                 fetch('/admin/orders/status', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

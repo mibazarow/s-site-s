@@ -137,6 +137,17 @@ body.admin-body {
   outline: 2px dashed var(--bs-primary);
   outline-offset: -4px;
 }
+.crm-col-over .crm-col-empty {
+  display: none;
+}
+
+.crm-ghost {
+  border: 2px dashed rgba(73, 80, 87, 0.5);
+  border-radius: var(--bs-card-border-radius);
+  background: rgba(73, 80, 87, 0.08);
+  margin-bottom: 0.5rem;
+  pointer-events: none;
+}
 
 .crm-row {
   cursor: pointer;

@@ -294,7 +294,7 @@ Entry-скрипты (не классы): `public/index.php` (единствен
 - `catalog_home_sections` (id, type [banner|products|text], settings_json, sort, is_active) — секции главной страницы
 - `content_pages` (id, title, slug, content_html, meta…, is_visible, sort)
 - `content_media` (id, path, mime, created_at)
-- `sales_orders` (id, number, created_at, customer_id nullable, customer_name, phone, email, address, delivery_method, delivery_price, comment, total, status)
+- `sales_orders` (id, number, created_at, customer_id nullable, customer_name, phone, email, address, delivery_method, delivery_price, comment, total, status, pos — ручной порядок в колонке канбана)
 - `sales_order_items` (order_id, product_id, name_snapshot, price_snapshot, qty)
 - `sales_cart_items` (customer_id, product_id, qty) — корзина авторизованных; гостевая корзина — сессия
 - `main_settings` (key, value) — сайт, контакты, цвета, доставка, SMTP, флаг `module_<Name>_enabled`

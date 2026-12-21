@@ -82,6 +82,8 @@ class Orders
         $pdo->beginTransaction();
         try {
             $this->applyStatus($pdo, $id, $status);
+            // ручный порядок в колонке: карточка встаёт между before и after (или в конец)
+            $this->reorder($pdo, $id, $status, (int)($_POST['before'] ?? 0), (int)($_POST['after'] ?? 0));
             $pdo->commit();
         } catch (\Throwable $ex) {
             $pdo->rollBack();
@@ -90,6 +92,36 @@ class Orders
 
         header('Location: /admin/orders/view?id=' . $id);
         exit;
+    }
+
+    /**
+     * Перестановка карточки в колонке канбана: пересчитывает pos всей колонки
+     * с учётом вставленного заказа, чтобы порядок был без разрывов и коллизий.
+     */
+    private function reorder(\PDO $pdo, int $id, string $status, int $before, int $after): void
+    {
+        $stmt = $pdo->prepare('SELECT id FROM sales_orders WHERE status = ? AND id != ? ORDER BY pos ASC, id DESC');
+        $stmt->execute([$status, $id]);
+        $ids = array_map('intval', array_column($stmt->fetchAll(), 'id'));
+
+        $at = false;
+        if ($after > 0) {
+            // призрак стоит ПОСЛЕ карточки after → вставляем за ней (индекс k+1)
+            $k = array_search($after, $ids, true);
+            if ($k !== false) { $at = $k + 1; }
+        }
+        if ($at === false && $before > 0) {
+            // призрак стоит ПЕРЕД карточкой before → вставляем перед ней (индекс k)
+            $k = array_search($before, $ids, true);
+            if ($k !== false) { $at = $k; }
+        }
+        if ($at === false) { $at = count($ids); }
+        array_splice($ids, $at, 0, $id);
+
+        $upd = $pdo->prepare('UPDATE sales_orders SET pos = ? WHERE id = ?');
+        foreach ($ids as $i => $oid) {
+            $upd->execute([10 * ($i + 1), $oid]);
+        }
     }
 
     public function saveOrder(array $params = []): void

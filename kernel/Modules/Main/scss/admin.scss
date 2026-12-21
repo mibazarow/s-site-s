@@ -133,6 +133,18 @@ body.admin-body {
 .crm-col-over {
   outline: 2px dashed var(--bs-primary);
   outline-offset: -4px;
+
+  // под призраком надпись «пусто» не нужна — слот и так занят
+  .crm-col-empty { display: none; }
+}
+
+// призрак: полупрозрачный слот, куда карточка ляжет при отпускании
+.crm-ghost {
+  border: 2px dashed rgba(73, 80, 87, 0.5);
+  border-radius: var(--bs-card-border-radius);
+  background: rgba(73, 80, 87, 0.08);
+  margin-bottom: 0.5rem;
+  pointer-events: none;
 }
 
 .crm-row {

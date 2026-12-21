@@ -154,6 +154,7 @@ CREATE TABLE sales_orders (
     comment TEXT NULL,
     total DECIMAL(10,2) NOT NULL DEFAULT 0,
     status ENUM('new','collecting','shipped','delivered','cancelled') NOT NULL DEFAULT 'new',
+    pos INT NOT NULL DEFAULT 0, -- ручной порядок в колонке канбана (перетаскивание менеджера)
     UNIQUE KEY uq_number (number),
     KEY idx_status (status),
     KEY idx_customer (customer_id),
