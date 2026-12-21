@@ -1108,6 +1108,23 @@ button,
 
 .page-head { margin: 6px 0 26px; }
 
+// шапка категории с 3D-обложкой справа
+.cat-head--with-cover {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+
+  .cat-head__cover {
+    width: 200px;
+    height: 150px;
+    object-fit: cover;
+    border-radius: $radius;
+    box-shadow: $shadow;
+    flex-shrink: 0;
+  }
+}
+
 // ---------- Каталог: фильтры ----------
 .catalog-layout {
   display: grid;
@@ -1724,6 +1741,7 @@ label { display: block; margin: 14px 0; font-weight: 600; color: $pine-deep; fon
 
 @media (max-width: 720px) {
   .section { padding: 44px 0; }
+  .cat-head--with-cover .cat-head__cover { display: none; }
   .products-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
   .cat-grid { grid-template-columns: 1fr; }
   .benefits { grid-template-columns: 1fr; }

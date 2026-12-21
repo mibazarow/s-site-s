@@ -1334,6 +1334,21 @@ button:active,
   margin: 6px 0 26px;
 }
 
+.cat-head--with-cover {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+.cat-head--with-cover .cat-head__cover {
+  width: 200px;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(54, 44, 32, 0.07);
+  flex-shrink: 0;
+}
+
 .catalog-layout {
   display: grid;
   grid-template-columns: 260px 1fr;
@@ -2164,6 +2179,9 @@ label {
 @media (max-width: 720px) {
   .section {
     padding: 44px 0;
+  }
+  .cat-head--with-cover .cat-head__cover {
+    display: none;
   }
   .products-grid {
     grid-template-columns: repeat(2, 1fr);

@@ -23,8 +23,16 @@ $hasFilters = !empty($options['tags']) || !empty($options['props']);
     <?php endforeach; ?>
 </nav>
 
-<div class="page-head">
+<?php
+// 3D-обложка категории (рендеры Bob) — справа от заголовка, на мобильной скрыта
+$cat3d = '/assets/img/categories/' . $category['slug'] . '.webp';
+$hasCover = is_file(APP_ROOT . '/public' . $cat3d);
+?>
+<div class="page-head<?= $hasCover ? ' cat-head--with-cover' : '' ?>">
     <h1><?= e($category['name']) ?></h1>
+    <?php if ($hasCover): ?>
+        <img class="cat-head__cover" src="<?= e($cat3d) ?>" alt="" loading="lazy">
+    <?php endif; ?>
 </div>
 
 <div class="catalog-layout <?= $hasFilters ? '' : 'catalog-layout--full' ?>">
