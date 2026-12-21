@@ -16,12 +16,12 @@ use Kernel\Modules\Customers\Models\Customer;
  */
 class Privacy
 {
-    public function page(array $params = []): void
+    public function showPrivacy(array $params = []): void
     {
         Auth::requireAdmin();
 
         View::renderWithLayout('privacy', [
-            'consents' => Consent::all(),
+            'consents' => Consent::findAll(),
             'customers' => Customer::listWithOrders(),
             'notice' => (string)($_GET['msg'] ?? ''),
         ], 'kernel/Modules/Customers/views', 'kernel/Modules/Main/views');
@@ -39,26 +39,26 @@ class Privacy
         exit;
     }
 
-    public function anonymize(array $params = []): void
+    public function anonymizeCustomer(array $params = []): void
     {
         Auth::requireAdmin();
         if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
             http_response_code(403);
             exit('Неверный CSRF-токен');
         }
-        Customer::anonymize((int)($_POST['id'] ?? 0));
+        Customer::anonymizeCustomer((int)($_POST['id'] ?? 0));
         header('Location: /admin/privacy?msg=' . urlencode('Данные клиента обезличены'));
         exit;
     }
 
-    public function purge(array $params = []): void
+    public function purgeCustomer(array $params = []): void
     {
         Auth::requireAdmin();
         if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
             http_response_code(403);
             exit('Неверный CSRF-токен');
         }
-        Customer::purge((int)($_POST['id'] ?? 0));
+        Customer::purgeCustomer((int)($_POST['id'] ?? 0));
         header('Location: /admin/privacy?msg=' . urlencode('Аккаунт и журнал его согласий удалены'));
         exit;
     }

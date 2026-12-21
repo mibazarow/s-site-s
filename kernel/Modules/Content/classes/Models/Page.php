@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Models;
 
+use Kernel\Core\Database;
 use Kernel\Core\Model;
 
 /**
@@ -14,7 +15,27 @@ class Page extends Model
 
     public static function getBySlug(string $slug): ?array
     {
-        return self::firstWhere(['slug' => $slug, 'is_visible' => 1]);
+        return self::findFirst(['slug' => $slug, 'is_visible' => 1]);
+    }
+
+    /**
+     * Все страницы (админка), сортировка как в меню.
+     */
+    public static function getAllPages(): array
+    {
+        return self::findAll('sort, id');
+    }
+
+    /**
+     * Страница для модалки админки: фиксированный набор полей JSON-контракта.
+     */
+    public static function getForModal(int $id): ?array
+    {
+        $stmt = Database::getConnection()->prepare(
+            'SELECT id, title, slug, content_html, sort, is_visible FROM content_pages WHERE id = ?'
+        );
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
     }
 
     /**

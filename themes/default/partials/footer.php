@@ -6,10 +6,10 @@
 $menuItems = $menu ?? [];
 $cats  = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/kategoriya/')));
 $pages = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/stranica/')));
-$siteName = \Kernel\Core\Settings::get('site_name', 'Ёлочный дворик');
-$phone = \Kernel\Core\Settings::get('phone', '');
-$email = \Kernel\Core\Settings::get('site_email', '');
-$address = \Kernel\Core\Settings::get('address', '');
+$siteName = \Kernel\Core\Settings::getSetting('site_name', 'Ёлочный дворик');
+$phone = \Kernel\Core\Settings::getSetting('phone', '');
+$email = \Kernel\Core\Settings::getSetting('site_email', '');
+$address = \Kernel\Core\Settings::getSetting('address', '');
 ?>
 <footer class="site-footer">
     <div class="container">

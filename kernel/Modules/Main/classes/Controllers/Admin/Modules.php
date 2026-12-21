@@ -5,7 +5,6 @@ namespace Kernel\Modules\Main\Controllers\Admin;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
-use Kernel\Core\Database;
 use Kernel\Core\ModuleRegistry;
 use Kernel\Core\Settings;
 use Kernel\Core\View;
@@ -21,7 +20,7 @@ class Modules
         Auth::requireAdmin();
 
         $rows = [];
-        foreach (ModuleRegistry::getAll() as $name => $m) {
+        foreach (ModuleRegistry::getManifests() as $name => $m) {
             $rows[] = [
                 'name'        => $name,
                 'title'       => $m['title'] ?? $name,
@@ -47,10 +46,9 @@ class Modules
             exit('Неверный CSRF-токен');
         }
 
-        $m = ModuleRegistry::get((string)($_POST['module'] ?? ''));
-        if ($m !== null && !empty($m['install']) && is_file((string)$m['install'])) {
-            Database::getConnection()->exec((string)file_get_contents((string)$m['install']));
-            Settings::flush();
+        $m = ModuleRegistry::getManifest((string)($_POST['module'] ?? ''));
+        if ($m !== null && ModuleRegistry::installSql((string)($_POST['module'] ?? ''))) {
+            Settings::clearCache();
         }
 
         header('Location: /admin/modules');
@@ -75,11 +73,9 @@ class Modules
         }
 
         $key = 'module_' . $name . '_enabled';
-        $new = Settings::get($key, '1') === '0' ? '1' : '0';
-        Database::getConnection()
-            ->prepare('INSERT INTO main_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)')
-            ->execute([$key, $new]);
-        Settings::flush();
+        $new = Settings::getSetting($key, '1') === '0' ? '1' : '0';
+        Settings::saveValue($key, $new);
+        Settings::clearCache();
 
         header('Location: /admin/modules');
         exit;

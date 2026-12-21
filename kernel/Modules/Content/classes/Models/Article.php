@@ -18,12 +18,12 @@ class Article extends Model
 
     public static function getBySlug(string $slug): ?array
     {
-        return self::firstWhere(['slug' => $slug, 'status' => 'published']);
+        return self::findFirst(['slug' => $slug, 'status' => 'published']);
     }
 
     public static function getForEdit(int $id): ?array
     {
-        return self::find($id);
+        return self::findById($id);
     }
 
     /**
@@ -34,7 +34,7 @@ class Article extends Model
      */
     public static function getList(array $categoryIds, int $tagId, int $limit, int $offset): array
     {
-        [$where, $params] = self::filterSql($categoryIds, $tagId);
+        [$where, $params] = self::buildFilterSql($categoryIds, $tagId);
         $stmt = Database::getConnection()->prepare(
             'SELECT a.* FROM content_articles a WHERE ' . $where
             . ' ORDER BY a.published_at DESC, a.id DESC LIMIT ' . max(1, $limit) . ' OFFSET ' . max(0, $offset)
@@ -48,7 +48,7 @@ class Article extends Model
      */
     public static function countList(array $categoryIds, int $tagId): int
     {
-        [$where, $params] = self::filterSql($categoryIds, $tagId);
+        [$where, $params] = self::buildFilterSql($categoryIds, $tagId);
         $stmt = Database::getConnection()->prepare('SELECT COUNT(*) FROM content_articles a WHERE ' . $where);
         $stmt->execute($params);
         return (int)$stmt->fetchColumn();
@@ -57,7 +57,7 @@ class Article extends Model
     /**
      * Последние опубликованные (блок журнала на главной).
      */
-    public static function getLatest(int $limit): array
+    public static function getLatestArticles(int $limit): array
     {
         return Database::getConnection()
             ->query("SELECT * FROM content_articles WHERE status = 'published' ORDER BY published_at DESC, id DESC LIMIT " . max(1, $limit))
@@ -90,12 +90,74 @@ class Article extends Model
     }
 
     /**
+     * Список для админки: все статусы, фильтр по поддереву категорий,
+     * с подклеенной строкой тегов (один GROUP_CONCAT-запрос, без N+1).
+     *
+     * @param int[] $categoryIds пустой массив — все статьи
+     */
+    public static function getAdminList(array $categoryIds): array
+    {
+        $where = '';
+        $params = [];
+        if ($categoryIds !== []) {
+            $where = 'WHERE a.category_id IN (' . implode(',', array_fill(0, count($categoryIds), '?')) . ')';
+            $params = array_map('intval', $categoryIds);
+        }
+        $stmt = Database::getConnection()->prepare(
+            'SELECT a.* FROM content_articles a ' . $where . ' ORDER BY a.published_at DESC, a.id DESC'
+        );
+        $stmt->execute($params);
+        $articles = $stmt->fetchAll();
+
+        $tagsLine = [];
+        foreach (Database::getConnection()->query(
+            "SELECT l.article_id, GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS names
+               FROM content_article_tag_link l JOIN content_article_tags t ON t.id = l.tag_id
+              GROUP BY l.article_id"
+        )->fetchAll() as $row) {
+            $tagsLine[(int)$row['article_id']] = (string)$row['names'];
+        }
+        foreach ($articles as &$a) {
+            $a['tags_line'] = $tagsLine[(int)$a['id']] ?? '';
+        }
+        unset($a);
+        return $articles;
+    }
+
+    /**
+     * Счётчик статей по категориям: [category_id => count].
+     */
+    public static function countByCategory(): array
+    {
+        $counts = [];
+        foreach (Database::getConnection()->query('SELECT category_id, COUNT(*) AS c FROM content_articles GROUP BY category_id')->fetchAll() as $row) {
+            $counts[(int)$row['category_id']] = (int)$row['c'];
+        }
+        return $counts;
+    }
+
+    /**
+     * Полная замена тегов статьи: удалить старые привязки, поставить новые.
+     *
+     * @param int[] $tagIds
+     */
+    public static function attachTags(int $articleId, array $tagIds): void
+    {
+        $pdo = Database::getConnection();
+        $pdo->prepare('DELETE FROM content_article_tag_link WHERE article_id = ?')->execute([$articleId]);
+        $stmt = $pdo->prepare('INSERT IGNORE INTO content_article_tag_link (article_id, tag_id) VALUES (?, ?)');
+        foreach ($tagIds as $tagId) {
+            $stmt->execute([$articleId, (int)$tagId]);
+        }
+    }
+
+    /**
      * SQL-фильтр списка: только из кода (int), плейсхолдеры для параметров.
      *
      * @param int[] $categoryIds
      * @return array{0: string, 1: array<int, int|string>}
      */
-    private static function filterSql(array $categoryIds, int $tagId): array
+    private static function buildFilterSql(array $categoryIds, int $tagId): array
     {
         $where = ["a.status = 'published'"];
         $params = [];

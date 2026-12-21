@@ -55,7 +55,7 @@ return [
 - Направление зависимостей ациклично: Catalog и Customers самостоятельны, Sales → Catalog,
   Content → Catalog, Customers → Sales (миграция корзины), Main → реестр всех.
 - Витринные шаблоны живут в теме `themes/default/`; модуль может дать дефолт в `views/storefront/`
-  (тема имеет приоритет — `View::renderStorefront`).
+  (тема имеет приоритет — `View::renderView`).
 
 ## Действующие модули
 

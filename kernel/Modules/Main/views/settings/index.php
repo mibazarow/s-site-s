@@ -9,7 +9,7 @@
     <div class="alert alert-success py-2 px-3">Настройки сохранены.</div>
 <?php endif; ?>
 <?php if (($test ?? '') === 'ok'): ?>
-    <div class="alert alert-success py-2 px-3">Тестовое письмо отправлено — проверьте почту <?= e(\Kernel\Core\Settings::get('site_email', '')) ?>.</div>
+    <div class="alert alert-success py-2 px-3">Тестовое письмо отправлено — проверьте почту <?= e(\Kernel\Core\Settings::getSetting('site_email', '')) ?>.</div>
 <?php elseif (($test ?? '') === 'error'): ?>
     <div class="alert alert-danger py-2 px-3">Почта не работает: <?= e($testMsg ?: 'неизвестная ошибка') ?>. Проверьте SMTP-настройки или логов.</div>
 <?php endif; ?>
@@ -60,7 +60,7 @@
 <form method="post" action="/admin/settings/test-email" class="card admin-form-card">
     <div class="card-body">
         <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
-        <p class="text-muted small">Отправит тестовое письмо на email продавца (<?= e(\Kernel\Core\Settings::get('site_email', '')) ?>). Сначала сохраните настройки.</p>
+        <p class="text-muted small">Отправит тестовое письмо на email продавца (<?= e(\Kernel\Core\Settings::getSetting('site_email', '')) ?>). Сначала сохраните настройки.</p>
         <button type="submit" class="btn btn-outline-secondary">Отправить тестовое письмо</button>
     </div>
 </form>

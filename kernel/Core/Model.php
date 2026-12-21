@@ -13,20 +13,22 @@ abstract class Model
 {
     protected static string $table = '';
 
-    public static function all(string $orderBy = 'id'): array
+    public static function findAll(string $orderBy = 'id', int $limit = 0): array
     {
-        return Database::getConnection()
-            ->query('SELECT * FROM `' . static::$table . '`' . self::orderSql($orderBy))
-            ->fetchAll();
+        $sql = 'SELECT * FROM `' . static::$table . '`' . self::buildOrderSql($orderBy);
+        if ($limit > 0) {
+            $sql .= ' LIMIT ' . $limit;
+        }
+        return Database::getConnection()->query($sql)->fetchAll();
     }
 
     /**
      * Строки по условиям равенства [колонка => значение].
      */
-    public static function where(array $conditions, string $orderBy = 'id', int $limit = 0): array
+    public static function findByConditions(array $conditions, string $orderBy = 'id', int $limit = 0): array
     {
-        [$whereSql, $params] = self::whereSql($conditions);
-        $sql = 'SELECT * FROM `' . static::$table . '` WHERE ' . $whereSql . self::orderSql($orderBy);
+        [$whereSql, $params] = self::buildWhereSql($conditions);
+        $sql = 'SELECT * FROM `' . static::$table . '` WHERE ' . $whereSql . self::buildOrderSql($orderBy);
         if ($limit > 0) {
             $sql .= ' LIMIT ' . $limit;
         }
@@ -35,18 +37,18 @@ abstract class Model
         return $stmt->fetchAll();
     }
 
-    public static function firstWhere(array $conditions): ?array
+    public static function findFirst(array $conditions): ?array
     {
-        $rows = self::where($conditions, '', 1);
+        $rows = self::findByConditions($conditions, '', 1);
         return $rows[0] ?? null;
     }
 
-    public static function find(int $id): ?array
+    public static function findById(int $id): ?array
     {
-        return self::firstWhere(['id' => $id]);
+        return self::findFirst(['id' => $id]);
     }
 
-    public static function insert(array $data): int
+    public static function insertRow(array $data): int
     {
         $cols = '`' . implode('`, `', array_keys($data)) . '`';
         $ph = implode(', ', array_fill(0, count($data), '?'));
@@ -56,7 +58,7 @@ abstract class Model
         return (int)Database::getConnection()->lastInsertId();
     }
 
-    public static function update(int $id, array $data): bool
+    public static function updateRow(int $id, array $data): bool
     {
         if ($data === []) {
             return false;
@@ -72,26 +74,26 @@ abstract class Model
             ->execute($params);
     }
 
-    public static function delete(int $id): bool
+    public static function deleteRow(int $id): bool
     {
         return Database::getConnection()
             ->prepare('DELETE FROM `' . static::$table . '` WHERE id = ?')
             ->execute([$id]);
     }
 
-    public static function countWhere(array $conditions = []): int
+    public static function countByConditions(array $conditions = []): int
     {
         $pdo = Database::getConnection();
         if ($conditions === []) {
             return (int)$pdo->query('SELECT COUNT(*) FROM `' . static::$table . '`')->fetchColumn();
         }
-        [$whereSql, $params] = self::whereSql($conditions);
+        [$whereSql, $params] = self::buildWhereSql($conditions);
         $stmt = $pdo->prepare('SELECT COUNT(*) FROM `' . static::$table . '` WHERE ' . $whereSql);
         $stmt->execute($params);
         return (int)$stmt->fetchColumn();
     }
 
-    private static function whereSql(array $conditions): array
+    private static function buildWhereSql(array $conditions): array
     {
         $parts = [];
         $params = [];
@@ -102,7 +104,7 @@ abstract class Model
         return [implode(' AND ', $parts), $params];
     }
 
-    private static function orderSql(string $orderBy): string
+    private static function buildOrderSql(string $orderBy): string
     {
         return $orderBy !== '' ? ' ORDER BY ' . $orderBy : '';
     }

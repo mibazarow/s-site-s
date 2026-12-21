@@ -5,7 +5,7 @@ namespace Kernel\Modules\Catalog\Controllers\Admin;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
-use Kernel\Core\Database;
+use Kernel\Modules\Catalog\Models\Category;
 
 /**
  * Админка Catalog: сохранение и удаление категорий.
@@ -33,25 +33,21 @@ class Categories
 
         // Защита от циклов: нельзя сделать родителем самого себя или потомка
         if ($id && $parentId) {
-            $check = Database::getConnection()->prepare('SELECT id FROM catalog_categories WHERE id = ?');
-            $check->execute([$parentId]);
-            if ((int)$check->fetchColumn() === $id) {
+            $check = Category::findById($parentId);
+            if ($check && (int)$check['id'] === $id) {
                 header('Location: /admin/catalog?cerr=' . rawurlencode('Родитель не может быть самой категорией'));
                 exit;
             }
         }
 
-        $pdo = Database::getConnection();
         if ($id) {
-            $pdo->prepare('UPDATE catalog_categories SET parent_id=?, name=?, slug=?, sort=? WHERE id=?')
-                ->execute([$parentId, $name, $slug, $sort, $id]);
+            Category::updateRow($id, ['parent_id' => $parentId, 'name' => $name, 'slug' => $slug, 'sort' => $sort]);
         } else {
-            $pdo->prepare('INSERT INTO catalog_categories (parent_id, name, slug, sort) VALUES (?, ?, ?, ?)')
-                ->execute([$parentId, $name, $slug, $sort]);
+            $id = Category::insertRow(['parent_id' => $parentId, 'name' => $name, 'slug' => $slug, 'sort' => $sort]);
         }
 
         // кеш: категория и меню (категории входят в меню)
-        \Kernel\Core\Cache::invalidate('category:' . $id, 'menu', 'catalog');
+        \Kernel\Core\Cache::invalidateTags('category:' . $id, 'menu', 'catalog');
 
         header('Location: /admin/catalog');
         exit;
@@ -67,8 +63,8 @@ class Categories
 
         $id = (int)($_POST['id'] ?? 0);
         // CASCADE удалит поддерево и товары в нём
-        Database::getConnection()->prepare('DELETE FROM catalog_categories WHERE id = ?')->execute([$id]);
-        \Kernel\Core\Cache::invalidate('category:' . $id, 'menu', 'catalog');
+        Category::deleteRow($id);
+        \Kernel\Core\Cache::invalidateTags('category:' . $id, 'menu', 'catalog');
         header('Location: /admin/catalog');
         exit;
     }

@@ -13,12 +13,12 @@ class Router
 {
     private array $routes = [];
 
-    public function load(string $file): void
+    public function loadRoutes(string $file): void
     {
         $this->routes = array_merge($this->routes, require $file);
     }
 
-    public function add(array $routes): void
+    public function addRoute(array $routes): void
     {
         $this->routes = array_merge($this->routes, $routes);
     }
@@ -28,7 +28,7 @@ class Router
         $path = '/' . trim(parse_url($uri, PHP_URL_PATH) ?: '/', '/');
 
         foreach ($this->routes as $pattern => $target) {
-            $params = $this->match($pattern, $path);
+            $params = $this->matchRoute($pattern, $path);
             if ($params !== false) {
                 [$class, $method] = $target;
                 if (!class_exists($class) || !method_exists($class, $method)) {
@@ -40,13 +40,13 @@ class Router
             }
         }
 
-        $this->notFound();
+        $this->renderNotFound();
     }
 
     /**
      * Совпадение с параметрами {slug}: '/kategoriya/{slug}' → ['slug' => 'elki'].
      */
-    private function match(string $pattern, string $path): array|bool
+    private function matchRoute(string $pattern, string $path): array|bool
     {
         $regex = preg_replace('#\{(\w+)\}#', '(?P<$1>[^/]+)', $pattern);
         if (preg_match('#^' . $regex . '$#', $path, $m)) {
@@ -55,10 +55,10 @@ class Router
         return false;
     }
 
-    private function notFound(): void
+    private function renderNotFound(): void
     {
         http_response_code(404);
-        View::render('errors/404', [], 'themes/default');
+        View::renderView('errors/404', [], 'themes/default');
     }
 
     private function error500(string $message): void
@@ -68,6 +68,6 @@ class Router
             throw new RuntimeException($message);
         }
         error_log($message);
-        View::render('errors/500', [], 'themes/default');
+        View::renderView('errors/500', [], 'themes/default');
     }
 }

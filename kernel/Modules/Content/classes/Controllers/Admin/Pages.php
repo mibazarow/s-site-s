@@ -5,9 +5,9 @@ namespace Kernel\Modules\Content\Controllers\Admin;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
-use Kernel\Core\Database;
 use Kernel\Core\Html;
 use Kernel\Core\View;
+use Kernel\Modules\Content\Models\Page as PageModel;
 
 /**
  * Админка Content: статичные страницы (список, данные для модалки, сохранение).
@@ -18,7 +18,7 @@ class Pages
     {
         Auth::requireAdmin();
 
-        $pages = Database::getConnection()->query('SELECT * FROM content_pages ORDER BY sort, id')->fetchAll();
+        $pages = PageModel::getAllPages();
         View::renderWithLayout('pages/index', [
             'pages' => $pages,
             'cerr' => (string)($_GET['cerr'] ?? ''),
@@ -33,12 +33,7 @@ class Pages
         Auth::requireAdmin();
 
         $id = (int)($_GET['id'] ?? 0);
-        $page = null;
-        if ($id) {
-            $stmt = Database::getConnection()->prepare('SELECT id, title, slug, content_html, sort, is_visible FROM content_pages WHERE id = ?');
-            $stmt->execute([$id]);
-            $page = $stmt->fetch() ?: null;
-        }
+        $page = $id ? PageModel::getForModal($id) : null;
 
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['page' => $page], JSON_UNESCAPED_UNICODE);
@@ -55,7 +50,7 @@ class Pages
         $id = (int)($_POST['id'] ?? 0);
         $title = trim($_POST['title'] ?? '');
         $slug = trim($_POST['slug'] ?? '') !== '' ? translit($_POST['slug']) : translit($title);
-        $content = Html::filter((string)($_POST['content_html'] ?? ''));
+        $content = Html::filterHtml((string)($_POST['content_html'] ?? ''));
         $sort = (int)($_POST['sort'] ?? 0);
         $visible = isset($_POST['is_visible']) ? 1 : 0;
 
@@ -64,17 +59,14 @@ class Pages
             exit;
         }
 
-        $pdo = Database::getConnection();
         if ($id) {
-            $pdo->prepare('UPDATE content_pages SET title=?, slug=?, content_html=?, sort=?, is_visible=? WHERE id=?')
-                ->execute([$title, $slug, $content, $sort, $visible, $id]);
+            PageModel::updateRow($id, ['title' => $title, 'slug' => $slug, 'content_html' => $content, 'sort' => $sort, 'is_visible' => $visible]);
         } else {
-            $pdo->prepare('INSERT INTO content_pages (title, slug, content_html, sort, is_visible) VALUES (?, ?, ?, ?, ?)')
-                ->execute([$title, $slug, $content, $sort, $visible]);
+            PageModel::insertRow(['title' => $title, 'slug' => $slug, 'content_html' => $content, 'sort' => $sort, 'is_visible' => $visible]);
         }
 
         // кеш: страница и меню (страницы входят в подвал)
-        \Kernel\Core\Cache::invalidate('page:' . $slug, 'menu');
+        \Kernel\Core\Cache::invalidateTags('page:' . $slug, 'menu');
 
         header('Location: /admin/pages');
         exit;

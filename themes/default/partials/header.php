@@ -7,10 +7,10 @@
 $menuItems = $menu ?? [];
 $cats  = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/kategoriya/')));
 $pages = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/stranica/')));
-\Kernel\Core\Cache::tag('settings'); // шапка читает настройки: сброс по тегу settings
-$siteName = \Kernel\Core\Settings::get('site_name', 'Ёлочный дворик');
-$phone = \Kernel\Core\Settings::get('phone', '');
-$logoPath = \Kernel\Core\Settings::get('logo_path', '');
+\Kernel\Core\Cache::addTag('settings'); // шапка читает настройки: сброс по тегу settings
+$siteName = \Kernel\Core\Settings::getSetting('site_name', 'Ёлочный дворик');
+$phone = \Kernel\Core\Settings::getSetting('phone', '');
+$logoPath = \Kernel\Core\Settings::getSetting('logo_path', '');
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -30,7 +30,7 @@ $logoPath = \Kernel\Core\Settings::get('logo_path', '');
     <link rel="canonical" href="<?= e($canonicalUrl) ?>">
     <meta name="csrf" content="<?= \Kernel\Core\Csrf::getToken() ?>">
     <?php
-    $favicon = \Kernel\Core\Settings::get('favicon_path', '') ?: '/assets/img/favicon.svg';
+    $favicon = \Kernel\Core\Settings::getSetting('favicon_path', '') ?: '/assets/img/favicon.svg';
     $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($favicon, '.png') ? 'image/png' : 'image/x-icon');
     ?>
     <link rel="icon" type="<?= $favType ?>" href="<?= e($favicon) ?>">

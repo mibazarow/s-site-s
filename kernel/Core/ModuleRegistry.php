@@ -16,7 +16,7 @@ class ModuleRegistry
     /**
      * Все найденные манифесты, ключ — имя модуля (PascalCase, как каталог).
      */
-    public static function getAll(): array
+    public static function getManifests(): array
     {
         if (self::$manifests !== null) {
             return self::$manifests;
@@ -32,9 +32,9 @@ class ModuleRegistry
         return self::$manifests;
     }
 
-    public static function get(string $name): ?array
+    public static function getManifest(string $name): ?array
     {
-        return self::getAll()[$name] ?? null;
+        return self::getManifests()[$name] ?? null;
     }
 
     /**
@@ -47,7 +47,7 @@ class ModuleRegistry
             return true;
         }
         try {
-            return Settings::get('module_' . $name . '_enabled', '1') !== '0';
+            return Settings::getSetting('module_' . $name . '_enabled', '1') !== '0';
         } catch (\Throwable) {
             return true; // БД ещё нет (установка) — считаем активным
         }
@@ -58,10 +58,10 @@ class ModuleRegistry
      *
      * @return array<string, array>
      */
-    public static function getActive(): array
+    public static function getActiveManifests(): array
     {
         return array_filter(
-            self::getAll(),
+            self::getManifests(),
             static fn(string $name): bool => self::isEnabled($name),
             ARRAY_FILTER_USE_KEY
         );
@@ -72,9 +72,9 @@ class ModuleRegistry
      *
      * @return array<string, array>
      */
-    public static function getOrdered(): array
+    public static function getOrderedManifests(): array
     {
-        $all  = self::getActive();
+        $all  = self::getActiveManifests();
         $out  = [];
         $seen = [];
         $visit = static function (string $name) use (&$visit, &$out, &$seen, $all): void {
@@ -102,12 +102,25 @@ class ModuleRegistry
     public static function getAdminMenu(): array
     {
         $items = [];
-        foreach (self::getActive() as $m) {
+        foreach (self::getActiveManifests() as $m) {
             foreach ((array)($m['admin_menu'] ?? []) as $item) {
                 $items[] = $item;
             }
         }
         usort($items, static fn(array $a, array $b): int => (int)($a['sort'] ?? 0) <=> (int)($b['sort'] ?? 0));
         return $items;
+    }
+
+    /**
+     * Накатить install.sql модуля (создать его таблицы). True — файл накатан.
+     */
+    public static function installSql(string $name): bool
+    {
+        $manifest = self::getManifest($name);
+        if ($manifest === null || empty($manifest['install']) || !is_file((string)$manifest['install'])) {
+            return false;
+        }
+        Database::getConnection()->exec((string)file_get_contents((string)$manifest['install']));
+        return true;
     }
 }

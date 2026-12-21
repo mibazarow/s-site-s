@@ -21,27 +21,27 @@ class Auth
             header('Location: /admin');
             exit;
         }
-        View::render('login', ['error' => ''], 'kernel/Modules/Main/views', false);
+        View::renderView('login', ['error' => ''], 'kernel/Modules/Main/views', false);
     }
 
-    public function login(array $params = []): void
+    public function loginAdmin(array $params = []): void
     {
         if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
             http_response_code(403);
             exit('Неверный CSRF-токен');
         }
 
-        $user = AdminUser::verify(trim($_POST['login'] ?? ''), (string)($_POST['password'] ?? ''));
+        $user = AdminUser::verifyPassword(trim($_POST['login'] ?? ''), (string)($_POST['password'] ?? ''));
         if ($user) {
             AuthGuard::setAdmin((int)$user['id']);
             header('Location: /admin');
             exit;
         }
 
-        View::render('login', ['error' => 'Неверный логин или пароль'], 'kernel/Modules/Main/views', false);
+        View::renderView('login', ['error' => 'Неверный логин или пароль'], 'kernel/Modules/Main/views', false);
     }
 
-    public function logout(array $params = []): void
+    public function logoutAdmin(array $params = []): void
     {
         AuthGuard::logoutAdmin();
         header('Location: /admin/login');
@@ -51,7 +51,7 @@ class Auth
     public function showPasswordForm(array $params = []): void
     {
         AuthGuard::requireAdmin();
-        View::render('password', ['error' => '', 'saved' => !empty($_GET['saved'])], 'kernel/Modules/Main/views');
+        View::renderView('password', ['error' => '', 'saved' => !empty($_GET['saved'])], 'kernel/Modules/Main/views');
     }
 
     public function changePassword(array $params = []): void
@@ -67,19 +67,19 @@ class Auth
         $new2 = (string)($_POST['password2'] ?? '');
         $adminId = AuthGuard::getAdminId();
 
-        $user = $adminId !== null ? AdminUser::find($adminId) : null;
+        $user = $adminId !== null ? AdminUser::findById($adminId) : null;
         $hash = (string)($user['password_hash'] ?? '');
 
         if ($hash === '' || !password_verify($current, $hash)) {
-            View::render('password', ['error' => 'Текущий пароль неверен', 'saved' => false], 'kernel/Modules/Main/views');
+            View::renderView('password', ['error' => 'Текущий пароль неверен', 'saved' => false], 'kernel/Modules/Main/views');
             return;
         }
         if (strlen($new) < self::MIN_PASSWORD) {
-            View::render('password', ['error' => 'Новый пароль — минимум ' . self::MIN_PASSWORD . ' символов', 'saved' => false], 'kernel/Modules/Main/views');
+            View::renderView('password', ['error' => 'Новый пароль — минимум ' . self::MIN_PASSWORD . ' символов', 'saved' => false], 'kernel/Modules/Main/views');
             return;
         }
         if ($new !== $new2) {
-            View::render('password', ['error' => 'Новые пароли не совпадают', 'saved' => false], 'kernel/Modules/Main/views');
+            View::renderView('password', ['error' => 'Новые пароли не совпадают', 'saved' => false], 'kernel/Modules/Main/views');
             return;
         }
 

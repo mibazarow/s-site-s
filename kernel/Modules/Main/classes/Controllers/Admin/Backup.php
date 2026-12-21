@@ -19,7 +19,7 @@ class Backup
             exit;
         }
 
-        $path = BackupService::create();
+        $path = BackupService::createBackup();
 
         header('Content-Type: application/zip');
         header('Content-Disposition: attachment; filename="' . basename($path) . '"');

@@ -15,7 +15,7 @@ class ArticleCategory extends Model
 
     public static function getBySlug(string $slug): ?array
     {
-        return self::firstWhere(['slug' => $slug, 'is_active' => 1]);
+        return self::findFirst(['slug' => $slug, 'is_active' => 1]);
     }
 
     /**
@@ -61,5 +61,15 @@ class ArticleCategory extends Model
             Database::getConnection()->query('SELECT slug FROM content_article_categories WHERE is_active = 1 ORDER BY sort')->fetchAll(),
             'slug'
         );
+    }
+
+    /**
+     * Все категории плоским списком (дерево для админки).
+     */
+    public static function getTreeRows(): array
+    {
+        return Database::getConnection()
+            ->query('SELECT * FROM content_article_categories ORDER BY sort, id')
+            ->fetchAll();
     }
 }

@@ -5,7 +5,6 @@ namespace Kernel\Modules\Content\Controllers\Admin;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
-use Kernel\Core\Database;
 use Kernel\Core\View;
 use Kernel\Modules\Content\Models\Media as MediaModel;
 
@@ -23,7 +22,7 @@ class Media
     {
         Auth::requireAdmin();
 
-        $files = Database::getConnection()->query('SELECT * FROM content_media ORDER BY id DESC LIMIT ' . self::LIST_LIMIT)->fetchAll();
+        $files = MediaModel::findAll('id DESC', self::LIST_LIMIT);
         View::renderWithLayout('media/index', ['files' => $files], 'kernel/Modules/Content/views', 'kernel/Modules/Main/views');
     }
 
@@ -45,8 +44,7 @@ class Media
                     }
                     $name = 'media-' . bin2hex(random_bytes(6)) . '.' . self::ALLOWED[$mime];
                     if (move_uploaded_file((string)$_FILES['file']['tmp_name'], $dir . '/' . $name)) {
-                        Database::getConnection()->prepare('INSERT INTO content_media (path, mime) VALUES (?, ?)')
-                            ->execute(['/uploads/media/' . $name, $mime]);
+                        MediaModel::insertRow(['path' => '/uploads/media/' . $name, 'mime' => $mime]);
                     }
                 }
             }
@@ -66,13 +64,13 @@ class Media
 
         $id = (int)($_POST['id'] ?? 0);
         if ($id) {
-            $row = MediaModel::find($id);
+            $row = MediaModel::findById($id);
             if ($row) {
                 $file = APP_ROOT . '/storage' . $row['path']; // /uploads/media/x → storage/uploads/media/x
                 if (is_file($file)) {
                     @unlink($file);
                 }
-                MediaModel::delete($id);
+                MediaModel::deleteRow($id);
             }
         }
 

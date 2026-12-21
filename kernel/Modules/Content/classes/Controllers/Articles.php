@@ -23,18 +23,18 @@ class Articles
     {
         $article = Article::getBySlug((string)$params['slug']);
         if (!$article) {
-            $this->notFound();
+            $this->renderNotFound();
             return;
         }
-        Cache::tag('articles');
-        Cache::tag('article:' . $article['id']);
+        Cache::addTag('articles');
+        Cache::addTag('article:' . $article['id']);
         if ($article['category_id']) {
-            Cache::tag('article-cat:' . $article['category_id']);
+            Cache::addTag('article-cat:' . $article['category_id']);
         }
-        View::render('articles/single', [
+        View::renderView('articles/single', [
             'article' => $article,
             'tags' => Article::getTags((int)$article['id']),
-            'category' => $article['category_id'] ? ArticleCategory::find((int)$article['category_id']) : null,
+            'category' => $article['category_id'] ? ArticleCategory::findById((int)$article['category_id']) : null,
         ]);
     }
 
@@ -42,7 +42,7 @@ class Articles
     {
         $category = ArticleCategory::getBySlug((string)$params['slug']);
         if (!$category) {
-            $this->notFound();
+            $this->renderNotFound();
             return;
         }
         $this->renderIndex($category['name'], (string)($category['meta_description'] ?? ''), $category, null);
@@ -52,7 +52,7 @@ class Articles
     {
         $tag = ArticleTag::getBySlug((string)$params['slug']);
         if (!$tag) {
-            $this->notFound();
+            $this->renderNotFound();
             return;
         }
         $this->renderIndex('Метки: ' . $tag['name'], '', null, $tag);
@@ -60,15 +60,15 @@ class Articles
 
     private function renderIndex(string $heading, string $subtitle, ?array $category, ?array $tag): void
     {
-        Cache::tag('articles');
+        Cache::addTag('articles');
         if ($category) {
-            Cache::tag('article-cat:' . $category['id']);
+            Cache::addTag('article-cat:' . $category['id']);
         }
         $page = max(1, (int)($_GET['page'] ?? 1));
         $categoryIds = $category ? ArticleCategory::getSubtreeIds((int)$category['id']) : [];
         $tagId = $tag ? (int)$tag['id'] : 0;
         $total = Article::countList($categoryIds, $tagId);
-        View::render('articles/index', [
+        View::renderView('articles/index', [
             'heading' => $heading,
             'subtitle' => $subtitle,
             'articles' => Article::getList($categoryIds, $tagId, Article::PER_PAGE, ($page - 1) * Article::PER_PAGE),
@@ -78,13 +78,13 @@ class Articles
                 ArticleCategory::getTree(),
                 static fn(array $c): bool => (int)$c['is_active'] === 1
             )),
-            'tags' => ArticleTag::allOrdered(),
+            'tags' => ArticleTag::getAllTags(),
         ]);
     }
 
-    private function notFound(): void
+    private function renderNotFound(): void
     {
         http_response_code(404);
-        View::render('errors/404');
+        View::renderView('errors/404');
     }
 }

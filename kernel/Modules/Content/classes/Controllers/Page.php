@@ -14,7 +14,7 @@ class Page
 {
     public function showPage(array $params): void
     {
-        \Kernel\Core\Cache::tag('page:' . $params['slug']);
+        \Kernel\Core\Cache::addTag('page:' . $params['slug']);
         $page = PageModel::getBySlug($params['slug']);
         if (!$page) {
             // старые URL перенесённых статей — 301 в журнал (SEO)
@@ -24,11 +24,11 @@ class Page
                 exit;
             }
             http_response_code(404);
-            View::render('errors/404');
+            View::renderView('errors/404');
             return;
         }
 
-        View::render('content/page', [
+        View::renderView('content/page', [
             'page' => $page,
             'meta_title' => $page['meta_title'] ?: $page['title'],
             'meta_description' => $page['meta_description'] ?? '',

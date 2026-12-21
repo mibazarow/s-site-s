@@ -6,7 +6,6 @@ namespace Kernel\Modules\Content\Controllers\Admin;
 use Kernel\Core\Auth;
 use Kernel\Core\Cache;
 use Kernel\Core\Csrf;
-use Kernel\Core\Database;
 use Kernel\Core\Html;
 use Kernel\Core\View;
 use Kernel\Modules\Content\Models\Article;
@@ -25,44 +24,25 @@ class Articles
         Auth::requireAdmin();
 
         $cat = (int)($_GET['cat'] ?? 0);
-        $pdo = Database::getConnection();
 
+        $flat = ArticleCategory::getTreeRows();
         $tree = [];
-        $flat = $pdo->query('SELECT * FROM content_article_categories ORDER BY sort, id')->fetchAll();
         foreach ($flat as $row) {
             $tree[(int)($row['parent_id'] ?? 0)][] = $row;
         }
-        $counts = [];
-        foreach ($pdo->query('SELECT category_id, COUNT(*) AS c FROM content_articles GROUP BY category_id')->fetchAll() as $row) {
-            $counts[(int)$row['category_id']] = (int)$row['c'];
-        }
+        $counts = Article::countByCategory();
 
         $catName = null;
-        $where = '';
+        $categoryIds = [];
         if ($cat > 0) {
-            $ids = array_map('intval', ArticleCategory::getSubtreeIds($cat));
-            $where = 'WHERE a.category_id IN (' . implode(',', $ids) . ')';
+            $categoryIds = ArticleCategory::getSubtreeIds($cat);
             foreach ($flat as $row) {
                 if ((int)$row['id'] === $cat) {
                     $catName = $row['name'];
                 }
             }
         }
-        $articles = $pdo->query('SELECT a.* FROM content_articles a ' . $where . ' ORDER BY a.published_at DESC, a.id DESC')->fetchAll();
-
-        // теги одним запросом (без N+1): article_id => «Тег1, Тег2»
-        $tagsLine = [];
-        foreach ($pdo->query(
-            'SELECT l.article_id, GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR \', \') AS names
-               FROM content_article_tag_link l JOIN content_article_tags t ON t.id = l.tag_id
-              GROUP BY l.article_id'
-        )->fetchAll() as $row) {
-            $tagsLine[(int)$row['article_id']] = (string)$row['names'];
-        }
-        foreach ($articles as &$a) {
-            $a['tags_line'] = $tagsLine[(int)$a['id']] ?? '';
-        }
-        unset($a);
+        $articles = Article::getAdminList($categoryIds);
 
         View::renderWithLayout('articles/index', [
             'cat' => $cat,
@@ -71,7 +51,7 @@ class Articles
             'flat' => $flat,
             'counts' => $counts,
             'articles' => $articles,
-            'tags' => ArticleTag::allOrdered(),
+            'tags' => ArticleTag::getAllTags(),
             'cerr' => $_GET['cerr'] ?? '',
         ], 'kernel/Modules/Content/views', 'kernel/Modules/Main/views');
     }
@@ -106,9 +86,9 @@ class Articles
         $data = [
             'category_id' => (int)($_POST['category_id'] ?? 0) ?: null,
             'title' => $title,
-            'slug' => trim((string)($_POST['slug'] ?? '')) !== '' ? $this->slug((string)($_POST['slug'] ?? '')) : $this->slug(translit($title)),
+            'slug' => trim((string)($_POST['slug'] ?? '')) !== '' ? $this->buildSlug((string)($_POST['slug'] ?? '')) : $this->buildSlug(translit($title)),
             'excerpt' => trim((string)($_POST['excerpt'] ?? '')),
-            'content_html' => Html::filter((string)($_POST['content_html'] ?? '')),
+            'content_html' => Html::filterHtml((string)($_POST['content_html'] ?? '')),
             'meta_title' => trim((string)($_POST['meta_title'] ?? '')),
             'meta_description' => trim((string)($_POST['meta_description'] ?? '')),
             'status' => ($_POST['status'] ?? 'draft') === 'published' ? 'published' : 'draft',
@@ -119,41 +99,31 @@ class Articles
             return;
         }
 
-        $pdo = Database::getConnection();
         try {
             if ($id) {
-                $pdo->prepare(
-                    'UPDATE content_articles SET category_id=?, title=?, slug=?, excerpt=?, content_html=?, meta_title=?, meta_description=?, status=? WHERE id=?'
-                )->execute([...array_values($data), $id]);
+                Article::updateRow($id, $data);
             } else {
-                $pdo->prepare(
-                    'INSERT INTO content_articles (category_id, title, slug, excerpt, content_html, meta_title, meta_description, status)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-                )->execute(array_values($data));
-                $id = (int)$pdo->lastInsertId();
+                $id = Article::insertRow($data);
             }
 
             // обложка (одно изображение, свои проверки как у товаров)
             $cover = $this->uploadCover($id, $_FILES['cover'] ?? null);
             if ($cover !== null) {
-                $pdo->prepare('UPDATE content_articles SET cover_path = ? WHERE id = ?')->execute([$cover, $id]);
+                Article::updateRow($id, ['cover_path' => $cover]);
             }
 
             // теги: строка через запятую; существующие переиспользуются, новые создаются
-            $pdo->prepare('DELETE FROM content_article_tag_link WHERE article_id = ?')->execute([$id]);
-            $tagStmt = $pdo->prepare('INSERT INTO content_article_tags (name, slug) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)');
-            $linkStmt = $pdo->prepare('INSERT IGNORE INTO content_article_tag_link (article_id, tag_id) VALUES (?, ?)');
+            $tagIds = [];
             foreach (explode(',', (string)($_POST['tags'] ?? '')) as $name) {
                 $name = trim($name);
                 if ($name === '') {
                     continue;
                 }
-                $tagStmt->execute([$name, $this->slug($name)]);
-                $tagId = (int)$pdo->query('SELECT id FROM content_article_tags WHERE slug = ' . $pdo->quote($this->slug($name)))->fetchColumn();
-                $linkStmt->execute([$id, $tagId]);
+                $tagIds[] = ArticleTag::ensureTag($name, $this->buildSlug($name));
             }
+            Article::attachTags($id, $tagIds);
 
-            Cache::invalidate('article:' . $id, 'article-cat:' . (int)$data['category_id'], 'articles');
+            Cache::invalidateTags('article:' . $id, 'article-cat:' . (int)$data['category_id'], 'articles');
             header('Location: /admin/articles?cat=' . (int)($data['category_id'] ?? 0));
             exit;
         } catch (\Throwable $ex) {
@@ -171,8 +141,8 @@ class Articles
 
         $id = (int)($_POST['id'] ?? 0);
         $cat = (int)($_POST['cat'] ?? 0);
-        Database::getConnection()->prepare('DELETE FROM content_articles WHERE id = ?')->execute([$id]);
-        Cache::invalidate('article:' . $id, 'article-cat:' . $cat, 'articles');
+        Article::deleteRow($id);
+        Cache::invalidateTags('article:' . $id, 'article-cat:' . $cat, 'articles');
         header('Location: /admin/articles?cat=' . $cat);
         exit;
     }
@@ -196,15 +166,12 @@ class Articles
             exit;
         }
 
-        $pdo = Database::getConnection();
         if ($id) {
-            $pdo->prepare('UPDATE content_article_categories SET parent_id=?, name=?, slug=?, sort=? WHERE id=?')
-                ->execute([$parentId, $name, $slug, $sort, $id]);
+            ArticleCategory::updateRow($id, ['parent_id' => $parentId, 'name' => $name, 'slug' => $slug, 'sort' => $sort]);
         } else {
-            $pdo->prepare('INSERT INTO content_article_categories (parent_id, name, slug, sort) VALUES (?, ?, ?, ?)')
-                ->execute([$parentId, $name, $slug, $sort]);
+            ArticleCategory::insertRow(['parent_id' => $parentId, 'name' => $name, 'slug' => $slug, 'sort' => $sort]);
         }
-        Cache::invalidate('article-cat:' . $id, 'articles');
+        Cache::invalidateTags('article-cat:' . $id, 'articles');
         header('Location: /admin/articles');
         exit;
     }
@@ -219,8 +186,8 @@ class Articles
 
         $id = (int)($_POST['id'] ?? 0);
         // CASCADE снесёт поддерево; статьи останутся без категории (SET NULL)
-        Database::getConnection()->prepare('DELETE FROM content_article_categories WHERE id = ?')->execute([$id]);
-        Cache::invalidate('article-cat:' . $id, 'articles');
+        ArticleCategory::deleteRow($id);
+        Cache::invalidateTags('article-cat:' . $id, 'articles');
         header('Location: /admin/articles');
         exit;
     }
@@ -252,7 +219,7 @@ class Articles
         return '/uploads/articles/' . $name;
     }
 
-    private function slug(string $text): string
+    private function buildSlug(string $text): string
     {
         $text = mb_strtolower(trim($text));
         $text = strtr($text, ['ё' => 'e', 'ъ' => '', 'ь' => '', ' ' => '-', '—' => '-']);

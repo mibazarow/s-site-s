@@ -12,7 +12,7 @@ use Kernel\Core\Database;
  */
 class Consent
 {
-    public static function log(?int $customerId, ?int $orderId, string $kind): void
+    public static function logConsent(?int $customerId, ?int $orderId, string $kind): void
     {
         $stmt = Database::getConnection()->prepare(
             'INSERT INTO customers_consents (customer_id, order_id, kind, ip, user_agent) VALUES (?, ?, ?, ?, ?)'
@@ -29,7 +29,7 @@ class Consent
     /**
      * Журнал с именем/email клиента и номером заказа, свежие сверху.
      */
-    public static function all(int $limit = 200): array
+    public static function findAll(int $limit = 200): array
     {
         return Database::getConnection()->query(
             'SELECT c.*, a.name AS customer_name, a.email AS customer_email, o.number AS order_number

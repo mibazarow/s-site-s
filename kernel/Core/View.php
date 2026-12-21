@@ -9,13 +9,12 @@ use RuntimeException;
  * Рендер PHP-вьюх. Вьюха оборачивается в layout.
  *
  * Вид может жить в теме (витрина) или в модуле (админка); layout задаётся отдельно.
- * Витрина: View::render() — тема + layout темы.
+ * Витрина: View::renderView() — тема + layout темы.
  * Админка: View::renderWithLayout() — вьюха модуля + layout модуля Main.
- * Будущие модули: View::renderStorefront() — сначала тема (переопределение), иначе дефолт модуля.
  */
 class View
 {
-    public static function render(string $view, array $data = [], string $base = 'themes/default', bool $withLayout = true): void
+    public static function renderView(string $view, array $data = [], string $base = 'themes/default', bool $withLayout = true): void
     {
         self::renderWithLayout($view, $data, $base, $base, $withLayout);
     }
@@ -25,7 +24,7 @@ class View
      */
     public static function renderWithLayout(string $view, array $data, string $viewBase, string $layoutBase, bool $withLayout = true): void
     {
-        $content = self::capture($view, $data, $viewBase);
+        $content = self::captureView($view, $data, $viewBase);
         $layoutFile = APP_ROOT . '/' . $layoutBase . '/layout.php';
         if ($withLayout && is_file($layoutFile)) {
             $data['content'] = $content;
@@ -36,20 +35,7 @@ class View
         echo $content;
     }
 
-    /**
-     * Витрина модуля: если шаблон есть в теме — берём тему (переопределение),
-     * иначе дефолтный шаблон модуля из views/storefront/.
-     */
-    public static function renderStorefront(string $view, array $data, string $module): void
-    {
-        if (is_file(APP_ROOT . '/themes/' . APP_THEME . '/' . $view . '.php')) {
-            self::render($view, $data);
-            return;
-        }
-        self::renderWithLayout($view, $data, 'kernel/Modules/' . $module . '/views/storefront', 'themes/default');
-    }
-
-    private static function capture(string $view, array $data, string $base): string
+    private static function captureView(string $view, array $data, string $base): string
     {
         $file = APP_ROOT . '/' . $base . '/' . $view . '.php';
         if (!is_file($file)) {

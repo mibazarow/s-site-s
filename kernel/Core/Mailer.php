@@ -23,7 +23,7 @@ class Mailer
     /**
      * Отправить письмо. true — успех; иначе false и Mailer::getLastError().
      */
-    public static function send(string $to, string $subject, string $html): bool
+    public static function sendMail(string $to, string $subject, string $html): bool
     {
         self::$lastError = '';
         if (!self::ENABLED) {
@@ -33,27 +33,27 @@ class Mailer
         }
         $mail = new PHPMailer(true);
         try {
-            $host = Settings::get('smtp_host', '');
+            $host = Settings::getSetting('smtp_host', '');
             if ($host !== '') {
                 $mail->isSMTP();
                 $mail->Host = $host;
-                $mail->Port = (int)Settings::get('smtp_port', '587');
-                $mail->SMTPAuth = Settings::get('smtp_user', '') !== '';
+                $mail->Port = (int)Settings::getSetting('smtp_port', '587');
+                $mail->SMTPAuth = Settings::getSetting('smtp_user', '') !== '';
                 if ($mail->SMTPAuth) {
-                    $mail->Username = Settings::get('smtp_user', '');
-                    $mail->Password = Settings::get('smtp_pass', '');
+                    $mail->Username = Settings::getSetting('smtp_user', '');
+                    $mail->Password = Settings::getSetting('smtp_pass', '');
                 }
-                $enc = Settings::get('smtp_encryption', 'tls');
+                $enc = Settings::getSetting('smtp_encryption', 'tls');
                 $mail->SMTPSecure = $enc !== '' ? $enc : PHPMailer::ENCRYPTION_STARTTLS;
             } else {
                 $mail->isMail();
             }
 
-            $fromEmail = Settings::get('smtp_from_email', '') ?: Settings::get('site_email', '');
+            $fromEmail = Settings::getSetting('smtp_from_email', '') ?: Settings::getSetting('site_email', '');
             if ($fromEmail === '' || !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
                 throw new Exception('Не указан корректный email отправителя (smtp_from_email или site_email)');
             }
-            $mail->setFrom($fromEmail, Settings::get('site_name', 'Интернет-магазин'));
+            $mail->setFrom($fromEmail, Settings::getSetting('site_name', 'Интернет-магазин'));
             $mail->addAddress($to);
             $mail->isHTML(true);
             $mail->CharSet = 'UTF-8';
@@ -79,14 +79,14 @@ class Mailer
     public static function sendPasswordReset(string $to, string $name, string $link): bool
     {
         $hello = $name !== '' ? '<p>Здравствуйте, ' . htmlspecialchars($name) . '!</p>' : '';
-        $content = self::template('password-reset', [
+        $content = self::buildTemplate('password-reset', [
             '{name}' => $hello,
             '{link}' => htmlspecialchars($link),
         ]);
-        return self::send(
+        return self::sendMail(
             $to,
-            'Восстановление пароля — ' . Settings::get('site_name', ''),
-            self::wrap('Смена пароля', $content)
+            'Восстановление пароля — ' . Settings::getSetting('site_name', ''),
+            self::wrapMessage('Смена пароля', $content)
         );
     }
 
@@ -95,16 +95,16 @@ class Mailer
      */
     public static function notifyOrder(array $order, array $items): void
     {
-        $sellerEmail = Settings::get('site_email', '');
+        $sellerEmail = Settings::getSetting('site_email', '');
         if ($sellerEmail !== '') {
-            self::send($sellerEmail, 'Новый заказ ' . $order['number'] . ' — ' . Settings::get('site_name', ''), self::sellerTemplate($order, $items));
+            self::sendMail($sellerEmail, 'Новый заказ ' . $order['number'] . ' — ' . Settings::getSetting('site_name', ''), self::buildSellerTemplate($order, $items));
         }
         if (!empty($order['email'])) {
-            self::send($order['email'], 'Заказ ' . $order['number'] . ' принят', self::buyerTemplate($order, $items));
+            self::sendMail($order['email'], 'Заказ ' . $order['number'] . ' принят', self::buildBuyerTemplate($order, $items));
         }
     }
 
-    private static function sellerTemplate(array $order, array $items): string
+    private static function buildSellerTemplate(array $order, array $items): string
     {
         $rows = '';
         foreach ($items as $item) {
@@ -116,7 +116,7 @@ class Mailer
         $comment = !empty($order['comment'])
             ? '<p><strong>Комментарий:</strong> ' . htmlspecialchars((string)$order['comment']) . '</p>'
             : '';
-        $content = self::template('order-seller', [
+        $content = self::buildTemplate('order-seller', [
             '{number}' => htmlspecialchars((string)$order['number']),
             '{customer}' => htmlspecialchars((string)$order['customer_name']),
             '{phone}' => htmlspecialchars((string)$order['phone']),
@@ -126,36 +126,36 @@ class Mailer
             '{items}' => $rows,
             '{total}' => number_format((float)$order['total'], 0, '', ' ') . ' ₽',
         ]);
-        return self::wrap('Новый заказ ' . htmlspecialchars((string)$order['number']), $content);
+        return self::wrapMessage('Новый заказ ' . htmlspecialchars((string)$order['number']), $content);
     }
 
-    private static function buyerTemplate(array $order, array $items): string
+    private static function buildBuyerTemplate(array $order, array $items): string
     {
         $rows = '';
         foreach ($items as $item) {
             $rows .= '<li>' . htmlspecialchars((string)$item['name_snapshot']) . ' — ' . (int)$item['qty'] . ' шт</li>';
         }
-        $content = self::template('order-buyer', [
+        $content = self::buildTemplate('order-buyer', [
             '{number}' => htmlspecialchars((string)$order['number']),
             '{items}' => $rows,
             '{total}' => number_format((float)$order['total'], 0, '', ' ') . ' ₽',
         ]);
-        return self::wrap('Заказ ' . htmlspecialchars((string)$order['number']) . ' принят', $content);
+        return self::wrapMessage('Заказ ' . htmlspecialchars((string)$order['number']) . ' принят', $content);
     }
 
-    private static function wrap(string $title, string $content): string
+    private static function wrapMessage(string $title, string $content): string
     {
-        return self::template('mail-layout', [
+        return self::buildTemplate('mail-layout', [
             '{title}' => $title,
             '{content}' => $content,
-            '{sitename}' => htmlspecialchars(Settings::get('site_name', '')),
+            '{sitename}' => htmlspecialchars(Settings::getSetting('site_name', '')),
         ]);
     }
 
     /**
      * Загружает HTML-шаблон из /kernel/Core/mail-templates/ и подставляет {плейсхолдеры} (SPEC п.4.9).
      */
-    private static function template(string $name, array $vars): string
+    private static function buildTemplate(string $name, array $vars): string
     {
         $file = APP_ROOT . '/kernel/Core/mail-templates/' . $name . '.html';
         $html = is_file($file) ? (string)file_get_contents($file) : '';

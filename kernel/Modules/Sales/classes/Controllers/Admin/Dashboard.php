@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Kernel\Modules\Sales\Controllers\Admin;
 
 use Kernel\Core\Auth;
-use Kernel\Core\Database;
 use Kernel\Core\View;
 use Kernel\Modules\Sales\Models\Order;
 
@@ -20,17 +19,14 @@ class Dashboard
     {
         Auth::requireAdmin();
 
-        $pdo = Database::getConnection();
         $status = (string)($_GET['status'] ?? '');
-        if ($status !== '' && in_array($status, Order::STATUSES, true)) {
-            $stmt = $pdo->prepare('SELECT * FROM sales_orders WHERE status = ? ORDER BY id DESC LIMIT ' . self::ORDERS_LIMIT);
-            $stmt->execute([$status]);
-        } else {
-            $stmt = $pdo->query('SELECT * FROM sales_orders ORDER BY id DESC LIMIT ' . self::ORDERS_LIMIT);
+        if (!in_array($status, Order::STATUSES, true)) {
+            $status = '';
         }
+        $orders = Order::listOrders($status, self::ORDERS_LIMIT);
 
         View::renderWithLayout('dashboard', [
-            'orders' => $stmt->fetchAll(),
+            'orders' => $orders,
             'statuses' => Order::STATUSES,
             'filter' => $status,
         ], 'kernel/Modules/Sales/views', 'kernel/Modules/Main/views');

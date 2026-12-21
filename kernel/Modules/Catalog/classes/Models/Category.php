@@ -16,12 +16,12 @@ class Category extends Model
 
     public static function getBySlug(string $slug): ?array
     {
-        return self::firstWhere(['slug' => $slug, 'is_active' => 1]);
+        return self::findFirst(['slug' => $slug, 'is_active' => 1]);
     }
 
     public static function getById(int $id): ?array
     {
-        return self::find($id);
+        return self::findById($id);
     }
 
     /**
@@ -81,5 +81,32 @@ class Category extends Model
             }
         }
         return $ids;
+    }
+
+    /**
+     * Все категории плоским списком (дерево для админки).
+     */
+    public static function getTreeRows(): array
+    {
+        return Database::getConnection()
+            ->query('SELECT * FROM catalog_categories ORDER BY parent_id, sort, id')
+            ->fetchAll();
+    }
+
+    /**
+     * Корневые категории с обложкой (первое фото товара категории) — витрина главной.
+     */
+    public static function getWithCovers(): array
+    {
+        return Database::getConnection()->query(
+            'SELECT c.id, c.name, c.slug,
+                    (SELECT pi.path FROM catalog_product_images pi
+                       JOIN catalog_products p ON p.id = pi.product_id
+                      WHERE p.category_id = c.id AND p.is_active = 1
+                      ORDER BY pi.sort LIMIT 1) AS image
+               FROM catalog_categories c
+              WHERE c.parent_id IS NULL AND c.is_active = 1
+              ORDER BY c.sort'
+        )->fetchAll();
     }
 }

@@ -5,7 +5,7 @@ namespace Kernel\Modules\Catalog\Controllers\Admin;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
-use Kernel\Core\Database;
+use Kernel\Modules\Catalog\Models\Product;
 
 /**
  * Админка Catalog: CRUD товаров (данные для модалки, сохранение, удаление, фото, свойства).
@@ -22,22 +22,15 @@ class Products
         Auth::requireAdmin();
 
         $id = (int)($_GET['id'] ?? 0);
-        $pdo = Database::getConnection();
 
         $product = null;
         $images = [];
         $properties = [];
         if ($id) {
-            $stmt = $pdo->prepare('SELECT id, category_id, name, slug, price, quantity, description_short, description_full, meta_title, meta_description, show_on_tree, is_active FROM catalog_products WHERE id = ?');
-            $stmt->execute([$id]);
-            $product = $stmt->fetch() ?: null;
+            $product = Product::getForModal($id);
             if ($product) {
-                $stmt = $pdo->prepare('SELECT path FROM catalog_product_images WHERE product_id = ? ORDER BY sort');
-                $stmt->execute([$id]);
-                $images = array_column($stmt->fetchAll(), 'path');
-                $stmt = $pdo->prepare('SELECT prop_key, prop_value FROM catalog_product_properties WHERE product_id = ? ORDER BY prop_key');
-                $stmt->execute([$id]);
-                $properties = $stmt->fetchAll();
+                $images = Product::getImages($id);
+                $properties = Product::getProperties($id);
             }
         }
 
@@ -58,7 +51,7 @@ class Products
         $data = [
             'category_id' => (int)($_POST['category_id'] ?? 0),
             'name' => $name,
-            'slug' => trim($_POST['slug'] ?? '') !== '' ? $this->slug((string)($_POST['slug'] ?? '')) : $this->slug(translit($name)),
+            'slug' => trim($_POST['slug'] ?? '') !== '' ? $this->buildSlug((string)($_POST['slug'] ?? '')) : $this->buildSlug(translit($name)),
             'price' => (float)str_replace(',', '.', (string)($_POST['price'] ?? '0')),
             'quantity' => (int)($_POST['quantity'] ?? 0),
             'description_short' => trim($_POST['description_short'] ?? ''),
@@ -74,20 +67,11 @@ class Products
             return;
         }
 
-        $pdo = Database::getConnection();
         try {
             if ($id) {
-                $stmt = $pdo->prepare(
-                    'UPDATE catalog_products SET category_id=?, name=?, slug=?, price=?, quantity=?, description_short=?, description_full=?, meta_title=?, meta_description=?, show_on_tree=?, is_active=? WHERE id=?'
-                );
-                $stmt->execute([...array_values($data), $id]);
+                Product::updateRow($id, $data);
             } else {
-                $stmt = $pdo->prepare(
-                    'INSERT INTO catalog_products (category_id, name, slug, price, quantity, description_short, description_full, meta_title, meta_description, show_on_tree, is_active)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-                );
-                $stmt->execute(array_values($data));
-                $id = (int)$pdo->lastInsertId();
+                $id = Product::insertRow($data);
             }
 
             // Загрузка фото (лимит 5 МБ, проверка MIME, своё имя)
@@ -96,20 +80,14 @@ class Products
             }
 
             // Характеристики: ключ=значение построчно
-            $pdo->prepare('DELETE FROM catalog_product_properties WHERE product_id = ?')->execute([$id]);
-            $keys = $_POST['prop_key'] ?? [];
-            $values = $_POST['prop_value'] ?? [];
-            $stmtProp = $pdo->prepare('INSERT INTO catalog_product_properties (product_id, prop_key, prop_value) VALUES (?, ?, ?)');
-            foreach ((array)$keys as $i => $key) {
-                $key = trim((string)$key);
-                $value = trim((string)($values[$i] ?? ''));
-                if ($key !== '' && $value !== '') {
-                    $stmtProp->execute([$id, $key, $value]);
-                }
+            $pairs = [];
+            foreach ((array)($_POST['prop_key'] ?? []) as $i => $key) {
+                $pairs[trim((string)$key)] = (string)($_POST['prop_value'][$i] ?? '');
             }
+            Product::setProperties($id, $pairs);
 
             // кеш: товар, его категория и все списки устарели
-            \Kernel\Core\Cache::invalidate('product:' . $id, 'category:' . $data['category_id'], 'catalog');
+            \Kernel\Core\Cache::invalidateTags('product:' . $id, 'category:' . $data['category_id'], 'catalog');
 
             header('Location: /admin/catalog?cat=' . $data['category_id']);
             exit;
@@ -127,9 +105,9 @@ class Products
         }
 
         $id = (int)($_POST['id'] ?? 0);
-        Database::getConnection()->prepare('DELETE FROM catalog_products WHERE id = ?')->execute([$id]);
+        Product::deleteRow($id);
         // кеш: страница товара удалена, списки устарели
-        \Kernel\Core\Cache::invalidate('product:' . $id, 'catalog');
+        \Kernel\Core\Cache::invalidateTags('product:' . $id, 'catalog');
         header('Location: /admin/catalog');
         exit;
     }
@@ -156,14 +134,12 @@ class Products
             }
             $name = 'product-' . $productId . '-' . bin2hex(random_bytes(6)) . '.' . $allowed[$mime];
             if (move_uploaded_file($files['tmp_name'][$i], $dir . '/' . $name)) {
-                $path = '/uploads/products/' . $name;
-                Database::getConnection()->prepare('INSERT INTO catalog_product_images (product_id, path, sort) VALUES (?, ?, ?)')
-                    ->execute([$productId, $path, $i]);
+                Product::addImage($productId, '/uploads/products/' . $name, $i);
             }
         }
     }
 
-    private function slug(string $text): string
+    private function buildSlug(string $text): string
     {
         $text = mb_strtolower(trim($text));
         $text = strtr($text, ['ё' => 'e', 'ъ' => '', 'ь' => '', ' ' => '-', '—' => '-']);

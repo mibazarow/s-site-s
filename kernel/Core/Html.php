@@ -36,7 +36,7 @@ class Html
         'th' => ['colspan', 'rowspan', 'scope'],
     ];
 
-    public static function filter(string $html): string
+    public static function filterHtml(string $html): string
     {
         $html = trim($html);
         if ($html === '') {
@@ -57,7 +57,7 @@ class Html
             return '';
         }
 
-        self::clean($doc, $body);
+        self::cleanNode($doc, $body);
 
         $out = '';
         foreach (iterator_to_array($body->childNodes) as $node) {
@@ -66,7 +66,7 @@ class Html
         return trim($out);
     }
 
-    private static function clean(DOMDocument $doc, DOMNode $node): void
+    private static function cleanNode(DOMDocument $doc, DOMNode $node): void
     {
         $children = iterator_to_array($node->childNodes);
         foreach ($children as $child) {
@@ -87,17 +87,17 @@ class Html
 
             if (!in_array($tag, self::ALLOWED_TAGS, true)) {
                 // Неизвестный тег: чистим содержимое и разворачиваем — сам тег убираем, текст сохраняем
-                self::clean($doc, $child);
-                self::unwrap($node, $child);
+                self::cleanNode($doc, $child);
+                self::unwrapNode($node, $child);
                 continue;
             }
 
-            self::filterAttrs($child, $tag);
-            self::clean($doc, $child);
+            self::filterAttributes($child, $tag);
+            self::cleanNode($doc, $child);
         }
     }
 
-    private static function filterAttrs(DOMElement $el, string $tag): void
+    private static function filterAttributes(DOMElement $el, string $tag): void
     {
         $allowed = self::ALLOWED_ATTRS[$tag] ?? [];
         $names = [];
@@ -127,7 +127,7 @@ class Html
         return false;
     }
 
-    private static function unwrap(DOMNode $parent, DOMNode $child): void
+    private static function unwrapNode(DOMNode $parent, DOMNode $child): void
     {
         while ($child->firstChild !== null) {
             $parent->insertBefore($child->firstChild, $child);

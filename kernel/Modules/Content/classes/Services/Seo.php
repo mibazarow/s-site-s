@@ -22,7 +22,7 @@ class Seo
 {
     public static function getBaseUrl(): string
     {
-        $url = Settings::get('site_url', '');
+        $url = Settings::getSetting('site_url', '');
         if ($url === '' && isset($_SERVER['HTTP_HOST'])) {
             $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
             $url = $scheme . '://' . $_SERVER['HTTP_HOST'];

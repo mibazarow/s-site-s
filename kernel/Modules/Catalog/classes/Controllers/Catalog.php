@@ -18,11 +18,11 @@ class Catalog
     {
         $category = Category::getBySlug($params['slug']);
         if (!$category) {
-            $this->notFound();
+            $this->renderNotFound();
             return;
         }
-        \Kernel\Core\Cache::tag('catalog');
-        \Kernel\Core\Cache::tag('category:' . $category['id']);
+        \Kernel\Core\Cache::addTag('catalog');
+        \Kernel\Core\Cache::addTag('category:' . $category['id']);
 
         $perPage = self::PER_PAGE;
         $page = max(1, (int)($_GET['page'] ?? 1));
@@ -34,10 +34,10 @@ class Catalog
             'props' => (isset($_GET['prop']) && is_array($_GET['prop'])) ? $_GET['prop'] : [],
         ];
 
-        $result = Product::getFiltered((int)$category['id'], $filters, $sort, $page, $perPage);
+        $result = Product::getFilteredProducts((int)$category['id'], $filters, $sort, $page, $perPage);
         $options = Product::getFilterOptions((int)$category['id']);
 
-        View::render('catalog/category', [
+        View::renderView('catalog/category', [
             'category' => $category,
             'breadcrumbs' => Category::getBreadcrumbs($category),
             'products' => $result['items'],
@@ -57,12 +57,12 @@ class Catalog
     {
         $product = Product::getBySlug($params['slug']);
         if (!$product) {
-            $this->notFound();
+            $this->renderNotFound();
             return;
         }
-        \Kernel\Core\Cache::tag('product:' . $product['id']);
-        \Kernel\Core\Cache::tag('category:' . $product['category_id']);
-        \Kernel\Core\Cache::tag('catalog');
+        \Kernel\Core\Cache::addTag('product:' . $product['id']);
+        \Kernel\Core\Cache::addTag('category:' . $product['category_id']);
+        \Kernel\Core\Cache::addTag('catalog');
 
         // Похожие: та же категория, кроме текущего товара
         $related = array_values(array_filter(
@@ -70,7 +70,7 @@ class Catalog
             static fn(array $p): bool => (int)$p['id'] !== (int)$product['id']
         ));
 
-        View::render('catalog/detail', [
+        View::renderView('catalog/detail', [
             'product' => $product,
             'category' => Category::getById((int)$product['category_id']),
             'images' => Product::getImages((int)$product['id']),
@@ -84,21 +84,21 @@ class Catalog
     public function searchProducts(array $params): void
     {
         $query = trim((string)($_GET['q'] ?? ''));
-        $products = $query !== '' ? Product::search($query) : [];
-        \Kernel\Core\Cache::tag('catalog');
+        $products = $query !== '' ? Product::searchProducts($query) : [];
+        \Kernel\Core\Cache::addTag('catalog');
         foreach ($products as $p) {
-            \Kernel\Core\Cache::tag('product:' . $p['id']);
+            \Kernel\Core\Cache::addTag('product:' . $p['id']);
         }
 
-        View::render('catalog/search', [
+        View::renderView('catalog/search', [
             'query' => $query,
             'products' => $products,
         ]);
     }
 
-    private function notFound(): void
+    private function renderNotFound(): void
     {
         http_response_code(404);
-        View::render('errors/404');
+        View::renderView('errors/404');
     }
 }

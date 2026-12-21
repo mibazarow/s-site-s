@@ -19,7 +19,7 @@ $isActive = static function (string $prefix) use ($uri): bool {
         ? ($uri === '/admin' || $uri === '/admin/')
         : str_starts_with($uri, $prefix);
 };
-$favicon = Settings::get('favicon_path', '') ?: '/assets/img/favicon.svg';
+$favicon = Settings::getSetting('favicon_path', '') ?: '/assets/img/favicon.svg';
 $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($favicon, '.png') ? 'image/png' : 'image/x-icon');
 ?>
 <!DOCTYPE html>
@@ -27,7 +27,7 @@ $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($f
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Админка — <?= e(Settings::get('site_name', 'Ёлочный дворик')) ?></title>
+    <title>Админка — <?= e(Settings::getSetting('site_name', 'Ёлочный дворик')) ?></title>
     <meta name="csrf" content="<?= Csrf::getToken() ?>">
     <link rel="icon" type="<?= $favType ?>" href="<?= e($favicon) ?>">
     <link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
@@ -43,7 +43,7 @@ $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($f
         <div class="offcanvas-body d-flex flex-column p-0">
             <div class="admin-brand d-none d-lg-block">
                 <?= $brandMark ?>
-                <span><?= e(Settings::get('site_name', 'Ёлочный дворик')) ?><small>панель управления</small></span>
+                <span><?= e(Settings::getSetting('site_name', 'Ёлочный дворик')) ?><small>панель управления</small></span>
             </div>
             <nav class="nav nav-pills flex-column gap-1 p-2">
                 <?php foreach ($navItems as $item): ?>

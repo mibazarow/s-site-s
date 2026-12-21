@@ -5,7 +5,6 @@ namespace Kernel\Modules\Main\Controllers\Admin;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
-use Kernel\Core\Database;
 use Kernel\Core\Mailer;
 use Kernel\Core\Settings as SettingsStore;
 use Kernel\Core\View;
@@ -54,22 +53,21 @@ class Settings
             exit('Неверный CSRF-токен');
         }
 
-        $stmt = Database::getConnection()->prepare(
-            'INSERT INTO main_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)'
-        );
+        $pairs = [];
         foreach (array_keys(self::KEYS) as $key) {
             if (isset($_POST[$key])) {
-                $stmt->execute([$key, trim((string)$_POST[$key])]);
+                $pairs[$key] = trim((string)$_POST[$key]);
             }
         }
+        SettingsStore::saveAll($pairs);
 
         // Логотип и favicon (SPEC п.5): загрузка файла + сохранение пути
-        $this->saveUpload('logo', 'logo_path', $stmt);
-        $this->saveUpload('favicon', 'favicon_path', $stmt);
+        $this->saveUpload('logo', 'logo_path');
+        $this->saveUpload('favicon', 'favicon_path');
 
-        SettingsStore::flush();
+        SettingsStore::clearCache();
         // кеш: настройки видны во всех публичных страницах (шапка, подвал, мета)
-        \Kernel\Core\Cache::invalidate('settings');
+        \Kernel\Core\Cache::invalidateTags('settings');
         header('Location: /admin/settings?saved=1');
         exit;
     }
@@ -78,7 +76,7 @@ class Settings
      * Загружает изображение (логотип/favicon): проверка MIME и лимита 5 МБ, своё имя, путь в настройки.
      * SVG не принимается (риск XSS при отдаче из того же домена).
      */
-    private function saveUpload(string $field, string $settingKey, \PDOStatement $stmt): void
+    private function saveUpload(string $field, string $settingKey): void
     {
         if (empty($_FILES[$field]['name']) || (int)($_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             return;
@@ -100,7 +98,7 @@ class Settings
         }
         $name = $field . '-' . bin2hex(random_bytes(6)) . '.' . $allowed[$mime];
         if (move_uploaded_file((string)$_FILES[$field]['tmp_name'], $dir . '/' . $name)) {
-            $stmt->execute([$settingKey, '/uploads/settings/' . $name]);
+            SettingsStore::saveValue($settingKey, '/uploads/settings/' . $name);
         }
     }
 
@@ -112,13 +110,13 @@ class Settings
             exit('Неверный CSRF-токен');
         }
 
-        $to = SettingsStore::get('site_email', '');
+        $to = SettingsStore::getSetting('site_email', '');
         if ($to === '') {
             header('Location: /admin/settings?test=error&msg=' . urlencode('Сначала укажите email продавца (site_email) и сохраните'));
             exit;
         }
 
-        $ok = Mailer::send($to, 'Тестовое письмо — ' . SettingsStore::get('site_name', ''), '<p>Если вы получили это письмо, почта настроена верно.</p>');
+        $ok = Mailer::sendMail($to, 'Тестовое письмо — ' . SettingsStore::getSetting('site_name', ''), '<p>Если вы получили это письмо, почта настроена верно.</p>');
         if ($ok) {
             header('Location: /admin/settings?test=ok');
         } else {

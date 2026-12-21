@@ -14,13 +14,13 @@ class AdminUser extends Model
 
     public static function getByLogin(string $login): ?array
     {
-        return self::firstWhere(['login' => $login]);
+        return self::findFirst(['login' => $login]);
     }
 
     /**
      * Проверка логина/пароля админа: возвращает строку пользователя при успехе, иначе null.
      */
-    public static function verify(string $login, string $password): ?array
+    public static function verifyPassword(string $login, string $password): ?array
     {
         $user = self::getByLogin($login);
         if ($user && password_verify($password, $user['password_hash'])) {
@@ -31,6 +31,6 @@ class AdminUser extends Model
 
     public static function updatePassword(int $id, string $password): bool
     {
-        return self::update($id, ['password_hash' => password_hash($password, PASSWORD_DEFAULT)]);
+        return self::updateRow($id, ['password_hash' => password_hash($password, PASSWORD_DEFAULT)]);
     }
 }

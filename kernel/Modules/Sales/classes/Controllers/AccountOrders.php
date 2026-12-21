@@ -5,9 +5,9 @@ namespace Kernel\Modules\Sales\Controllers;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
-use Kernel\Core\Database;
 use Kernel\Core\View;
 use Kernel\Modules\Sales\Models\Cart;
+use Kernel\Modules\Sales\Models\Order;
 
 /**
  * Витрина Sales: история заказов покупателя и повтор в один клик.
@@ -22,12 +22,7 @@ class AccountOrders
             exit;
         }
 
-        $stmt = Database::getConnection()->prepare(
-            'SELECT * FROM sales_orders WHERE customer_id = ? ORDER BY id DESC'
-        );
-        $stmt->execute([Auth::getCustomerId()]);
-
-        View::render('account/orders', ['orders' => $stmt->fetchAll()]);
+        View::renderView('account/orders', ['orders' => Order::getCustomerOrders((int)Auth::getCustomerId())]);
     }
 
     public function repeatOrder(array $params = []): void
@@ -43,19 +38,14 @@ class AccountOrders
 
         $orderId = (int)($_POST['order_id'] ?? 0);
         // Защита от IDOR: повторить можно только свой заказ
-        $check = Database::getConnection()->prepare('SELECT id FROM sales_orders WHERE id = ? AND customer_id = ?');
-        $check->execute([$orderId, Auth::getCustomerId()]);
-        if (!$check->fetch()) {
+        if (!Order::isOwnedBy($orderId, (int)Auth::getCustomerId())) {
             http_response_code(403);
             exit('Заказ не найден');
         }
 
-        $stmt = Database::getConnection()->prepare('SELECT * FROM sales_order_items WHERE order_id = ?');
-        $stmt->execute([$orderId]);
-
-        foreach ($stmt->fetchAll() as $item) {
+        foreach (Order::getItems($orderId) as $item) {
             if ($item['product_id']) {
-                Cart::add((int)$item['product_id'], (int)$item['qty']);
+                Cart::addProduct((int)$item['product_id'], (int)$item['qty']);
             }
         }
 

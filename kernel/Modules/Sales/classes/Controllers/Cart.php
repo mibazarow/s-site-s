@@ -36,13 +36,13 @@ class Cart
             return;
         }
 
-        CartModel::add($id, 1);
+        CartModel::addProduct($id, 1);
         echo json_encode(['count' => CartModel::getCount()]);
     }
 
     public function showCart(array $params = []): void
     {
-        View::render('cart/index', [
+        View::renderView('cart/index', [
             'items' => CartModel::getItems(),
         ]);
     }
@@ -57,7 +57,7 @@ class Cart
         $id = (int)($_POST['id'] ?? 0);
         $qty = (int)($_POST['qty'] ?? 0);
         if ($id > 0) {
-            CartModel::update($id, $qty);
+            CartModel::updateQuantity($id, $qty);
         }
 
         header('Location: /korzina');
@@ -73,7 +73,7 @@ class Cart
 
         $id = (int)($_POST['id'] ?? 0);
         if ($id > 0) {
-            CartModel::remove($id);
+            CartModel::removeProduct($id);
         }
 
         header('Location: /korzina');
@@ -111,9 +111,9 @@ class Cart
             if (empty($_POST['consent'])) $errors[] = 'Нужно согласие на обработку персональных данных';
 
             if ($errors) {
-                View::render('cart/checkout', [
+                View::renderView('cart/checkout', [
                     'items' => $items,
-                    'delivery_price' => Settings::get('delivery_price', '0'),
+                    'delivery_price' => Settings::getSetting('delivery_price', '0'),
                     'errors' => $errors,
                     'form' => $data,
                 ]);
@@ -121,24 +121,24 @@ class Cart
             }
 
             try {
-                $orderId = Order::create($data, array_map(
+                $orderId = Order::placeOrder($data, array_map(
                     fn($item) => ['product' => $item, 'qty' => $item['qty']],
                     $items
                 ));
                 // фиксируем факт согласия на обработку ПДн (SPEC решение 23)
-                Consent::log(Auth::getCustomerId(), $orderId, 'checkout');
+                Consent::logConsent(Auth::getCustomerId(), $orderId, 'checkout');
                 $_SESSION['cart'] = [];
                 $order = Order::getByNumber('ЕЛ-' . str_pad((string)$orderId, 6, '0', STR_PAD_LEFT));
                 $orderItems = Order::getItems($orderId);
                 Mailer::notifyOrder($order, $orderItems);
-                View::render('cart/success', [
+                View::renderView('cart/success', [
                     'order' => $order,
                     'items' => $orderItems,
                 ]);
             } catch (\RuntimeException $ex) {
-                View::render('cart/checkout', [
+                View::renderView('cart/checkout', [
                     'items' => $items,
-                    'delivery_price' => Settings::get('delivery_price', '0'),
+                    'delivery_price' => Settings::getSetting('delivery_price', '0'),
                     'errors' => [$ex->getMessage()],
                     'form' => $data,
                 ]);
@@ -146,9 +146,9 @@ class Cart
             return;
         }
 
-        View::render('cart/checkout', [
+        View::renderView('cart/checkout', [
             'items' => $items,
-            'delivery_price' => Settings::get('delivery_price', '0'),
+            'delivery_price' => Settings::getSetting('delivery_price', '0'),
         ]);
     }
 }

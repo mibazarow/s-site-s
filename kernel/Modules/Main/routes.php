@@ -11,8 +11,8 @@ return [
 
     // Бэк-офис: аутентификация админа
     '/admin/login'         => [Controllers\Admin\Auth::class, 'showLoginForm'],
-    '/admin/login/post'    => [Controllers\Admin\Auth::class, 'login'],
-    '/admin/logout'        => [Controllers\Admin\Auth::class, 'logout'],
+    '/admin/login/post'    => [Controllers\Admin\Auth::class, 'loginAdmin'],
+    '/admin/logout'        => [Controllers\Admin\Auth::class, 'logoutAdmin'],
     '/admin/password'      => [Controllers\Admin\Auth::class, 'showPasswordForm'],
     '/admin/password/save' => [Controllers\Admin\Auth::class, 'changePassword'],
 

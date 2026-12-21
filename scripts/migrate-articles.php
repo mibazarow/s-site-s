@@ -158,5 +158,5 @@ foreach ($migrate as $m) {
 echo "миграция статей завершена\n";
 
 // контент главной и списки страниц изменились — сбрасываем соответствующие теги кеша
-\Kernel\Core\Cache::invalidate('catalog', 'articles', 'menu', 'settings');
+\Kernel\Core\Cache::invalidateTags('catalog', 'articles', 'menu', 'settings');
 echo "кеш сброшен по тегам\n";

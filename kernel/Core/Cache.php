@@ -36,7 +36,7 @@ class Cache
     /**
      * Кеш доступен ли в этом запросе (конфиг + живой memcached).
      */
-    public static function enabled(): bool
+    public static function isEnabled(): bool
     {
         $config = APP_INSTALLED && is_file(APP_ROOT . '/config/config.php')
             ? (require APP_ROOT . '/config/config.php')
@@ -44,13 +44,13 @@ class Cache
         if (empty($config['cache']['enabled'])) {
             return false;
         }
-        return self::connect() !== null;
+        return self::openSocket() !== null;
     }
 
     /**
      * Пометить текущий рендер тегом (для PageCache: какая страница что ест).
      */
-    public static function tag(string $tag): void
+    public static function addTag(string $tag): void
     {
         if (self::$collecting) {
             self::$renderTags[] = $tag;
@@ -60,83 +60,29 @@ class Cache
     /**
      * Сбросить теги: следующие чтения их записей устареют.
      */
-    public static function invalidate(string ...$tags): void
+    public static function invalidateTags(string ...$tags): void
     {
-        if (!self::enabled()) {
+        if (!self::isEnabled()) {
             return;
         }
         $now = (string)time();
         foreach ($tags as $tag) {
             // setRaw без префикса c:: поколения живут под ключами gen:<tag>
-            self::setRaw('gen:' . $tag, $now, 0);
+            self::writeRaw('gen:' . $tag, $now, 0);
         }
     }
 
     /**
      * Полное выключение кеша (CLI-скрипт).
      */
-    public static function flushAll(): bool
+    public static function flushCache(): bool
     {
-        if (self::connect() === null) {
+        if (self::openSocket() === null) {
             return false;
         }
-        self::command("flush_all\r\n");
-        self::drain();
+        self::sendCommand("flush_all\r\n");
+        self::readReply();
         return true;
-    }
-
-    /**
-     * Значение по ключу с тегами и TTL: hit → из memcached, miss → вызов $fn и запись.
-     *
-     * @param string[] $tags
-     */
-    public static function remember(string $key, array $tags, callable $fn, int $ttl = self::TTL): mixed
-    {
-        if (!self::enabled()) {
-            return $fn();
-        }
-        $ckey = 'c:' . $key;
-        $keys = [$ckey];
-        foreach ($tags as $tag) {
-            $keys[] = 'gen:' . $tag;
-        }
-        $vals = self::getMulti($keys);
-        $entry = $vals[$ckey] ?? null;
-        if (is_string($entry)) {
-            $data = @unserialize($entry);
-            if (is_array($data) && isset($data['v'], $data['g'])) {
-                $fresh = true;
-                foreach ($tags as $tag) {
-                    $cur = $vals['gen:' . $tag] ?? '0';
-                    if (($data['g'][$tag] ?? '0') !== $cur) {
-                        $fresh = false;
-                        break;
-                    }
-                }
-                if ($fresh) {
-                    return $data['v'];
-                }
-            }
-        }
-        $value = $fn();
-        $gens = [];
-        foreach ($tags as $tag) {
-            $gens[$tag] = $vals['gen:' . $tag] ?? '0';
-        }
-        self::set($ckey, serialize(['v' => $value, 'g' => $gens]), $ttl);
-        return $value;
-    }
-
-    /**
-     * Простое значение по ключу (без тегов).
-     */
-    public static function get(string $key): ?string
-    {
-        if (!self::enabled()) {
-            return null;
-        }
-        $vals = self::getMulti(['c:' . $key]);
-        return $vals['c:' . $key] ?? null;
     }
 
     public const CSRF_MARK = '@@SSITE_CSRF@@';
@@ -149,10 +95,10 @@ class Cache
      * и на хите подставляется текущий токен сессии — иначе формы остальных
      * посетителей не прошли бы проверку.
      */
-    public static function page(string $uri, callable $render): void
+    public static function renderPage(string $uri, callable $render): void
     {
         $path = parse_url($uri, PHP_URL_PATH) ?: '/';
-        if (!self::enabled()
+        if (!self::isEnabled()
             || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET'
             || str_starts_with($path, '/admin')
             || str_starts_with($path, '/uploads')
@@ -164,11 +110,11 @@ class Cache
         }
 
         $key = 'page:' . md5($uri);
-        $entry = self::getMulti(['c:' . $key])['c:' . $key] ?? null;
+        $entry = self::readMany(['c:' . $key])['c:' . $key] ?? null;
         if (is_string($entry)) {
             $data = @unserialize($entry);
             if (is_array($data) && isset($data['v'], $data['g'], $data['s'])) {
-                $cur = self::currentGens(array_keys($data['g']));
+                $cur = self::loadGenerations(array_keys($data['g']));
                 $fresh = true;
                 foreach ($data['g'] as $tag => $gen) {
                     if ($cur[$tag] !== $gen) {
@@ -202,12 +148,13 @@ class Cache
         self::$collecting = false;
 
         $status = http_response_code();
+        $tags = array_values(array_unique(self::$renderTags));
         if ($status < 400) {
-            $html = str_replace(Csrf::getToken(), self::CSRF_MARK, $html);
-            $tags = array_values(array_unique(self::$renderTags));
-            self::setRaw(
+            // сохраняем с маркером, отдаём исходный HTML с настоящим токеном
+            $stored = str_replace(Csrf::getToken(), self::CSRF_MARK, $html);
+            self::writeRaw(
                 'c:' . $key,
-                serialize(['v' => $html, 'g' => self::currentGens($tags), 's' => $status]),
+                serialize(['v' => $stored, 'g' => self::loadGenerations($tags), 's' => $status]),
                 self::TTL
             );
         }
@@ -221,39 +168,22 @@ class Cache
      * @param string[] $tags
      * @return array<string, string>
      */
-    private static function currentGens(array $tags): array
+    private static function loadGenerations(array $tags): array
     {
         $gens = [];
         if ($tags === []) {
             return $gens;
         }
-        $vals = self::getMulti(array_map(static fn(string $t): string => 'gen:' . $t, $tags));
+        $vals = self::readMany(array_map(static fn(string $t): string => 'gen:' . $t, $tags));
         foreach ($tags as $tag) {
             $gens[$tag] = $vals['gen:' . $tag] ?? '0';
         }
         return $gens;
     }
 
-    public static function set(string $key, string $value, int $ttl = self::TTL): void
-    {
-        if (!self::enabled()) {
-            return;
-        }
-        self::setRaw('c:' . $key, $value, $ttl);
-    }
-
-    public static function delete(string $key): void
-    {
-        if (!self::enabled()) {
-            return;
-        }
-        self::command('delete c:' . $key . "\r\n");
-        self::drain();
-    }
-
     // ---------- внутреннее: протокол memcached ----------
 
-    private static function connect()
+    private static function openSocket()
     {
         if (self::$dead) {
             return null;
@@ -279,9 +209,9 @@ class Cache
     /**
      * Отправить команду и прочитать весь ответ до END.
      */
-    private static function command(string $cmd): string
+    private static function sendCommand(string $cmd): string
     {
-        $sock = self::connect();
+        $sock = self::openSocket();
         if ($sock === null) {
             return '';
         }
@@ -307,9 +237,9 @@ class Cache
     /**
      * Вычитать остаток после команды set/delete (STORED и т.п.).
      */
-    private static function drain(): void
+    private static function readReply(): void
     {
-        $sock = self::connect();
+        $sock = self::openSocket();
         if ($sock === null) {
             return;
         }
@@ -320,13 +250,13 @@ class Cache
         }
     }
 
-    private static function setRaw(string $key, string $value, int $ttl): void
+    private static function writeRaw(string $key, string $value, int $ttl): void
     {
-        if (!self::enabled()) {
+        if (!self::isEnabled()) {
             return;
         }
-        self::command(sprintf("set %s 0 %d %d\r\n%s\r\n", $key, $ttl, strlen($value), $value));
-        self::drain();
+        self::sendCommand(sprintf("set %s 0 %d %d\r\n%s\r\n", $key, $ttl, strlen($value), $value));
+        self::readReply();
     }
 
     /**
@@ -335,13 +265,13 @@ class Cache
      * @param string[] $keys
      * @return array<string, string>
      */
-    private static function getMulti(array $keys): array
+    private static function readMany(array $keys): array
     {
         $out = [];
         if ($keys === []) {
             return $out;
         }
-        $resp = self::command('get ' . implode(' ', $keys) . "\r\n");
+        $resp = self::sendCommand('get ' . implode(' ', $keys) . "\r\n");
         $pos = 0;
         while (($nl = strpos($resp, "\r\n", $pos)) !== false) {
             $line = substr($resp, $pos, $nl - $pos);

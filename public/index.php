@@ -15,14 +15,14 @@ if (!APP_INSTALLED) {
 }
 
 $router = new \Kernel\Core\Router();
-foreach (\Kernel\Core\ModuleRegistry::getActive() as $manifest) {
+foreach (\Kernel\Core\ModuleRegistry::getActiveManifests() as $manifest) {
     if (!empty($manifest['routes']) && is_array($manifest['routes'])) {
-        $router->add($manifest['routes']);
+        $router->addRoute($manifest['routes']);
     }
 }
 
 // публичные GET-страницы отдаются из tagged-кеша (memcached), см. SPEC решение 24
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
-\Kernel\Core\Cache::page($uri, static function () use ($router, $uri): void {
+\Kernel\Core\Cache::renderPage($uri, static function () use ($router, $uri): void {
     $router->dispatch($uri);
 });

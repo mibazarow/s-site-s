@@ -14,12 +14,12 @@ class ArticleTag extends Model
 
     public static function getBySlug(string $slug): ?array
     {
-        return self::firstWhere(['slug' => $slug]);
+        return self::findFirst(['slug' => $slug]);
     }
 
-    public static function allOrdered(): array
+    public static function getAllTags(): array
     {
-        return self::all('name');
+        return self::findAll('name');
     }
 
     /**
@@ -27,6 +27,17 @@ class ArticleTag extends Model
      */
     public static function getSlugs(): array
     {
-        return array_column(self::allOrdered(), 'slug');
+        return array_column(self::getAllTags(), 'slug');
+    }
+
+    /**
+     * Tag id по имени: переиспользовать существующий или создать (upsert).
+     */
+    public static function ensureTag(string $name, string $slug): int
+    {
+        $pdo = \Kernel\Core\Database::getConnection();
+        $pdo->prepare('INSERT INTO content_article_tags (name, slug) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)')
+            ->execute([$name, $slug]);
+        return (int)$pdo->query('SELECT id FROM content_article_tags WHERE slug = ' . $pdo->quote($slug))->fetchColumn();
     }
 }

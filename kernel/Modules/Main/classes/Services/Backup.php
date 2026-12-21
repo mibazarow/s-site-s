@@ -20,7 +20,7 @@ class Backup
     /**
      * Собирает ZIP (database.sql + storage/uploads) и возвращает путь к нему.
      */
-    public static function create(): string
+    public static function createBackup(): string
     {
         $dir = APP_ROOT . '/storage/backups';
         if (!is_dir($dir)) {
@@ -34,7 +34,7 @@ class Backup
             throw new RuntimeException('Не удалось создать ZIP-архив');
         }
 
-        $zip->addFromString('database.sql', self::sqlDump());
+        $zip->addFromString('database.sql', self::dumpSql());
 
         $uploads = APP_ROOT . '/storage/uploads';
         if (is_dir($uploads)) {
@@ -56,7 +56,7 @@ class Backup
     /**
      * Дамп всех таблиц: DROP + CREATE + INSERT (своим кодом, без mysqldump).
      */
-    private static function sqlDump(): string
+    private static function dumpSql(): string
     {
         $pdo = Database::getConnection();
         $sql = '-- Бэкап ' . date('c') . "\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n\n";

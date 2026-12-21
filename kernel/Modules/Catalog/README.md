@@ -48,4 +48,4 @@ Catalog/
 
 Шаблоны витрины лежат в теме: `themes/default/home/`, `themes/default/catalog/`
 (`category`, `detail`, `search`, `card`). Модуль может дать свои дефолтные шаблоны
-в `views/storefront/` — тема имеет приоритет (см. `View::renderStorefront`).
+вьюхи витрины живут в теме (`View::renderView`).

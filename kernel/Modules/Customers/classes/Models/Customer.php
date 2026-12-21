@@ -16,15 +16,15 @@ class Customer extends Model
 
     public static function getByEmail(string $email): ?array
     {
-        return self::firstWhere(['email' => $email]);
+        return self::findFirst(['email' => $email]);
     }
 
     public static function getById(int $id): ?array
     {
-        return self::find($id);
+        return self::findById($id);
     }
 
-    public static function create(string $email, string $password, string $name = '', string $phone = ''): int
+    public static function registerCustomer(string $email, string $password, string $name = '', string $phone = ''): int
     {
         $stmt = Database::getConnection()->prepare(
             'INSERT INTO customers_accounts (email, password_hash, name, phone) VALUES (?, ?, ?, ?)'
@@ -33,7 +33,7 @@ class Customer extends Model
         return (int)Database::getConnection()->lastInsertId();
     }
 
-    public static function emailExists(string $email): bool
+    public static function hasEmail(string $email): bool
     {
         return self::getByEmail($email) !== null;
     }
@@ -57,7 +57,7 @@ class Customer extends Model
      * аккаунт блокируется (пароль — случайная строка), из журнала согласий снимаются идентификаторы.
      * Заказы остаются как хоззапись, но без контактов клиента.
      */
-    public static function anonymize(int $id): void
+    public static function anonymizeCustomer(int $id): void
     {
         $anonEmail = 'anon' . $id . '@deleted.invalid';
         $pdo = Database::getConnection();
@@ -82,7 +82,7 @@ class Customer extends Model
      * Полное удаление: аккаунт и его записи журнала согласий удаляются; заказы остаются
      * (FK на customer_id обнулится), но их контакты обезличиваются тем же способом.
      */
-    public static function purge(int $id): void
+    public static function purgeCustomer(int $id): void
     {
         $anonEmail = 'anon' . $id . '@deleted.invalid';
         $pdo = Database::getConnection();
@@ -104,7 +104,7 @@ class Customer extends Model
      * Проверка учётных данных: возвращает строку покупателя при успехе, иначе null.
      * Сессию поднимает контроллер (Auth::setCustomer).
      */
-    public static function verify(string $email, string $password): ?array
+    public static function verifyPassword(string $email, string $password): ?array
     {
         $customer = self::getByEmail($email);
         if ($customer && password_verify($password, $customer['password_hash'])) {
@@ -124,7 +124,7 @@ class Customer extends Model
             return null;
         }
         $token = bin2hex(random_bytes(32));
-        self::update((int)$customer['id'], [
+        self::updateRow((int)$customer['id'], [
             'reset_token' => $token,
             'reset_expires' => date('Y-m-d H:i:s', time() + self::RESET_TTL),
         ]);
@@ -139,7 +139,7 @@ class Customer extends Model
         if ($token === '') {
             return null;
         }
-        $customer = self::firstWhere(['reset_token' => $token]);
+        $customer = self::findFirst(['reset_token' => $token]);
         if ($customer === null || empty($customer['reset_expires'])) {
             return null;
         }
@@ -151,7 +151,7 @@ class Customer extends Model
 
     public static function updatePassword(int $id, string $password): bool
     {
-        return self::update($id, [
+        return self::updateRow($id, [
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             'reset_token' => null,
             'reset_expires' => null,

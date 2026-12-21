@@ -19,14 +19,14 @@ class Uploads
     {
         $root = realpath(APP_ROOT . '/storage/uploads');
         if ($root === false) {
-            $this->notFound();
+            $this->renderNotFound();
             return;
         }
 
         $file = realpath($root . '/' . $params['dir'] . '/' . $params['file']);
         // Защита от path traversal: резолв-путь обязан лежать строго внутри storage/uploads
         if ($file === false || !str_starts_with($file, $root . DIRECTORY_SEPARATOR) || !is_file($file)) {
-            $this->notFound();
+            $this->renderNotFound();
             return;
         }
 
@@ -54,7 +54,7 @@ class Uploads
         readfile($file);
     }
 
-    private function notFound(): void
+    private function renderNotFound(): void
     {
         http_response_code(404);
     }

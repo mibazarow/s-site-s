@@ -63,7 +63,7 @@ class Cart
         return $result;
     }
 
-    public static function add(int $productId, int $qty = 1): void
+    public static function addProduct(int $productId, int $qty = 1): void
     {
         $cid = Auth::getCustomerId();
         if ($cid) {
@@ -76,7 +76,7 @@ class Cart
         $_SESSION['cart'][$productId] = (int)(($_SESSION['cart'][$productId] ?? 0) + $qty);
     }
 
-    public static function clear(): void
+    public static function clearCart(): void
     {
         $cid = Auth::getCustomerId();
         if ($cid) {
@@ -86,7 +86,7 @@ class Cart
         unset($_SESSION['cart']);
     }
 
-    public static function update(int $productId, int $qty): void
+    public static function updateQuantity(int $productId, int $qty): void
     {
         $cid = Auth::getCustomerId();
         if ($cid) {
@@ -106,15 +106,15 @@ class Cart
         $_SESSION['cart'][$productId] = $qty;
     }
 
-    public static function remove(int $productId): void
+    public static function removeProduct(int $productId): void
     {
-        self::update($productId, 0);
+        self::updateQuantity($productId, 0);
     }
 
     /**
      * Перенос гостевой корзины в аккаунт при входе/регистрации.
      */
-    public static function migrateGuestToCustomer(int $customerId): void
+    public static function migrateGuestCart(int $customerId): void
     {
         $guest = $_SESSION['cart'] ?? [];
         if (!$guest) {

@@ -33,14 +33,36 @@ class Settings
         return self::$cache;
     }
 
-    public static function get(string $key, string $default = ''): string
+    public static function getSetting(string $key, string $default = ''): string
     {
         return (string)(self::getAll()[$key] ?? $default);
     }
 
-    public static function flush(): void
+    public static function clearCache(): void
     {
         self::$cache = null;
         @unlink(APP_ROOT . '/storage/cache/settings.php');
+    }
+
+    /**
+     * Записать пару настройка→значение (upsert), без сброса кеша.
+     */
+    public static function saveValue(string $key, string $value): void
+    {
+        Database::getConnection()
+            ->prepare('INSERT INTO main_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)')
+            ->execute([$key, $value]);
+    }
+
+    /**
+     * Записать много настроек разом (upsert), без сброса кеша.
+     */
+    public static function saveAll(array $pairs): void
+    {
+        $stmt = Database::getConnection()
+            ->prepare('INSERT INTO main_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)');
+        foreach ($pairs as $key => $value) {
+            $stmt->execute([(string)$key, (string)$value]);
+        }
     }
 }

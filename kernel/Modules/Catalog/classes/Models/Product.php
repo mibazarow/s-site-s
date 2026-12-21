@@ -29,7 +29,7 @@ class Product extends Model
 
     public static function getById(int $id): ?array
     {
-        return self::firstWhere(['id' => $id, 'is_active' => 1]);
+        return self::findFirst(['id' => $id, 'is_active' => 1]);
     }
 
     /**
@@ -77,7 +77,7 @@ class Product extends Model
      * $f: price_min, price_max, tags (массив id тегов), props (ключ => значение).
      * Возвращает ['items' => ..., 'total' => ..., 'pages' => ...].
      */
-    public static function getFiltered(int $categoryId, array $f, string $sort, int $page, int $perPage): array
+    public static function getFilteredProducts(int $categoryId, array $f, string $sort, int $page, int $perPage): array
     {
         $ids = Category::getSubtreeIds($categoryId);
         $where = ['category_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', 'is_active = 1'];
@@ -137,7 +137,7 @@ class Product extends Model
         ];
     }
 
-    public static function getLatest(int $limit = self::DEFAULT_LIMIT): array
+    public static function getLatestProducts(int $limit = self::DEFAULT_LIMIT): array
     {
         $stmt = Database::getConnection()->prepare(
             'SELECT *, ' . self::IMAGE_SUB . ' FROM catalog_products WHERE is_active = 1 ORDER BY created_at DESC LIMIT ' . max(1, $limit)
@@ -159,7 +159,7 @@ class Product extends Model
         return $stmt->fetchAll();
     }
 
-    public static function search(string $query): array
+    public static function searchProducts(string $query): array
     {
         $stmt = Database::getConnection()->prepare(
             'SELECT *, ' . self::IMAGE_SUB . ' FROM catalog_products WHERE is_active = 1 AND MATCH(name, description_short) AGAINST (? IN BOOLEAN MODE) LIMIT ' . self::SEARCH_LIMIT
@@ -216,6 +216,57 @@ class Product extends Model
         );
         $stmt->execute([$productId]);
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Замена характеристик товара: пары [ключ => значение], пустые пропускаются.
+     */
+    public static function setProperties(int $productId, array $pairs): void
+    {
+        $pdo = Database::getConnection();
+        $pdo->prepare('DELETE FROM catalog_product_properties WHERE product_id = ?')->execute([$productId]);
+        $stmt = $pdo->prepare('INSERT INTO catalog_product_properties (product_id, prop_key, prop_value) VALUES (?, ?, ?)');
+        foreach ($pairs as $key => $value) {
+            $key = trim((string)$key);
+            $value = trim((string)$value);
+            if ($key !== '' && $value !== '') {
+                $stmt->execute([$productId, $key, $value]);
+            }
+        }
+    }
+
+    /**
+     * Счётчик товаров по категориям (дерево админки): [category_id => count].
+     */
+    public static function countByCategory(): array
+    {
+        $counts = [];
+        foreach (Database::getConnection()->query('SELECT category_id, COUNT(*) AS c FROM catalog_products GROUP BY category_id') as $row) {
+            $counts[(int)$row['category_id']] = (int)$row['c'];
+        }
+        return $counts;
+    }
+
+    /**
+     * Записать фото товара в галерею.
+     */
+    public static function addImage(int $productId, string $path, int $sort): void
+    {
+        Database::getConnection()
+            ->prepare('INSERT INTO catalog_product_images (product_id, path, sort) VALUES (?, ?, ?)')
+            ->execute([$productId, $path, $sort]);
+    }
+
+    /**
+     * Товар для модалки админки: фиксированный набор полей JSON-контракта.
+     */
+    public static function getForModal(int $id): ?array
+    {
+        $stmt = Database::getConnection()->prepare(
+            'SELECT id, category_id, name, slug, price, quantity, description_short, description_full, meta_title, meta_description, show_on_tree, is_active FROM catalog_products WHERE id = ?'
+        );
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
     }
 
     /**
