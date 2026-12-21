@@ -147,7 +147,8 @@ body.admin-body {
   -webkit-user-select: none;
 }
 
-// карточка в руках: fixed в body, поверх всего, с тенью подъёма
+// карточка в руках: fixed в body, поверх всего; как отлепленный стикер —
+// чуть выехала из слота, наклонена и едет за курсором под наклоном
 .crm-card-grab {
   position: fixed;
   z-index: 1056;
@@ -155,6 +156,8 @@ body.admin-body {
   margin: 0;
   cursor: grabbing;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.25);
+  transform: translate(0, -4px) rotate(10deg) scale(1.03);
+  transition: transform 0.12s ease-out;
 }
 
 // ---------- Превью изображений ----------
