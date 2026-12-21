@@ -169,33 +169,52 @@ foreach (($orders ?? []) as $order) {
             var rect = card.getBoundingClientRect();
             var offX = startX - rect.left, offY = startY - rect.top;
             var moved = false;
+            var parent = card.parentNode, next = card.nextSibling;
+
             function overCol(x, y) {
                 var el = document.elementFromPoint(x, y);
                 return el && el.closest ? el.closest('.crm-col') : null;
             }
+            // подъём: карточку из потока колонки в body с position fixed —
+            // иначе её обрезает overflow колонки и доски при переносе за границы
+            function lift(x, y) {
+                moved = true;
+                card.dataset.dragged = '1';
+                document.body.appendChild(card);
+                card.classList.add('crm-card-grab');
+                card.style.width = rect.width + 'px';
+                card.style.left = (x - offX) + 'px';
+                card.style.top = (y - offY) + 'px';
+            }
+            function place(x, y) {
+                card.style.left = (x - offX) + 'px';
+                card.style.top = (y - offY) + 'px';
+            }
             function move(ev) {
                 if (!moved) {
                     if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) < 5) return;
-                    moved = true;
-                    card.dataset.dragged = '1';
-                    card.classList.add('crm-card-grab');
-                    card.style.transition = 'none';
+                    lift(ev.clientX, ev.clientY);
                 }
-                card.style.transform = 'translate(' + (ev.clientX - offX - rect.left) + 'px,' + (ev.clientY - offY - rect.top) + 'px) rotate(10deg)';
+                place(ev.clientX, ev.clientY);
                 document.querySelectorAll('.crm-col-over').forEach(function (c) { c.classList.remove('crm-col-over'); });
                 var col = overCol(ev.clientX, ev.clientY);
                 if (col) col.classList.add('crm-col-over');
             }
-            function up(ev) {
+            function release() {
                 document.removeEventListener('pointermove', move);
                 document.removeEventListener('pointerup', up);
+                document.removeEventListener('pointercancel', up);
                 document.querySelectorAll('.crm-col-over').forEach(function (c) { c.classList.remove('crm-col-over'); });
                 if (!moved) return;
                 card.classList.remove('crm-card-grab');
-                card.style.transform = '';
-                card.style.transition = '';
-                var col = overCol(ev.clientX, ev.clientY);
-                if (!col) return;
+                card.style.cssText = '';
+                parent.insertBefore(card, next);
+            }
+            function up(ev) {
+                var wasMoved = moved;
+                var col = wasMoved ? overCol(ev.clientX, ev.clientY) : null;
+                release();
+                if (!wasMoved || !col) return;
                 var body = 'csrf=' + encodeURIComponent(csrf) + '&id=' + encodeURIComponent(card.getAttribute('data-id')) + '&status=' + encodeURIComponent(col.getAttribute('data-status'));
                 fetch('/admin/orders/status', {
                     method: 'POST',
@@ -207,6 +226,7 @@ foreach (($orders ?? []) as $order) {
             }
             document.addEventListener('pointermove', move);
             document.addEventListener('pointerup', up);
+            document.addEventListener('pointercancel', up);
         });
     });
 })();
