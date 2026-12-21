@@ -76,7 +76,7 @@ foreach (($orders ?? []) as $order) {
                 </thead>
                 <tbody>
                 <?php foreach (($orders ?? []) as $order): ?>
-                    <tr>
+                    <tr class="crm-row" data-order-open="<?= (int)$order['id'] ?>">
                         <td><?= e($order['number']) ?></td>
                         <td data-col="date"><?= e(date('d.m.Y H:i', strtotime($order['created_at']))) ?></td>
                         <td><?= e($order['customer_name']) ?></td>
@@ -106,7 +106,7 @@ foreach (($orders ?? []) as $order) {
                 </div>
                 <div class="crm-col-body">
                     <?php foreach (($byStatus[$key] ?? []) as $order): ?>
-                        <div class="card crm-card mb-2" data-id="<?= (int)$order['id'] ?>">
+                        <div class="card crm-card mb-2" data-id="<?= (int)$order['id'] ?>" data-order-open="<?= (int)$order['id'] ?>">
                             <div class="card-body py-2 px-3">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <strong><?= e($order['number']) ?></strong>
@@ -177,6 +177,7 @@ foreach (($orders ?? []) as $order) {
                 if (!moved) {
                     if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) < 5) return;
                     moved = true;
+                    card.dataset.dragged = '1';
                     card.classList.add('crm-card-grab');
                     card.style.transition = 'none';
                 }
@@ -211,3 +212,46 @@ foreach (($orders ?? []) as $order) {
 })();
 </script>
 <?php endif; ?>
+
+<!-- Модалка заказа: карточка подгружается fragment'ом, без перехода на страницу -->
+<div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content" id="orderModalBody"></div>
+    </div>
+</div>
+<script>
+(function () {
+    var modalEl = document.getElementById('orderModal');
+    var body = document.getElementById('orderModalBody');
+    if (!modalEl || !body || !window.bootstrap) { return; }
+
+    function open(id) {
+        fetch('/admin/orders/fragment?id=' + encodeURIComponent(id))
+            .then(function (r) {
+                if (!r.ok) { throw new Error('fragment'); }
+                return r.text();
+            })
+            .then(function (html) {
+                // fragment — голая карточка, обёртку modal-body даёт Bootstrap
+                body.innerHTML = '<div class="modal-body">' + html + '</div>';
+                // форма правки знает, куда вернуться после сохранения
+                var back = body.querySelector('input[name="back"]');
+                if (back) { back.value = location.pathname + location.search; }
+                window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            })
+            .catch(function () { alert('Не удалось загрузить заказ'); });
+    }
+
+    document.querySelectorAll('[data-order-open]').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+            // карточка канбана: перетаскивание не должно открывать модалку
+            if (el.dataset.dragged) { el.dataset.dragged = ''; return; }
+            e.preventDefault();
+            open(el.getAttribute('data-order-open'));
+        });
+    });
+
+    var preselect = new URLSearchParams(location.search).get('modal');
+    if (preselect) { open(preselect); }
+})();
+</script>

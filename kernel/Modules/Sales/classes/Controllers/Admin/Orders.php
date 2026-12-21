@@ -27,9 +27,7 @@ class Orders
         Auth::requireAdmin();
 
         $id = (int)($_GET['id'] ?? 0);
-        $stmt = Database::getConnection()->prepare('SELECT * FROM sales_orders WHERE id = ?');
-        $stmt->execute([$id]);
-        $order = $stmt->fetch();
+        $order = $this->load($id);
 
         if (!$order) {
             http_response_code(404);
@@ -44,6 +42,25 @@ class Orders
             'order' => $order,
             'items' => $itemsStmt->fetchAll(),
         ], 'kernel/Modules/Sales/views', 'kernel/Modules/Main/views');
+    }
+
+    /**
+     * Карточка заказа без layout — тело модалки CRM (fetch из dashboard).
+     */
+    public function fragment(array $params = []): void
+    {
+        Auth::requireAdmin();
+
+        $id = (int)($_GET['id'] ?? 0);
+        $order = $this->load($id);
+        if (!$order) {
+            http_response_code(404);
+            exit('Заказ не найден');
+        }
+        $itemsStmt = Database::getConnection()->prepare('SELECT * FROM sales_order_items WHERE order_id = ?');
+        $itemsStmt->execute([$id]);
+
+        View::render('orders/card', ['order' => $order, 'items' => $itemsStmt->fetchAll()], 'kernel/Modules/Sales/views', false);
     }
 
     public function updateOrderStatus(array $params = []): void
@@ -116,8 +133,21 @@ class Orders
             throw $ex;
         }
 
-        header('Location: /admin/orders/view?id=' . $id . '&saved=1');
+        // возврат: в модалку CRM (back — текущий URL админки) или на полную страницу
+        $back = (string)($_POST['back'] ?? '');
+        if ($back !== '' && str_starts_with($back, '/admin')) {
+            header('Location: ' . $back);
+        } else {
+            header('Location: /admin/orders/view?id=' . $id . '&saved=1');
+        }
         exit;
+    }
+
+    private function load(int $id): ?array
+    {
+        $stmt = Database::getConnection()->prepare('SELECT * FROM sales_orders WHERE id = ?');
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
     }
 
     private function applyStatus(\PDO $pdo, int $id, string $status): void

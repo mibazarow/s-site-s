@@ -138,6 +138,10 @@ body.admin-body {
   outline-offset: -4px;
 }
 
+.crm-row {
+  cursor: pointer;
+}
+
 .crm-card {
   cursor: grab;
   transition: transform 0.15s ease-out;

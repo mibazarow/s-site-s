@@ -18,6 +18,7 @@ return [
     // Админка (CRM — главная админки, заказы)
     '/admin'               => [Controllers\Admin\Dashboard::class, 'showDashboard'],
     '/admin/orders/view'   => [Controllers\Admin\Orders::class, 'showOrder'],
+    '/admin/orders/fragment' => [Controllers\Admin\Orders::class, 'fragment'],
     '/admin/orders/status' => [Controllers\Admin\Orders::class, 'updateOrderStatus'],
     '/admin/orders/save'   => [Controllers\Admin\Orders::class, 'saveOrder'],
 ];
