@@ -97,6 +97,60 @@ CREATE TABLE content_pages (
     UNIQUE KEY uq_slug (slug)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Статьи журнала (решение 25): отдельная система как каталог — дерево категорий,
+-- теги, черновики/публикации, ЧПУ и FULLTEXT. content_pages остаются статичными
+-- страницами (политика, доставка), статьи живут здесь и не смешиваются со страницами.
+CREATE TABLE content_article_categories (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    parent_id INT UNSIGNED NULL,
+    name VARCHAR(255) NOT NULL,
+    slug VARCHAR(255) NOT NULL,
+    sort INT NOT NULL DEFAULT 0,
+    meta_title VARCHAR(255) NULL,
+    meta_description VARCHAR(500) NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    UNIQUE KEY uq_slug (slug),
+    KEY idx_parent (parent_id),
+    CONSTRAINT fk_art_cat_parent FOREIGN KEY (parent_id) REFERENCES content_article_categories (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE content_articles (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    category_id INT UNSIGNED NULL,
+    title VARCHAR(255) NOT NULL,
+    slug VARCHAR(255) NOT NULL,
+    excerpt VARCHAR(500) NULL,
+    content_html MEDIUMTEXT NULL,
+    cover_path VARCHAR(500) NULL,
+    meta_title VARCHAR(255) NULL,
+    meta_description VARCHAR(500) NULL,
+    status ENUM('draft','published') NOT NULL DEFAULT 'draft',
+    published_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_slug (slug),
+    KEY idx_category (category_id),
+    KEY idx_status_pub (status, published_at),
+    FULLTEXT KEY ftx_search (title, excerpt, content_html),
+    -- удаление категории не сносит статьи: они остаются без категории
+    CONSTRAINT fk_art_prod_cat FOREIGN KEY (category_id) REFERENCES content_article_categories (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE content_article_tags (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    slug VARCHAR(100) NOT NULL,
+    UNIQUE KEY uq_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE content_article_tag_link (
+    article_id INT UNSIGNED NOT NULL,
+    tag_id INT UNSIGNED NOT NULL,
+    PRIMARY KEY (article_id, tag_id),
+    KEY idx_tag (tag_id),
+    CONSTRAINT fk_tag_art FOREIGN KEY (article_id) REFERENCES content_articles (id) ON DELETE CASCADE,
+    CONSTRAINT fk_tag_link FOREIGN KEY (tag_id) REFERENCES content_article_tags (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE main_users (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     login VARCHAR(100) NOT NULL,

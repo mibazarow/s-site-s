@@ -8,6 +8,9 @@ use RuntimeException;
 use Kernel\Core\Settings;
 use Kernel\Modules\Catalog\Models\Category;
 use Kernel\Modules\Catalog\Models\Product;
+use Kernel\Modules\Content\Models\Article;
+use Kernel\Modules\Content\Models\ArticleCategory;
+use Kernel\Modules\Content\Models\ArticleTag;
 use Kernel\Modules\Content\Models\Page;
 
 /**
@@ -44,6 +47,16 @@ class Seo
         }
         foreach (Page::getVisibleSlugs() as $slug) {
             $urls['/stranica/' . $slug] = true;
+        }
+        $urls['/stati'] = true;
+        foreach (Article::getPublishedSlugs() as $slug) {
+            $urls['/stati/' . $slug] = true;
+        }
+        foreach (ArticleCategory::getActiveSlugs() as $slug) {
+            $urls['/stati/kategoriya/' . $slug] = true;
+        }
+        foreach (ArticleTag::getSlugs() as $slug) {
+            $urls['/stati/tag/' . $slug] = true;
         }
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";

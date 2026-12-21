@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Kernel\Modules\Content\Controllers;
 
 use Kernel\Core\View;
+use Kernel\Modules\Content\Models\Article;
 use Kernel\Modules\Content\Models\Page as PageModel;
 
 /**
@@ -16,6 +17,12 @@ class Page
         \Kernel\Core\Cache::tag('page:' . $params['slug']);
         $page = PageModel::getBySlug($params['slug']);
         if (!$page) {
+            // старые URL перенесённых статей — 301 в журнал (SEO)
+            $article = Article::getBySlug((string)$params['slug']);
+            if ($article) {
+                header('Location: /stati/' . $article['slug'], true, 301);
+                exit;
+            }
             http_response_code(404);
             View::render('errors/404');
             return;

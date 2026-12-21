@@ -36,6 +36,7 @@ $address = \Kernel\Core\Settings::get('address', '');
                         <li><a href="<?= e($item['url']) ?>"><?= e($item['title']) ?></a></li>
                     <?php endforeach; ?>
                     <li><a href="/korzina">Корзина</a></li>
+                    <li><a href="/stati">Журнал</a></li>
                 </ul>
             </div>
 

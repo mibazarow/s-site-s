@@ -98,3 +98,32 @@ INSERT INTO catalog_home_sections (id, type, settings_json, sort, is_active) VAL
 (2, 'products', '{"title": "Хиты", "limit": 4, "tag": "hit"}', 2, 1),
 (3, 'products', '{"title": "Новинки", "limit": 4}', 3, 1),
 (4, 'text', '{"html": "<p>Мастерская «Ёлочный дворик» собирает новогодние игрушки с 2010 года. Стекло, дерево, лён и латунь — всё вручную, всё к Новому году.</p>"}', 4, 1);
+-- Журнал (решение 25): статьи-страницы переезжают в таблицу статей,
+-- из content_pages удаляются (там остаются статичные страницы).
+INSERT INTO content_article_categories (id, name, slug, sort) VALUES
+(1, 'Гиды и советы', 'gidy-i-soveti', 1),
+(2, 'Мастерская', 'masterskaya', 2);
+
+INSERT INTO content_article_tags (id, name, slug) VALUES
+(1, 'Гид', 'gid'),
+(2, 'Советы', 'soveti'),
+(3, 'Мастерская', 'masterskaya-tag');
+
+INSERT INTO content_articles (category_id, title, slug, excerpt, content_html, status, published_at)
+SELECT 1, p.title, p.slug, 'Стекло, дерево или пластик? Разбираем материалы, стили и цвета, чтобы набор радовал годами.', p.content_html, 'published', NOW()
+FROM content_pages p WHERE p.slug = 'kak-vybrat-elochnuyu-igrushku';
+INSERT INTO content_articles (category_id, title, slug, excerpt, content_html, status, published_at)
+SELECT 1, p.title, p.slug, 'Тёплый или холодный свет, где разместить гирлянды и как не перегрузить ёлку — простые правила.', p.content_html, 'published', NOW()
+FROM content_pages p WHERE p.slug = 'girlyandy-i-svet';
+INSERT INTO content_articles (category_id, title, slug, excerpt, content_html, status, published_at)
+SELECT 2, p.title, p.slug, 'Пошаговый план от мастеров: с чего начать, как сочетать цвета и расставить акценты.', p.content_html, 'published', NOW()
+FROM content_pages p WHERE p.slug = 'kak-naryadit-elku';
+
+INSERT INTO content_article_tag_link (article_id, tag_id)
+SELECT a.id, 1 FROM content_articles a WHERE a.slug = 'kak-vybrat-elochnuyu-igrushku';
+INSERT INTO content_article_tag_link (article_id, tag_id)
+SELECT a.id, 2 FROM content_articles a WHERE a.slug = 'girlyandy-i-svet';
+INSERT INTO content_article_tag_link (article_id, tag_id)
+SELECT a.id, 3 FROM content_articles a WHERE a.slug = 'kak-naryadit-elku';
+
+DELETE FROM content_pages WHERE slug IN ('kak-vybrat-elochnuyu-igrushku', 'girlyandy-i-svet', 'kak-naryadit-elku');

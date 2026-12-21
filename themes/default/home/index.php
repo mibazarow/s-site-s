@@ -218,45 +218,30 @@ $aboutImage = '/assets/img/catalog/3740_0.webp'; // ёлочные игрушк�
         </div>
 
         <div class="articles-grid">
-            <a class="article-card" href="/stranica/kak-vybrat-elochnuyu-igrushku">
-                <span class="article-card__cover">
-                    <?php if ($cover = article_cover('kak-vybrat-elochnuyu-igrushku')): ?>
-                        <img src="<?= e($cover) ?>" alt="" loading="lazy">
-                    <?php endif; ?>
-                    <span class="badge article-card__tag">Гид</span>
-                </span>
-                <span class="article-card__body">
-                    <h3>Как выбрать ёлочную игрушку</h3>
-                    <p>Стекло, дерево или пластик? Разбираем материалы, стили и цвета, чтобы набор радовал годами.</p>
-                    <span class="article-card__more">Читать статью →</span>
-                </span>
-            </a>
-            <a class="article-card" href="/stranica/girlyandy-i-svet">
-                <span class="article-card__cover">
-                    <?php if ($cover = article_cover('girlyandy-i-svet')): ?>
-                        <img src="<?= e($cover) ?>" alt="" loading="lazy">
-                    <?php endif; ?>
-                    <span class="badge article-card__tag">Советы</span>
-                </span>
-                <span class="article-card__body">
-                    <h3>Гирлянды и свет: создаём уют</h3>
-                    <p>Тёплый или холодный свет, где разместить гирлянды и как не перегрузить ёлку — простые правила.</p>
-                    <span class="article-card__more">Читать статью →</span>
-                </span>
-            </a>
-            <a class="article-card" href="/stranica/kak-naryadit-elku">
-                <span class="article-card__cover">
-                    <?php if ($cover = article_cover('kak-naryadit-elku')): ?>
-                        <img src="<?= e($cover) ?>" alt="" loading="lazy">
-                    <?php endif; ?>
-                    <span class="badge article-card__tag">Мастерская</span>
-                </span>
-                <span class="article-card__body">
-                    <h3>Как нарядить ёлку красиво</h3>
-                    <p>Пошаговый план от мастеров: с чего начать, как сочетать цвета и расставить акценты.</p>
-                    <span class="article-card__more">Читать статью →</span>
-                </span>
-            </a>
+            <?php foreach (($journal ?? []) as $j): $a = $j['article']; ?>
+                <a class="article-card" href="/stati/<?= e($a['slug']) ?>">
+                    <span class="article-card__cover">
+                        <?php $cover = $a['cover_path'] ?: article_cover($a['slug']); ?>
+                        <?php if ($cover): ?>
+                            <img src="<?= e($cover) ?>" alt="" loading="lazy">
+                        <?php endif; ?>
+                        <?php if ($j['tags']): ?>
+                            <span class="badge article-card__tag"><?= e($j['tags'][0]['name']) ?></span>
+                        <?php endif; ?>
+                    </span>
+                    <span class="article-card__body">
+                        <h3><?= e($a['title']) ?></h3>
+                        <p><?= e($a['excerpt']) ?></p>
+                        <span class="article-card__more">Читать статью →</span>
+                    </span>
+                </a>
+            <?php endforeach; ?>
+            <?php if (empty($journal)): ?>
+                <div class="empty-state">Статьи скоро появятся.</div>
+            <?php endif; ?>
+        </div>
+        <div class="text-center mt-4">
+            <a class="btn btn-outline-secondary" href="/stati">Все статьи журнала</a>
         </div>
     </div>
 </section>

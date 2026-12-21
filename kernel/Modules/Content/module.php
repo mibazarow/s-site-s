@@ -18,6 +18,12 @@ return [
             'icon'  => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>',
         ],
         [
+            'title' => 'Журнал',
+            'url'   => '/admin/articles',
+            'sort'  => 35,
+            'icon'  => '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+        ],
+        [
             'title' => 'Медиа',
             'url'   => '/admin/media',
             'sort'  => 40,

@@ -7,6 +7,7 @@ use Kernel\Core\Database;
 use Kernel\Core\Settings;
 use Kernel\Core\View;
 use Kernel\Modules\Catalog\Models\Product;
+use Kernel\Modules\Content\Models\Article;
 
 /**
  * Витрина Catalog: главная страница — герой, витрина категорий, новинки, журнал.
@@ -46,9 +47,17 @@ class Home
         }
         unset($cat);
 
+        // Журнал: последние три статьи с первым тегом для бейджа
+        \Kernel\Core\Cache::tag('articles');
+        $journal = [];
+        foreach (Article::getLatest(3) as $a) {
+            $journal[] = ['article' => $a, 'tags' => Article::getTags((int)$a['id'])];
+        }
+
         View::render('home/index', [
             'categories'  => $categories,
             'newProducts' => $newProducts,
+            'journal'     => $journal,
             'meta_title'  => Settings::get('site_name', 'Ёлочный дворик'),
             'full_width'  => true,
         ]);
