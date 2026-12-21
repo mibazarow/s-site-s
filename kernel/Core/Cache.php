@@ -149,7 +149,9 @@ class Cache
 
         $status = http_response_code();
         $tags = array_values(array_unique(self::$renderTags));
-        if ($status < 400) {
+        // в кеш только полные 200: редиректы и ошибки уходят exit'ом или не кэшируются,
+        // а хит без Location-заголовка сломал бы редирект
+        if ($status === 200) {
             // сохраняем с маркером, отдаём исходный HTML с настоящим токеном
             $stored = str_replace(Csrf::getToken(), self::CSRF_MARK, $html);
             self::writeRaw(
