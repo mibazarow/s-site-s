@@ -220,7 +220,9 @@ foreach (($orders ?? []) as $order) {
     </div>
 </div>
 <script>
-(function () {
+// Бандл bootstrap в layout подключается после контента, поэтому вешаем слушатели
+// только на DOMContentLoaded — иначе window.bootstrap ещё не определён
+document.addEventListener('DOMContentLoaded', function () {
     var modalEl = document.getElementById('orderModal');
     var body = document.getElementById('orderModalBody');
     if (!modalEl || !body || !window.bootstrap) { return; }
@@ -253,5 +255,5 @@ foreach (($orders ?? []) as $order) {
 
     var preselect = new URLSearchParams(location.search).get('modal');
     if (preselect) { open(preselect); }
-})();
+});
 </script>
