@@ -8,6 +8,11 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
+// Базовые security-заголовки (CSP не добавлен — требует проверки с TinyMCE)
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+
 if (!APP_INSTALLED) {
     http_response_code(503);
     require APP_ROOT . '/themes/' . APP_THEME . '/install.php';

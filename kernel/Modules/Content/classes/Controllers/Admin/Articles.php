@@ -167,6 +167,12 @@ class Articles
             exit;
         }
 
+        // Защита от циклов: родитель не может быть самой категорией ни одним из её потомков
+        if ($id && $parentId && in_array($parentId, ArticleCategory::getSubtreeIds($id), true)) {
+            header('Location: /admin/articles?cerr=' . rawurlencode('Родитель не может быть самой категорией или её потомком'));
+            exit;
+        }
+
         if ($id) {
             ArticleCategory::updateRow($id, ['parent_id' => $parentId, 'name' => $name, 'slug' => $slug, 'sort' => $sort]);
         } else {

@@ -127,7 +127,7 @@ class Cart
                 ));
                 // фиксируем факт согласия на обработку ПДн (SPEC решение 23)
                 Consent::logConsent(Auth::getCustomerId(), $orderId, 'checkout');
-                $_SESSION['cart'] = [];
+                CartModel::clearCart();
                 $order = Order::getByNumber('ЕЛ-' . str_pad((string)$orderId, 6, '0', STR_PAD_LEFT));
                 $orderItems = Order::getItems($orderId);
                 Mailer::notifyOrder($order, $orderItems);

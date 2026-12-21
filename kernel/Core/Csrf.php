@@ -19,6 +19,11 @@ class Csrf
 
     public static function verifyToken(?string $token = null): bool
     {
-        return hash_equals($_SESSION['csrf'] ?? '', (string)($token ?? ''));
+        // Пустой токен сессии = формы для неё не рендерилось: отклоняем
+        // (иначе hash_equals('', '') вернул бы true и мутация прошла бы без токена)
+        if (empty($_SESSION['csrf'])) {
+            return false;
+        }
+        return hash_equals($_SESSION['csrf'], (string)($token ?? ''));
     }
 }

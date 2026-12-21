@@ -41,12 +41,17 @@ class ArticleCategory extends Model
             $children[(int)($row['parent_id'] ?? 0)][] = (int)$row['id'];
         }
         $ids = [];
+        $seen = [$categoryId => true];
         $stack = [$categoryId];
         while ($stack) {
             $id = array_pop($stack);
             $ids[] = $id;
             foreach ($children[$id] ?? [] as $child) {
-                $stack[] = $child;
+                // visited-set: данные с циклом в parent_id не должны вешать страницу
+                if (!isset($seen[$child])) {
+                    $seen[$child] = true;
+                    $stack[] = $child;
+                }
             }
         }
         return $ids;

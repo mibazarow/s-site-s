@@ -43,4 +43,7 @@ server {
 
     access_log /var/log/nginx/example.ru.access.log;
     error_log  /var/log/nginx/example.ru.error.log;
+
+    # Security-заголовки (nosniff, X-Frame-Options, Referrer-Policy) ставит
+    # public/index.php — здесь дублировать не нужно.
 }

@@ -31,13 +31,10 @@ class Categories
             exit;
         }
 
-        // Защита от циклов: нельзя сделать родителем самого себя или потомка
-        if ($id && $parentId) {
-            $check = Category::findById($parentId);
-            if ($check && (int)$check['id'] === $id) {
-                header('Location: /admin/catalog?cerr=' . rawurlencode('Родитель не может быть самой категорией'));
-                exit;
-            }
+        // Защита от циклов: родитель не может быть самой категорией ни одним из её потомков
+        if ($id && $parentId && in_array($parentId, Category::getSubtreeIds($id), true)) {
+            header('Location: /admin/catalog?cerr=' . rawurlencode('Родитель не может быть самой категорией или её потомком'));
+            exit;
         }
 
         if ($id) {
