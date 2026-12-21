@@ -12,7 +12,8 @@ use Kernel\Modules\Catalog\Models\Category;
  */
 class Menu
 {
-    private const PAGE_LIMIT = 6;
+    // запас под политику ПДн и будущие страницы: меню подвала не должно их резать
+    private const PAGE_LIMIT = 10;
 
     public static function getItems(): array
     {
