@@ -193,11 +193,15 @@ class Orders
         if ($status === 'cancelled' && $old !== 'cancelled') {
             $itemsStmt = $pdo->prepare('SELECT product_id, qty FROM sales_order_items WHERE order_id = ?');
             $itemsStmt->execute([$id]);
+            $restored = [];
             foreach ($itemsStmt->fetchAll() as $item) {
                 if ($item['product_id']) {
                     Product::changeStock((int)$item['product_id'], (int)$item['qty']);
+                    $restored[] = 'product:' . $item['product_id'];
                 }
             }
+            // остатки вернулись — кеш товаров и списков устарел
+            \Kernel\Core\Cache::invalidate('catalog', ...$restored);
         }
 
         $pdo->prepare('UPDATE sales_orders SET status = ? WHERE id = ?')->execute([$status, $id]);

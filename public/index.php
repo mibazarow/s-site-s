@@ -21,4 +21,8 @@ foreach (\Kernel\Core\ModuleRegistry::getActive() as $manifest) {
     }
 }
 
-$router->dispatch($_SERVER['REQUEST_URI'] ?? '/');
+// публичные GET-страницы отдаются из tagged-кеша (memcached), см. SPEC решение 24
+$uri = $_SERVER['REQUEST_URI'] ?? '/';
+\Kernel\Core\Cache::page($uri, static function () use ($router, $uri): void {
+    $router->dispatch($uri);
+});

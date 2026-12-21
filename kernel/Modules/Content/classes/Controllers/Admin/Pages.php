@@ -73,6 +73,9 @@ class Pages
                 ->execute([$title, $slug, $content, $sort, $visible]);
         }
 
+        // кеш: страница и меню (страницы входят в подвал)
+        \Kernel\Core\Cache::invalidate('page:' . $slug, 'menu');
+
         header('Location: /admin/pages');
         exit;
     }

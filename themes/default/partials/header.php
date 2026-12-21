@@ -7,6 +7,7 @@
 $menuItems = $menu ?? [];
 $cats  = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/kategoriya/')));
 $pages = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/stranica/')));
+\Kernel\Core\Cache::tag('settings'); // шапка читает настройки: сброс по тегу settings
 $siteName = \Kernel\Core\Settings::get('site_name', 'Ёлочный дворик');
 $phone = \Kernel\Core\Settings::get('phone', '');
 $logoPath = \Kernel\Core\Settings::get('logo_path', '');

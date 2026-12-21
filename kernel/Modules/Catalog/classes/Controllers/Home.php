@@ -16,7 +16,11 @@ class Home
 {
     public function showHome(array $params = []): void
     {
+        \Kernel\Core\Cache::tag('catalog');
         $newProducts = Product::getLatest(8);
+        foreach ($newProducts as $p) {
+            \Kernel\Core\Cache::tag('product:' . $p['id']);
+        }
 
         // Корневые категории с превью-фото первого товара — для витрины категорий и hero
         $categories = Database::getConnection()->query(

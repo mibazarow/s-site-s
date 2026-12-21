@@ -13,6 +13,7 @@ class Page
 {
     public function showPage(array $params): void
     {
+        \Kernel\Core\Cache::tag('page:' . $params['slug']);
         $page = PageModel::getBySlug($params['slug']);
         if (!$page) {
             http_response_code(404);

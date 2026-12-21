@@ -17,6 +17,7 @@ class Menu
 
     public static function getItems(): array
     {
+        \Kernel\Core\Cache::tag('menu');
         $menu = [];
         foreach (Category::getTopLevel() as $row) {
             $menu[] = ['title' => $row['name'], 'url' => '/kategoriya/' . $row['slug']];

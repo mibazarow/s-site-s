@@ -78,6 +78,11 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $cfg = var_export([
                 'db' => $db,
                 'debug' => false,
+                'cache' => [
+                    'enabled' => true,
+                    'host' => '127.0.0.1',
+                    'port' => 11211,
+                ],
             ], true);
             if (file_put_contents($configFile, "<?php\nreturn $cfg;\n") === false) {
                 throw new RuntimeException('Не удалось записать config/config.php — проверьте права на запись в каталог config/');

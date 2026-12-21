@@ -68,6 +68,8 @@ class Settings
         $this->saveUpload('favicon', 'favicon_path', $stmt);
 
         SettingsStore::flush();
+        // кеш: настройки видны во всех публичных страницах (шапка, подвал, мета)
+        \Kernel\Core\Cache::invalidate('settings');
         header('Location: /admin/settings?saved=1');
         exit;
     }

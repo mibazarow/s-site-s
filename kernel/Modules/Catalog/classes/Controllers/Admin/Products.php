@@ -108,6 +108,9 @@ class Products
                 }
             }
 
+            // кеш: товар, его категория и все списки устарели
+            \Kernel\Core\Cache::invalidate('product:' . $id, 'category:' . $data['category_id'], 'catalog');
+
             header('Location: /admin/catalog?cat=' . $data['category_id']);
             exit;
         } catch (\Throwable $ex) {
@@ -125,6 +128,8 @@ class Products
 
         $id = (int)($_POST['id'] ?? 0);
         Database::getConnection()->prepare('DELETE FROM catalog_products WHERE id = ?')->execute([$id]);
+        // кеш: страница товара удалена, списки устарели
+        \Kernel\Core\Cache::invalidate('product:' . $id, 'catalog');
         header('Location: /admin/catalog');
         exit;
     }

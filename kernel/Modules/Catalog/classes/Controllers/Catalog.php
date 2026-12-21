@@ -21,6 +21,8 @@ class Catalog
             $this->notFound();
             return;
         }
+        \Kernel\Core\Cache::tag('catalog');
+        \Kernel\Core\Cache::tag('category:' . $category['id']);
 
         $perPage = self::PER_PAGE;
         $page = max(1, (int)($_GET['page'] ?? 1));
@@ -58,6 +60,9 @@ class Catalog
             $this->notFound();
             return;
         }
+        \Kernel\Core\Cache::tag('product:' . $product['id']);
+        \Kernel\Core\Cache::tag('category:' . $product['category_id']);
+        \Kernel\Core\Cache::tag('catalog');
 
         // Похожие: та же категория, кроме текущего товара
         $related = array_values(array_filter(
@@ -80,6 +85,10 @@ class Catalog
     {
         $query = trim((string)($_GET['q'] ?? ''));
         $products = $query !== '' ? Product::search($query) : [];
+        \Kernel\Core\Cache::tag('catalog');
+        foreach ($products as $p) {
+            \Kernel\Core\Cache::tag('product:' . $p['id']);
+        }
 
         View::render('catalog/search', [
             'query' => $query,

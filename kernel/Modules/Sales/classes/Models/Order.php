@@ -83,6 +83,12 @@ class Order extends Model
             }
 
             $pdo->commit();
+
+            // остатки списаны — кеш товаров и списков устарел
+            \Kernel\Core\Cache::invalidate(
+                'catalog',
+                ...array_map(static fn(array $p): string => 'product:' . $p['id'], $lines)
+            );
             return $orderId;
         } catch (Throwable $ex) {
             $pdo->rollBack();

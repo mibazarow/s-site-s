@@ -50,6 +50,9 @@ class Categories
                 ->execute([$parentId, $name, $slug, $sort]);
         }
 
+        // кеш: категория и меню (категории входят в меню)
+        \Kernel\Core\Cache::invalidate('category:' . $id, 'menu', 'catalog');
+
         header('Location: /admin/catalog');
         exit;
     }
@@ -65,6 +68,7 @@ class Categories
         $id = (int)($_POST['id'] ?? 0);
         // CASCADE удалит поддерево и товары в нём
         Database::getConnection()->prepare('DELETE FROM catalog_categories WHERE id = ?')->execute([$id]);
+        \Kernel\Core\Cache::invalidate('category:' . $id, 'menu', 'catalog');
         header('Location: /admin/catalog');
         exit;
     }
