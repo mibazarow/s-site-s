@@ -65,7 +65,7 @@ class Articles
         Auth::requireAdmin();
 
         $id = (int)($_GET['id'] ?? 0);
-        $article = Article::getForEdit($id);
+        $article = Article::findById($id);
         if ($article) {
             $tags = array_column(Article::getTags($id), 'name');
             $article['tags'] = implode(', ', $tags);

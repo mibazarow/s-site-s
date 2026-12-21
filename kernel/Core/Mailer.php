@@ -5,14 +5,13 @@ namespace Kernel\Core;
 
 use RuntimeException;
 
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
+
 /**
  * Почта: PHPMailer (vendored) + fallback на mail(). Настройки — в БД (SPEC п.4.9).
  * ВРЕМЕННО ОТЛОЖЕНА (решение 22 от 21.12.2026): сайт живёт без почты.
  */
-
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception;
-
 class Mailer
 {
     /** Почта отложена решением владельца (21.12.2026). При подключении SMTP — true и креды в конфиг сервера. */
@@ -95,12 +94,17 @@ class Mailer
      */
     public static function notifyOrder(array $order, array $items): void
     {
-        $sellerEmail = Settings::getSetting('site_email', '');
-        if ($sellerEmail !== '') {
-            self::sendMail($sellerEmail, 'Новый заказ ' . $order['number'] . ' — ' . Settings::getSetting('site_name', ''), self::buildSellerTemplate($order, $items));
-        }
-        if (!empty($order['email'])) {
-            self::sendMail($order['email'], 'Заказ ' . $order['number'] . ' принят', self::buildBuyerTemplate($order, $items));
+        try {
+            $sellerEmail = Settings::getSetting('site_email', '');
+            if ($sellerEmail !== '') {
+                self::sendMail($sellerEmail, 'Новый заказ ' . $order['number'] . ' — ' . Settings::getSetting('site_name', ''), self::buildSellerTemplate($order, $items));
+            }
+            if (!empty($order['email'])) {
+                self::sendMail($order['email'], 'Заказ ' . $order['number'] . ' принят', self::buildBuyerTemplate($order, $items));
+            }
+        } catch (\Throwable $ex) {
+            // уведомление не должно ронять уже оформленный заказ — логируем и идём дальше
+            error_log('[Mailer] notifyOrder: ' . $ex->getMessage());
         }
     }
 

@@ -10,11 +10,6 @@ function e(?string $value): string
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 
-function url(string $path = ''): string
-{
-    return '/' . ltrim($path, '/');
-}
-
 function t(string $key): string
 {
     static $lang = null;
@@ -62,7 +57,7 @@ function product_badges(array $product): array
 }
 
 /**
- * Транслит кириллицы в латиницу (для slug'ов, SPEC: ё→e).
+ * Подпись статуса заказа для интерфейса.
  */
 function order_status(string $status): string
 {
@@ -70,6 +65,9 @@ function order_status(string $status): string
     return $labels[$status] ?? $status;
 }
 
+/**
+ * Транслит кириллицы в латиницу (для slug'ов, SPEC: ё→e).
+ */
 function translit(string $text): string
 {
     $map = [

@@ -19,11 +19,6 @@ class Category extends Model
         return self::findFirst(['slug' => $slug, 'is_active' => 1]);
     }
 
-    public static function getById(int $id): ?array
-    {
-        return self::findById($id);
-    }
-
     /**
      * Активные корневые категории (пункты меню первого уровня).
      */

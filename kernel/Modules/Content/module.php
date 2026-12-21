@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Манифест модуля «Контент» (SPEC п.6.3).
  * Страницы, меню, медиа-библиотека, SEO (sitemap, canonical).

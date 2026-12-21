@@ -21,11 +21,6 @@ class Article extends Model
         return self::findFirst(['slug' => $slug, 'status' => 'published']);
     }
 
-    public static function getForEdit(int $id): ?array
-    {
-        return self::findById($id);
-    }
-
     /**
      * Опубликованные статьи: фильтр по поддереву категорий и/или тегу,
      * сортировка свежие сверху. LIMIT/OFFSET только из кода, не из ввода.

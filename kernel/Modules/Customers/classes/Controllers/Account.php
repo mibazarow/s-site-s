@@ -162,7 +162,7 @@ class Account
             exit;
         }
 
-        $customer = Customer::getById((int)Auth::getCustomerId());
+        $customer = Customer::findById((int)Auth::getCustomerId());
         View::renderView('account/index', ['customer' => $customer]);
     }
 }

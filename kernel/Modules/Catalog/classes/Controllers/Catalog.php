@@ -72,7 +72,7 @@ class Catalog
 
         View::renderView('catalog/detail', [
             'product' => $product,
-            'category' => Category::getById((int)$product['category_id']),
+            'category' => Category::findById((int)$product['category_id']),
             'images' => Product::getImages((int)$product['id']),
             'properties' => Product::getProperties((int)$product['id']),
             'related' => array_slice($related, 0, 4),

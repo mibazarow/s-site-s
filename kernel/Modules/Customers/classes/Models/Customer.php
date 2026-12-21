@@ -19,18 +19,14 @@ class Customer extends Model
         return self::findFirst(['email' => $email]);
     }
 
-    public static function getById(int $id): ?array
-    {
-        return self::findById($id);
-    }
-
     public static function registerCustomer(string $email, string $password, string $name = '', string $phone = ''): int
     {
-        $stmt = Database::getConnection()->prepare(
-            'INSERT INTO customers_accounts (email, password_hash, name, phone) VALUES (?, ?, ?, ?)'
-        );
-        $stmt->execute([$email, password_hash($password, PASSWORD_DEFAULT), $name, $phone]);
-        return (int)Database::getConnection()->lastInsertId();
+        return self::insertRow([
+            'email' => $email,
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            'name' => $name,
+            'phone' => $phone,
+        ]);
     }
 
     public static function hasEmail(string $email): bool
