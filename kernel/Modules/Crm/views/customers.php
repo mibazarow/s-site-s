@@ -19,7 +19,7 @@ foreach (($tags ?? []) as $t) {
     $tagNames[(int)$t['id']] = (string)$t['name'];
 }
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <h1 class="h3 mb-0">Клиенты</h1>
     <span class="text-muted small">Показано <?= (int)$result['shown'] ?> из <?= (int)$result['total'] ?></span>
 </div>
@@ -54,7 +54,7 @@ foreach (($tags ?? []) as $t) {
 
 <div class="card">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 admin-table-wide">
             <thead class="table-light">
             <tr>
                 <th>Имя</th><th>Email</th><th>Телефон</th><th>Заказы</th>

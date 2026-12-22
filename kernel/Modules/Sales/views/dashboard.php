@@ -16,8 +16,8 @@ if ($view === 'kanban') {
     unset($list);
 }
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <h1 class="h3 mb-0">CRM</h1>
+<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <h1 class="h3 mb-0">Заказы</h1>
     <div class="d-flex gap-2">
         <form method="post" action="/admin/seo/sitemap" class="d-inline">
             <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
@@ -35,7 +35,7 @@ if ($view === 'kanban') {
 <?php endif; ?>
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <h2 class="h5 mb-0">Заказы</h2>
+    <h2 class="h5 mb-0">Список заказов</h2>
     <div class="d-flex flex-wrap gap-2 align-items-center">
         <?php if ($view === 'table'): ?>
             <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Фильтр по статусу">
@@ -67,7 +67,7 @@ if ($view === 'kanban') {
 <?php if ($view === 'table'): ?>
     <div class="card">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 admin-table-wide">
                 <thead class="table-light">
                 <tr>
                     <th>№</th>

@@ -4,7 +4,7 @@
  * @var array $files
  */
 ?>
-<h1 class="h3 mb-3">Медиа</h1>
+<div class="admin-page-head"><h1 class="h3 mb-0">Медиа</h1></div>
 
 <form method="post" action="/admin/media/upload" class="card admin-form-card mb-3" enctype="multipart/form-data">
     <div class="card-body">

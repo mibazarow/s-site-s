@@ -25,7 +25,7 @@ $cardUrl = '/admin/customers/view?id=' . $id;
 ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <div>
-        <a class="btn btn-outline-secondary btn-sm" href="/admin/customers">← К списку</a>
+        <a class="btn btn-outline-secondary btn-sm" href="/admin/customers">← К списку клиентов</a>
     </div>
 </div>
 
@@ -35,14 +35,15 @@ $cardUrl = '/admin/customers/view?id=' . $id;
             <?= $customer['name'] ? e($customer['name']) : 'Клиент №' . $id ?>
             <span class="badge <?= $segBadges[$customer['segment']] ?? 'text-bg-secondary' ?>"><?= e(Segment::TITLES[$customer['segment']] ?? $customer['segment']) ?></span>
         </h1>
-        <div class="text-muted small">
-            <?= e($customer['email']) ?><?= $customer['phone'] ? ' · ' . e($customer['phone']) : '' ?>
-            · на сайте с <?= e(date('d.m.Y', strtotime((string)$customer['created_at']))) ?>
+        <div class="text-muted small admin-customer-meta">
+            <span><?= e($customer['email']) ?></span>
+            <?php if ($customer['phone']): ?><span><?= e($customer['phone']) ?></span><?php endif; ?>
+            <span>на сайте с <?= e(date('d.m.Y', strtotime((string)$customer['created_at']))) ?></span>
         </div>
     </div>
 </div>
 
-<div class="row g-2 mb-3">
+<div class="row g-3 admin-metrics mb-4">
     <?php
     $cards = [
         'Сумма (LTV)' => money($customer['ltv']),
@@ -53,10 +54,10 @@ $cardUrl = '/admin/customers/view?id=' . $id;
     ];
     foreach ($cards as $label => $value): ?>
         <div class="col-6 col-md">
-            <div class="card h-100">
+            <div class="card h-100 admin-metric-card">
                 <div class="card-body py-2 px-3">
-                    <div class="text-muted small"><?= e($label) ?></div>
-                    <div class="fw-semibold"><?= e((string)$value) ?></div>
+                    <div class="text-muted small admin-metric-label"><?= e($label) ?></div>
+                    <div class="fw-semibold admin-metric-value"><?= e((string)$value) ?></div>
                 </div>
             </div>
         </div>
@@ -147,7 +148,7 @@ $cardUrl = '/admin/customers/view?id=' . $id;
                                 <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                                 <input type="hidden" name="customer_id" value="<?= $id ?>">
                                 <input type="hidden" name="id" value="<?= (int)$n['id'] ?>">
-                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="Удалить">&#10005;</button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="Удалить" aria-label="Удалить заметку">&#10005;</button>
                             </form>
                         </span>
                     </li>
@@ -207,14 +208,14 @@ $cardUrl = '/admin/customers/view?id=' . $id;
                                     data-city="<?= e($a['city']) ?>"
                                     data-street="<?= e($a['street']) ?>"
                                     data-postal="<?= e((string)$a['postal_code']) ?>"
-                                    data-default="<?= (int)$a['is_default'] ?>">&#9998;</button>
+                                    data-default="<?= (int)$a['is_default'] ?>" aria-label="Изменить адрес" title="Изменить">&#9998;</button>
                             </td>
                             <td class="text-nowrap">
                                 <form method="post" action="/admin/customers/address-del" class="d-inline" onsubmit="return confirm('Удалить адрес?')">
                                     <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                                     <input type="hidden" name="customer_id" value="<?= $id ?>">
                                     <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">&#10005;</button>
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Удалить адрес" title="Удалить">&#10005;</button>
                                 </form>
                             </td>
                         </tr>
@@ -271,7 +272,7 @@ $cardUrl = '/admin/customers/view?id=' . $id;
                             <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                             <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
                             <input type="hidden" name="back" value="<?= e($cardUrl) ?>">
-                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1">&#10005;</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" aria-label="Удалить задачу" title="Удалить">&#10005;</button>
                         </form>
                     </span>
                 </li>

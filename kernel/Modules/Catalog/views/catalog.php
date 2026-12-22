@@ -26,7 +26,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
     endforeach;
 };
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <h1 class="h3 mb-0">Каталог</h1>
     <div class="d-flex gap-2">
         <button type="button" class="btn btn-outline-secondary btn-sm" id="cat-new">+ Категория</button>
@@ -321,7 +321,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         row.innerHTML = '<div class="col-md-5"><select class="form-select form-select-sm">' + opts + '</select></div>'
             + '<div class="col-md-6 prop-val"></div>'
-            + '<div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" title="Убрать">&times;</button></div>';
+            + '<div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" title="Убрать" aria-label="Убрать свойство">&times;</button></div>';
         var sel = row.querySelector('select');
         var valBox = row.querySelector('.prop-val');
 

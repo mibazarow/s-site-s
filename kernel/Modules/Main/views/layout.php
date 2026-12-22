@@ -8,16 +8,18 @@ use Kernel\Core\ModuleRegistry;
 use Kernel\Core\Settings;
 use Kernel\Core\Csrf;
 
-$uri = (string)($_SERVER['REQUEST_URI'] ?? '/');
+$uri = (string)($_SERVER['REQUEST_URI'] ?? '/admin');
+$path = (string)(parse_url($uri, PHP_URL_PATH) ?: '/admin');
 $icon = static function (string $path): string {
     return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
 };
 $navItems = ModuleRegistry::getAdminMenu();
-$brandMark = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l4 6h-2.5l4 6h-3l3.5 5H6L9.5 14h-3l4-6H8z"/><path d="M12 19v3"/></svg>';
-$isActive = static function (string $prefix) use ($uri): bool {
-    return $prefix === '/admin'
-        ? ($uri === '/admin' || $uri === '/admin/')
-        : str_starts_with($uri, $prefix);
+$brandMark = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>';
+$isActive = static function (string $prefix) use ($path): bool {
+    if ($prefix === '/admin') {
+        return $path === '/admin' || $path === '/admin/' || str_starts_with($path, '/admin/orders');
+    }
+    return str_starts_with($path, $prefix);
 };
 $favicon = Settings::getSetting('favicon_path', '') ?: '/assets/img/favicon.svg';
 $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($favicon, '.png') ? 'image/png' : 'image/x-icon');
@@ -34,38 +36,42 @@ $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($f
     <link rel="stylesheet" href="/assets/css/admin.min.css?v=<?= (int)@filemtime(APP_ROOT . '/public/assets/css/admin.min.css') ?>">
 </head>
 <body class="admin-body">
-<div class="d-flex min-vh-100">
+<a class="admin-skip-link" href="#admin-content">Перейти к содержанию</a>
+<div class="admin-shell d-flex">
     <aside class="offcanvas-lg offcanvas-start admin-sidebar" tabindex="-1" id="adminSidebar" aria-label="Меню админки">
         <div class="offcanvas-header">
-            <h5 class="offcanvas-title"><?= $brandMark ?> Админка</h5>
+            <h5 class="offcanvas-title">Меню</h5>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#adminSidebar" aria-label="Закрыть"></button>
         </div>
         <div class="offcanvas-body d-flex flex-column p-0">
             <div class="admin-brand d-none d-lg-block">
                 <?= $brandMark ?>
-                <span><?= e(Settings::getSetting('site_name', 'Ёлочный дворик')) ?><small>панель управления</small></span>
+                <span><?= e(Settings::getSetting('site_name', 'Ёлочный дворик')) ?><small>Управление сайтом</small></span>
             </div>
-            <nav class="nav nav-pills flex-column gap-1 p-2">
+            <nav class="nav nav-pills flex-column admin-nav" aria-label="Разделы админки">
                 <?php foreach ($navItems as $item): ?>
-                    <a class="nav-link <?= $isActive((string)$item['url']) ? 'active' : '' ?>" href="<?= e((string)$item['url']) ?>"><?= $icon((string)($item['icon'] ?? '')) ?><span><?= e((string)$item['title']) ?></span></a>
+                    <?php $active = $isActive((string)$item['url']); ?>
+                    <a class="nav-link <?= $active ? 'active' : '' ?>" href="<?= e((string)$item['url']) ?>" <?= $active ? 'aria-current="page"' : '' ?>><?= $icon((string)($item['icon'] ?? '')) ?><span><?= e((string)$item['title']) ?></span></a>
                 <?php endforeach; ?>
             </nav>
-            <div class="mt-auto p-3 border-top admin-sidebar-footer">
-                <a href="/admin/password">Сменить пароль</a><br>
-                <a href="/" target="_blank">На сайт ↗</a><br>
-                <form method="post" action="/admin/logout" class="d-inline">
+            <div class="mt-auto admin-sidebar-footer">
+                <a href="/admin/password">Сменить пароль</a>
+                <a href="/" target="_blank" rel="noopener">Открыть сайт <span aria-hidden="true">↗</span></a>
+                <form method="post" action="/admin/logout">
                     <input type="hidden" name="csrf" value="<?= Csrf::getToken() ?>">
-                    <button type="submit" class="btn btn-link p-0 text-decoration-none">Выйти</button>
+                    <button type="submit">Выйти</button>
                 </form>
             </div>
         </div>
     </aside>
     <div class="flex-grow-1 admin-main">
-        <header class="d-lg-none sticky-top bg-white border-bottom d-flex align-items-center gap-2 px-3 py-2">
-            <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Открыть меню">&#9776;</button>
-            <span class="fw-semibold">Админка</span>
+        <header class="admin-topbar d-lg-none sticky-top d-flex align-items-center">
+            <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Открыть меню">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <span class="admin-topbar-title">Управление сайтом</span>
         </header>
-        <main class="p-3 p-lg-4">
+        <main id="admin-content" class="admin-content" tabindex="-1">
             <?= $content ?? '' ?>
         </main>
     </div>

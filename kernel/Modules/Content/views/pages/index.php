@@ -4,7 +4,7 @@
  * Видимые страницы автоматически попадают в меню сайта.
  */
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <h1 class="h3 mb-0">Страницы</h1>
     <button type="button" class="btn btn-primary btn-sm page-new">+ Добавить страницу</button>
 </div>

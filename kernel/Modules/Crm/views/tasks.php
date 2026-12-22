@@ -7,7 +7,7 @@
  */
 $tabs = ['active' => 'Активные', 'overdue' => 'Просроченные', 'done' => 'Выполненные', '' => 'Все'];
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <h1 class="h3 mb-0">Задачи</h1>
     <div class="btn-group btn-group-sm" role="group" aria-label="Фильтр">
         <?php foreach ($tabs as $key => $title): ?>
@@ -63,7 +63,7 @@ $tabs = ['active' => 'Активные', 'overdue' => 'Просроченные'
                                 <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                                 <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
                                 <input type="hidden" name="back" value="/admin/tasks?state=<?= e($filter) ?>">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">&#10005;</button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Удалить задачу" title="Удалить">&#10005;</button>
                             </form>
                         </div>
                     </td>

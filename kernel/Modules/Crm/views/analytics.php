@@ -13,7 +13,7 @@ $repeatShare = $report['buyers_total'] > 0
     ? (int)round($report['buyers_repeat'] * 100 / $report['buyers_total'])
     : 0;
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <h1 class="h3 mb-0">Аналитика</h1>
     <div class="btn-group btn-group-sm" role="group" aria-label="Период">
         <?php foreach ($periods as $p): ?>
@@ -22,7 +22,7 @@ $repeatShare = $report['buyers_total'] > 0
     </div>
 </div>
 
-<div class="row g-2 mb-3">
+<div class="row g-3 admin-metrics mb-4">
     <?php
     $cards = [
         'Выручка' => money($summary['revenue'] ?? 0),
@@ -36,10 +36,10 @@ $repeatShare = $report['buyers_total'] > 0
     ];
     foreach ($cards as $label => $value): ?>
         <div class="col-6 col-md-3">
-            <div class="card h-100">
+            <div class="card h-100 admin-metric-card">
                 <div class="card-body py-2 px-3">
-                    <div class="text-muted small"><?= e($label) ?></div>
-                    <div class="fw-semibold"><?= e((string)$value) ?></div>
+                    <div class="text-muted small admin-metric-label"><?= e($label) ?></div>
+                    <div class="fw-semibold admin-metric-value"><?= e((string)$value) ?></div>
                 </div>
             </div>
         </div>

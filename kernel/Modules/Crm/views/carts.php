@@ -8,8 +8,8 @@
  */
 $tabs = ['abandoned' => 'Брошенные', 'converted' => 'Конвертированные', '' => 'Все'];
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <h1 class="h3 mb-0">Брошенные корзины</h1>
+<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <h1 class="h3 mb-0">Корзины</h1>
     <div class="btn-group btn-group-sm" role="group" aria-label="Состояние">
         <?php foreach ($tabs as $key => $title): ?>
             <a class="btn btn-outline-secondary <?= $state === $key ? 'active' : '' ?>" href="/admin/carts?state=<?= e($key) ?>"><?= e($title) ?></a>

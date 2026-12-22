@@ -3,7 +3,7 @@
  * Смена пароля админа.
  */
 ?>
-<h1 class="h3 mb-3">Смена пароля</h1>
+<div class="admin-page-head"><h1 class="h3 mb-0">Смена пароля</h1></div>
 
 <?php if (!empty($saved)): ?>
     <div class="alert alert-success py-2 px-3">Пароль изменён.</div>

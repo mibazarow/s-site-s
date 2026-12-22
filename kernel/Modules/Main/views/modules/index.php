@@ -4,7 +4,7 @@
  */
 use Kernel\Core\Csrf;
 ?>
-<h1 class="h3 mb-3">Модули</h1>
+<div class="admin-page-head"><h1 class="h3 mb-0">Модули</h1></div>
 <p class="text-muted">Новый модуль — папка в <code>kernel/Modules/&lt;Name&gt;/</code> с манифестом <code>module.php</code>. Он появится здесь автоматически.</p>
 
 <div class="card admin-form-card">

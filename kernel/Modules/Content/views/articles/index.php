@@ -30,7 +30,7 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
     endforeach;
 };
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <h1 class="h3 mb-0">Журнал</h1>
     <div class="d-flex gap-2">
         <button type="button" class="btn btn-outline-secondary btn-sm" id="cat-new">+ Категория</button>
@@ -61,7 +61,7 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
                 <button type="button" class="btn btn-outline-secondary btn-sm art-new">+ Добавить статью</button>
             </div>
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0 admin-table-wide">
                     <thead class="table-light">
                     <tr><th></th><th>Заголовок</th><th>Категория</th><th>Теги</th><th>Статус</th><th>Дата</th><th></th></tr>
                     </thead>

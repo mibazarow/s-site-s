@@ -4,7 +4,7 @@
  * Разметка — стоковые компоненты Bootstrap (как остальные страницы админки).
  */
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <h1 class="h3 mb-0">Персональные данные</h1>
 </div>
 
@@ -20,7 +20,7 @@
 
 <h2 class="h5 mb-2">Клиенты</h2>
 <div class="table-responsive mb-4">
-    <table class="table table-sm align-middle bg-body">
+    <table class="table table-sm align-middle bg-body admin-table-wide">
         <thead>
         <tr>
             <th>#</th>
@@ -66,7 +66,7 @@
 
 <h2 class="h5 mb-2">Журнал согласий</h2>
 <div class="table-responsive">
-    <table class="table table-sm align-middle bg-body">
+    <table class="table table-sm align-middle bg-body admin-table-wide">
         <thead>
         <tr>
             <th>#</th>

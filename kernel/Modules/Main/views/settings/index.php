@@ -3,7 +3,7 @@
  * Настройки сайта: основные поля + SMTP + тест письма.
  */
 ?>
-<h1 class="h3 mb-3">Настройки сайта</h1>
+<div class="admin-page-head"><h1 class="h3 mb-0">Настройки сайта</h1></div>
 
 <?php if (!empty($saved)): ?>
     <div class="alert alert-success py-2 px-3">Настройки сохранены.</div>
