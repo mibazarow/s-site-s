@@ -21,10 +21,19 @@
 ### 🎥 Эксперимент стримился
 
 Вся работа над репозиторием — код, рефакторинги, аудиты, публица — шла параллельно
-на YouTube-стримах. Это **часть 1** стрима (не «серия», а часть): весь ход эксперимента
-от первого коммита до публичного репозитория.
+на YouTube-стримах: весь ход эксперимента от первого коммита до публичного репозитория.
+Ниже — **часть 1** стрима (превью кликабельно), полный список частей — под ней.
 
 [![YouTube — часть 1 стрима](https://img.youtube.com/vi/UoUX9HuD77c/hqdefault.jpg)](https://www.youtube.com/live/UoUX9HuD77c)
+
+**Стрим «Две недели на локальном Qwen4 — создание CMS/CRM с нуля»:**
+
+1. [Часть 1](https://www.youtube.com/watch?v=UoUX9HuD77c)
+2. [Часть 2](https://www.youtube.com/watch?v=QxQGRgBYkew)
+3. [Часть 3](https://www.youtube.com/watch?v=sXVqvYwl_Lo)
+4. [Часть 4](https://www.youtube.com/watch?v=_s7rGRXiGCk)
+5. [Часть 5](https://www.youtube.com/watch?v=8tSb3Fn6fOs)
+6. [Часть 6](https://www.youtube.com/watch?v=DM2agxXlieY)
 
 ---
 
