@@ -10,6 +10,7 @@ namespace Kernel\Core;
 class Settings
 {
     private const CACHE_TTL = 300; // кеш настроек живёт 5 минут
+    private const UPSERT_SQL = 'INSERT INTO main_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)';
 
     private static ?array $cache = null;
 
@@ -49,9 +50,7 @@ class Settings
      */
     public static function saveValue(string $key, string $value): void
     {
-        Database::getConnection()
-            ->prepare('INSERT INTO main_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)')
-            ->execute([$key, $value]);
+        Database::getConnection()->prepare(self::UPSERT_SQL)->execute([$key, $value]);
     }
 
     /**
@@ -59,8 +58,7 @@ class Settings
      */
     public static function saveAll(array $pairs): void
     {
-        $stmt = Database::getConnection()
-            ->prepare('INSERT INTO main_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)');
+        $stmt = Database::getConnection()->prepare(self::UPSERT_SQL);
         foreach ($pairs as $key => $value) {
             $stmt->execute([(string)$key, (string)$value]);
         }

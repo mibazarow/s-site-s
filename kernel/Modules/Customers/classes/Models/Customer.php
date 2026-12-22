@@ -62,9 +62,7 @@ class Customer extends Model
             $pdo->prepare(
                 'UPDATE customers_accounts SET name = ?, email = ?, phone = ?, password_hash = ?, reset_token = NULL, reset_expires = NULL WHERE id = ?'
             )->execute(['Аноним', $anonEmail, '', password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT), $id]);
-            $pdo->prepare(
-                'UPDATE sales_orders SET customer_name = ?, phone = ?, email = ?, address = ?, comment = NULL WHERE customer_id = ?'
-            )->execute(['Аноним', '', $anonEmail, '', $id]);
+            self::anonymizeOrderContacts($id, $anonEmail);
             $pdo->prepare('UPDATE customers_consents SET customer_id = NULL, ip = ?, user_agent = ? WHERE customer_id = ?')
                 ->execute(['', '', $id]);
             $pdo->commit();
@@ -84,9 +82,7 @@ class Customer extends Model
         $pdo = Database::getConnection();
         $pdo->beginTransaction();
         try {
-            $pdo->prepare(
-                'UPDATE sales_orders SET customer_name = ?, phone = ?, email = ?, address = ?, comment = NULL WHERE customer_id = ?'
-            )->execute(['Аноним', '', $anonEmail, '', $id]);
+            self::anonymizeOrderContacts($id, $anonEmail);
             $pdo->prepare('DELETE FROM customers_consents WHERE customer_id = ?')->execute([$id]);
             $pdo->prepare('DELETE FROM customers_accounts WHERE id = ?')->execute([$id]);
             $pdo->commit();
@@ -94,6 +90,16 @@ class Customer extends Model
             $pdo->rollBack();
             throw $ex;
         }
+    }
+
+    /**
+     * Обезличивание контактов клиента в его заказах (общая часть anonymize/purge).
+     */
+    private static function anonymizeOrderContacts(int $id, string $anonEmail): void
+    {
+        Database::getConnection()->prepare(
+            'UPDATE sales_orders SET customer_name = ?, phone = ?, email = ?, address = ?, comment = NULL WHERE customer_id = ?'
+        )->execute(['Аноним', '', $anonEmail, '', $id]);
     }
 
     /**
