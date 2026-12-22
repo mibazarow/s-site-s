@@ -24,16 +24,18 @@
 на YouTube-стримах: весь ход эксперимента от первого коммита до публичного репозитория.
 Ниже — **часть 1** стрима (превью кликабельно), полный список частей — под ней.
 
-[![YouTube — часть 1 стрима](https://img.youtube.com/vi/UoUX9HuD77c/hqdefault.jpg)](https://www.youtube.com/live/UoUX9HuD77c)
+<a href="https://www.youtube.com/live/UoUX9HuD77c" target="_blank" rel="noopener">
+  <img src="https://img.youtube.com/vi/UoUX9HuD77c/hqdefault.jpg" alt="YouTube — часть 1 стрима" width="480">
+</a>
 
 **Стрим «Две недели на локальном Qwen4 — создание CMS/CRM с нуля»:**
 
-1. [Часть 1](https://www.youtube.com/watch?v=UoUX9HuD77c)
-2. [Часть 2](https://www.youtube.com/watch?v=QxQGRgBYkew)
-3. [Часть 3](https://www.youtube.com/watch?v=sXVqvYwl_Lo)
-4. [Часть 4](https://www.youtube.com/watch?v=_s7rGRXiGCk)
-5. [Часть 5](https://www.youtube.com/watch?v=8tSb3Fn6fOs)
-6. [Часть 6](https://www.youtube.com/watch?v=DM2agxXlieY)
+1. <a href="https://www.youtube.com/watch?v=UoUX9HuD77c" target="_blank" rel="noopener">Часть 1</a>
+2. <a href="https://www.youtube.com/watch?v=QxQGRgBYkew" target="_blank" rel="noopener">Часть 2</a>
+3. <a href="https://www.youtube.com/watch?v=sXVqvYwl_Lo" target="_blank" rel="noopener">Часть 3</a>
+4. <a href="https://www.youtube.com/watch?v=_s7rGRXiGCk" target="_blank" rel="noopener">Часть 4</a>
+5. <a href="https://www.youtube.com/watch?v=8tSb3Fn6fOs" target="_blank" rel="noopener">Часть 5</a>
+6. <a href="https://www.youtube.com/watch?v=DM2agxXlieY" target="_blank" rel="noopener">Часть 6</a>
 
 ---
 
@@ -128,7 +130,7 @@ scripts/         деплой, smoke, юниты, кеш, миграции, cron
 3. Настройки админки (SMTP, логотип, доставка) — в `/admin`; почта в демо-режиме
    отключена решением владельца (`Mailer::ENABLED = false`).
 
-Стенд эксперимента: **[sites.camouf.ru](https://sites.camouf.ru)**
+Стенд эксперимента: <a href="https://sites.camouf.ru" target="_blank" rel="noopener"><strong>sites.camouf.ru</strong></a>
 
 ---
 
