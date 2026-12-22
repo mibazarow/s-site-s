@@ -187,7 +187,7 @@ Self-hosted система управления сайтом для интерн
 └── config/            config.php (генерит установщик, вне git)
 ```
 
-Поток запроса: `public/index.php` → bootstrap (конфиг, сессия) → `ModuleRegistry` собирает маршруты активных модулей → `Router` находит контроллер → контроллер модуля (читает данные через модели своего/другого модуля по публичному API, мутации с `Csrf`-проверкой) → `View` рендерит вьюху (витрина — в теме, админка — в модуле) в `layout.php` → HTML с `e()`-экранированием. Витрина и админка домена живут в одном модуле (вертикальный срез); админ-вьюхи оборачиваются в layout модуля `Main`, перед каждым админ-действием — `Auth::requireAdmin()`. В перспективе сквозные проверки (авторизация, регистрация, CSRF) выносятся в middleware-конвейер по PSR-15 (SPEC п.8, roadmap п.10) — инлайн-вызовы в контроллерах при этом заменяются, а не дублируются.
+Поток запроса: `public/index.php` → bootstrap (конфиг, сессия) → `ModuleRegistry` собирает маршруты активных модулей → `Router` находит маршрут → `MiddlewarePipeline` выполняет маршрутные middleware (`admin`, `customer`, `post`, `csrf`/`csrf_json`) → `ControllerHandler` (внутри — page-cache для анонимных GET) → контроллер модуля (читает данные через модели своего/другого модуля по публичному API) → `View` рендерит вьюху (витрина — в теме, админка — в модуле) в `layout.php` → HTML с `e()`-экранированием. Витрина и админка домена живут в одном модуле (вертикальный срез); админ-вьюхи оборачиваются в layout модуля `Main`. Сквозные проверки вынесены из действий в middleware-конвейер: `admin`/`customer` — авторизация, `post` — метод мутации, `csrf`/`csrf_json` — CSRF-токен (решение 26).
 
 Отдача загрузок: файлы лежат в `storage/uploads/<подкаталог>/` (вне public, вне git, в бэкапе); URL вида `/uploads/<подкаталог>/<файл>` обрабатывает контроллер `Kernel\Modules\Main\Controllers\Uploads`, который безопасно отдаёт файл из хранилища (защита от path traversal через `realpath`-containment, `ETag`/`Last-Modified` с поддержкой 304, `Cache-Control`, `X-Content-Type-Options: nosniff`). Настройка веб-сервера и симлинки не нужны: штатной маршрутизации всего в `index.php` достаточно — CMS разруливает раздачу сама.
 
@@ -203,7 +203,9 @@ DI-контейнеров, шины событий и фреймворков —
 - **Классы — в `classes/`**: автозагрузка `Kernel\Modules\<Name>\<Путь>` → `kernel/Modules/<Name>/classes/<Путь>.php`.
   Появилась папка модуля — все её классы доступны сразу, ручных регистраций нет.
 - **Маршруты** каждого модуля в его `routes.php`; `public/index.php` собирает маршруты активных модулей
-  через `ModuleRegistry`. Отдельного `kernel/routes.php` больше нет.
+  через `ModuleRegistry`. Отдельного `kernel/routes.php` больше нет. Третий элемент цели маршрута —
+  список middleware (`admin`, `customer`, `post`, `csrf`, `csrf_json`); `Router` собирает из него
+  `MiddlewarePipeline` до вызова контроллера (решение 26).
 - **Вертикальный срез**: модуль держит и витрину, и админку своего домена. Админ-вьюхи оборачиваются
   в layout модуля `Main` (`View::renderWithLayout`), витринные — в layout темы (`View::render`).
 - **Меню админки** строится из `admin_menu` манифестов (сортировка по `sort`), хардкода в layout нет.
@@ -237,7 +239,17 @@ DI-контейнеров, шины событий и фреймворков —
 | `Mailer` | `kernel/Core/Mailer.php` | `Kernel\Core` | Почта: PHPMailer (SMTP) + fallback `mail()`; шаблоны заказа и сброса пароля |
 | `Model` | `kernel/Core/Model.php` | `Kernel\Core` | Микро-ORM: абстрактная база CRUD таблиц |
 | `ModuleRegistry` | `kernel/Core/ModuleRegistry.php` | `Kernel\Core` | Реестр модулей: скан манифестов, активность, порядок, меню |
-| `Router` | `kernel/Core/Router.php` | `Kernel\Core` | Таблица маршрутов → контроллер/действие, `{slug}`-параметры |
+| `Router` | `kernel/Core/Router.php` | `Kernel\Core` | Таблица маршрутов → контроллер/действие, `{slug}`-параметры, сборка middleware-конвейера |
+| `ControllerHandler` | `kernel/Core/ControllerHandler.php` | `Kernel\Core` | Terminus конвейера: вызов контроллера внутри `Cache::renderPage` |
+| `MiddlewarePipeline` | `kernel/Core/MiddlewarePipeline.php` | `Kernel\Core` | Конвейер middleware в порядке маршрута; fallback — контроллер |
+| `MiddlewareInterface` | `kernel/Core/MiddlewareInterface.php` | `Kernel\Core` | Контракт middleware: `process(Request, RequestHandlerInterface): Response` |
+| `RequestHandlerInterface` | `kernel/Core/RequestHandlerInterface.php` | `Kernel\Core` | Контракт обработчика: `handle(Request): Response` |
+| `Http\Request` | `kernel/Core/Http/Request.php` | `Kernel\Core\Http` | Минимальный запрос конвейера (метод, путь, POST) |
+| `Http\Response` | `kernel/Core/Http/Response.php` | `Kernel\Core\Http` | Ответ middleware: статус, заголовки, тело, короткое замыкание |
+| `Middleware\AdminAuth` | `kernel/Core/Middleware/AdminAuth.php` | `Kernel\Core\Middleware` | Редирект неавторизованного админа на `/admin/login` |
+| `Middleware\CustomerAuth` | `kernel/Core/Middleware/CustomerAuth.php` | `Kernel\Core\Middleware` | Редирект неавторизованного покупателя на `/login` |
+| `Middleware\PostMiddleware` | `kernel/Core/Middleware/PostMiddleware.php` | `Kernel\Core\Middleware` | Запрет не-POST запросов к мутациям (405) |
+| `Middleware\CsrfMiddleware` | `kernel/Core/Middleware/CsrfMiddleware.php` | `Kernel\Core\Middleware` | Проверка CSRF-токена; JSON-режим для AJAX (`csrf_json`) |
 | `Settings` | `kernel/Core/Settings.php` | `Kernel\Core` | Настройки сайта из `main_settings` (кеш в файл) |
 | `View` | `kernel/Core/View.php` | `Kernel\Core` | Рендер вьюх: `render` (тема), `renderWithLayout` (модуль+layout), `renderStorefront` |
 | **Модуль Catalog** |||
@@ -318,14 +330,7 @@ Entry-скрипты (не классы): `public/index.php` (единствен
 7. **Система тем / конструктор внешнего вида**; микроразметка schema.org на фронтенде.
 8. **Мультисайтовость.**
 9. **Усложнение установки** (Docker, CLI-установщик).
-10. **PSR-15 middleware (конвейер обработчиков запросов).** Сквозные обязанности — авторизация
-    (админ/покупатель), регистрация, проверка доступа, CSRF — переносятся из инлайн-вызовов в
-    контроллерах в middleware-конвейер по PSR-15 (HTTP Request Handlers). Это позволит вешать
-    проверки на маршруты/группы (например, весь `/admin/*` → middleware авторизации; все мутации →
-    CSRF-middleware) без дублирования кода в каждом действии. Сейчас `Router` диспатчит напрямую в
-    контроллер, а `Auth::requireAdmin()` / `Csrf::verifyToken()` вызываются внутри действий; перевод на
-    PSR-15 — следующая эволюция ядра (не ломает текущую модульную структуру: middleware живёт в
-    `kernel/Core`, модули остаются как есть).
+10. ~~**PSR-15-style middleware (конвейер обработчиков запросов).**~~ реализовано (22.12.2026, решение 26): собственный минимальный конвейер в стиле PSR-15 без внешних PSR-7/PSR-15 пакетов (ограничение самодостаточности, SPEC п.2). Авторизация, метод мутаций и CSRF проверяются по маршрутам до контроллера; инлайн-вызовы из действий удалены.
 
 ## 9. Нефункциональные требования
 
@@ -378,3 +383,5 @@ Entry-скрипты (не классы): `public/index.php` (единствен
 24. **Тегированный кеш поверх memcached и кеш полных страниц (21.12.2026):** по требованию владельца — системный кеш с тег-инвалидацией («изменил цену товара — кеш этого товара сброшен»). Бэкенд: memcached на VM (127.0.0.1:11211, только localhost); клиент — чистый PHP по текстовому протоколу (`kernel/Core/Cache.php`, без расширений PHP; при недоступности memcached кеш молча выключается). Теги реализованы счётчиками поколений `gen:<tag>` (время последнего сброса): запись помнит поколения своих тегов, чтение сверяет с текущими — расхождение значит «устарело»; сброс тега — один `set gen:<tag>`, без индексов и гонок. Публичные GET-страницы анонимов кэшируются целиком (`Cache::page()`, хук в `public/index.php`, заголовок `X-Page-Cache: HIT/MISS`); обход: `/admin`, `/uploads`, мутации, авторизованные и посетители с корзиной. CSRF-токен в кэшированном HTML хранится под маркером и на хите подставляется текущий токен сессии. Теги рендера собирает контроллер через `Cache::tag()`: `product:{id}`, `category:{id}`, `catalog`, `menu`, `settings`, `page:{slug}`. Сбросы после commit: сохранение товара/категории/страницы/настроек, оформление заказа и отмена (возврат остатков). TTL записей 30 минут — страховка от забытых сбросов; полное выключение — `php scripts/cache-flush.php`. Секция `cache` в `config/config.php` (install-генерит).
 
 25. **Журнал статей как отдельная система (21.12.2026):** по требованию владельца статьи больше не «статичные страницы», а полноценная система по образцу каталога с концепцией WordPress (posts vs pages, категории, теги, черновики): таблицы `content_article_categories` (дерево), `content_articles` (slug, анонс, тело, обложка, meta, status draft/published, published_at, FULLTEXT), `content_article_tags` + линк-таблица. `content_pages` остаются статичными страницами (политика, доставка). URL: `/stati` (лента с пагинацией), `/stati/{slug}`, `/stati/kategoriya/{slug}`, `/stati/tag/{slug}`; старые `/stranica/{article}` отдают 301 на журнал. Админка `/admin/articles` — тот же паттерн, что каталог (решение 17): дерево категорий слева, список статей справа, всё в модалках (TinyMCE, обложка, теги строкой через запятую, статус). Журнал на главной — последние три статьи живьём; в подвале ссылка «Журнал»; sitemap включает статьи и архивы. Кеш (решение 24): теги `articles`, `article:{id}`, `article-cat:{id}`, сбросы из всех мутаций. Миграция живой БД — `scripts/migrate-articles.php` (переносит три статьи-страницы по slug, идемпотентна); чистая установка сеет журнал в `demo-data.sql`.
+
+26. **Middleware-конвейер в стиле PSR-15 (22.12.2026):** реализован собственный минимальный конвейер в `kernel/Core` без внешних PSR-7/PSR-15 пакетов (запрет Composer-зависимостей, SPEC п.2): `Http\Request`, `Http\Response`, `MiddlewareInterface`, `RequestHandlerInterface`, `MiddlewarePipeline`, `ControllerHandler`. `Router` берёт список middleware из третьего элемента маршрута (`admin`, `customer`, `post`, `csrf`, `csrf_json`) и выполняет их по порядку; короткое замыкание возвращает `Response` без вызова контроллера. `admin`/`customer` заменяют инлайн-проверки авторизации, `post` отдаёт 405 на не-POST мутации, `csrf` проверяет токен на мутациях (403), `csrf_json` сохраняет JSON-ответ для AJAX корзины. Page-cache остаётся в `ControllerHandler` после middleware, поэтому редиректы и ошибки не кешируются. Выходы (`/logout`, `/admin/logout`) переведены в POST-формы с CSRF; `Auth::requireAdmin()` удалён. Объектная проверка принадлежности заказа (`Order::isOwnedBy`) намеренно осталась в контроллере Sales. Живые HTTP-проверки и снимки витрины — в отчёте прохода.

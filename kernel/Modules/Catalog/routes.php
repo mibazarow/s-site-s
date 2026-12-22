@@ -15,10 +15,10 @@ return [
     '/poisk'                  => [Controllers\Catalog::class, 'searchProducts'],
 
     // Админка
-    '/admin/catalog'          => [Controllers\Admin\Catalog::class, 'showCatalog'],
-    '/admin/products/json'    => [Controllers\Admin\Products::class, 'getProductData'],
-    '/admin/products/save'    => [Controllers\Admin\Products::class, 'saveProduct'],
-    '/admin/products/delete'  => [Controllers\Admin\Products::class, 'deleteProduct'],
-    '/admin/categories/save'  => [Controllers\Admin\Categories::class, 'saveCategory'],
-    '/admin/categories/delete'=> [Controllers\Admin\Categories::class, 'deleteCategory'],
+    '/admin/catalog'          => [Controllers\Admin\Catalog::class, 'showCatalog', ['admin']],
+    '/admin/products/json'    => [Controllers\Admin\Products::class, 'getProductData', ['admin']],
+    '/admin/products/save'    => [Controllers\Admin\Products::class, 'saveProduct', ['admin', 'post', 'csrf']],
+    '/admin/products/delete'  => [Controllers\Admin\Products::class, 'deleteProduct', ['admin', 'post', 'csrf']],
+    '/admin/categories/save'  => [Controllers\Admin\Categories::class, 'saveCategory', ['admin', 'post', 'csrf']],
+    '/admin/categories/delete'=> [Controllers\Admin\Categories::class, 'deleteCategory', ['admin', 'post', 'csrf']],
 ];

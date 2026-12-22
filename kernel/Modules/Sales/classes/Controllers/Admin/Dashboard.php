@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Sales\Controllers\Admin;
 
-use Kernel\Core\Auth;
 use Kernel\Core\View;
 use Kernel\Modules\Sales\Models\Order;
 
@@ -17,8 +16,6 @@ class Dashboard
 
     public function showDashboard(array $params = []): void
     {
-        Auth::requireAdmin();
-
         $status = (string)($_GET['status'] ?? '');
         if (!in_array($status, Order::STATUSES, true)) {
             $status = '';

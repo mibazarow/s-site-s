@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Controllers\Admin;
 
-use Kernel\Core\Auth;
 use Kernel\Modules\Main\Services\Backup as BackupService;
 
 /**
@@ -13,12 +12,6 @@ class Backup
 {
     public function downloadBackup(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-            http_response_code(405);
-            exit;
-        }
-
         $path = BackupService::createBackup();
 
         header('Content-Type: application/zip');

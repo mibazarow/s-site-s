@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Controllers\Admin;
 
-use Kernel\Core\Auth;
-use Kernel\Core\Csrf;
 use Kernel\Core\Mailer;
 use Kernel\Core\Settings as SettingsStore;
 use Kernel\Core\Upload;
@@ -36,7 +34,6 @@ class Settings
 
     public function showSettings(array $params = []): void
     {
-        Auth::requireAdmin();
         View::renderWithLayout('settings/index', [
             'labels' => self::KEYS,
             'values' => SettingsStore::getAll(),
@@ -48,12 +45,6 @@ class Settings
 
     public function saveSettings(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $pairs = [];
         foreach (array_keys(self::KEYS) as $key) {
             if (isset($_POST[$key])) {
@@ -95,12 +86,6 @@ class Settings
 
     public function sendTestEmail(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $to = SettingsStore::getSetting('site_email', '');
         if ($to === '') {
             header('Location: /admin/settings?test=error&msg=' . urlencode('Сначала укажите email продавца (site_email) и сохраните'));

@@ -8,8 +8,9 @@ SPEC п.6.3): бизнес-логика — в доменных модулях, 
 kernel/               ядро и модули CMS (PSR-4, PascalCase)
   bootstrap.php       константы, автозагрузка классов, сессия, логирование
   helpers.php         глобальные хелперы: e, url, t, money, translit, order_status
-  Core/               платформа: Router, Database, View, Model, Auth, Csrf, Settings,
-                      Mailer, Html, ModuleRegistry + mail-templates/
+  Core/               платформа: Router, MiddlewarePipeline, Http, Database, View, Model,
+                      Auth, Csrf, Settings, Mailer, Html, ModuleRegistry + mail-templates/,
+                      Middleware/ (AdminAuth, CustomerAuth, PostMiddleware, CsrfMiddleware)
   Modules/            доменные модули; у каждого module.php, routes.php, classes/, views/, README.md
     Main/             оркестратор + бэк-офис: реестр модулей, админ-оболочка, настройки,
                       бэкап, раздача загрузок (classes/Controllers/Admin, classes/Services, views/, scss/)

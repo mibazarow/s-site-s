@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers\Admin;
 
-use Kernel\Core\Auth;
-use Kernel\Core\Csrf;
 use Kernel\Core\Html;
 use Kernel\Core\View;
 use Kernel\Modules\Content\Models\Page as PageModel;
@@ -16,8 +14,6 @@ class Pages
 {
     public function showPages(array $params = []): void
     {
-        Auth::requireAdmin();
-
         $pages = PageModel::getAllPages();
         View::renderWithLayout('pages/index', [
             'pages' => $pages,
@@ -30,8 +26,6 @@ class Pages
      */
     public function getPageData(array $params = []): void
     {
-        Auth::requireAdmin();
-
         $id = (int)($_GET['id'] ?? 0);
         $page = $id ? PageModel::getForModal($id) : null;
 
@@ -41,12 +35,6 @@ class Pages
 
     public function savePage(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         $title = trim($_POST['title'] ?? '');
         $slug = trim($_POST['slug'] ?? '') !== '' ? translit($_POST['slug']) : translit($title);

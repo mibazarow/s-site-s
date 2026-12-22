@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Controllers\Admin;
 
-use Kernel\Core\Auth;
-use Kernel\Core\Csrf;
 use Kernel\Core\Upload;
 use Kernel\Modules\Catalog\Models\Product;
 
@@ -20,8 +18,6 @@ class Products
      */
     public function getProductData(array $params = []): void
     {
-        Auth::requireAdmin();
-
         $id = (int)($_GET['id'] ?? 0);
 
         $product = null;
@@ -41,12 +37,6 @@ class Products
 
     public function saveProduct(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         $name = trim($_POST['name'] ?? '');
         $data = [
@@ -99,12 +89,6 @@ class Products
 
     public function deleteProduct(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         Product::deleteRow($id);
         // кеш: страница товара удалена, списки устарели

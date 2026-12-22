@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Controllers\Admin;
 
-use Kernel\Core\Auth;
-use Kernel\Core\Csrf;
 use Kernel\Core\ModuleRegistry;
 use Kernel\Core\Settings;
 use Kernel\Core\View;
@@ -17,8 +15,6 @@ class Modules
 {
     public function showModules(array $params = []): void
     {
-        Auth::requireAdmin();
-
         $rows = [];
         foreach (ModuleRegistry::getManifests() as $name => $m) {
             $rows[] = [
@@ -40,12 +36,6 @@ class Modules
      */
     public function installModule(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $m = ModuleRegistry::getManifest((string)($_POST['module'] ?? ''));
         if ($m !== null && ModuleRegistry::installSql((string)($_POST['module'] ?? ''))) {
             Settings::clearCache();
@@ -60,12 +50,6 @@ class Modules
      */
     public function toggleModule(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $name = (string)($_POST['module'] ?? '');
         if ($name === '' || $name === 'Main') {
             header('Location: /admin/modules');

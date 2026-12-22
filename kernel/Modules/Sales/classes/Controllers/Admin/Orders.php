@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Sales\Controllers\Admin;
 
-use Kernel\Core\Auth;
-use Kernel\Core\Csrf;
 use Kernel\Core\Database;
 use Kernel\Core\View;
 use Kernel\Modules\Sales\Models\Order;
@@ -23,8 +21,6 @@ class Orders
 
     public function showOrder(array $params = []): void
     {
-        Auth::requireAdmin();
-
         $id = (int)($_GET['id'] ?? 0);
         $order = Order::findById($id);
 
@@ -45,8 +41,6 @@ class Orders
      */
     public function showFragment(array $params = []): void
     {
-        Auth::requireAdmin();
-
         $id = (int)($_GET['id'] ?? 0);
         $order = Order::findById($id);
         if (!$order) {
@@ -59,12 +53,6 @@ class Orders
 
     public function updateOrderStatus(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         $status = $_POST['status'] ?? '';
         if (!in_array($status, self::STATUSES, true)) {
@@ -90,12 +78,6 @@ class Orders
 
     public function saveOrder(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         $status = $_POST['status'] ?? '';
         if (!in_array($status, self::STATUSES, true)) {

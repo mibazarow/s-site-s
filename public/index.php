@@ -27,8 +27,6 @@ foreach (\Kernel\Core\ModuleRegistry::getActiveManifests() as $manifest) {
     }
 }
 
-// публичные GET-страницы отдаются из tagged-кеша (memcached), см. SPEC решение 24
+// Middleware выполняется до контроллера; page cache включается в ControllerHandler.
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
-\Kernel\Core\Cache::renderPage($uri, static function () use ($router, $uri): void {
-    $router->dispatch($uri);
-});
+$router->dispatch($uri);

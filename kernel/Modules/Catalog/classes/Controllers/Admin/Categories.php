@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Controllers\Admin;
 
-use Kernel\Core\Auth;
-use Kernel\Core\Csrf;
 use Kernel\Modules\Catalog\Models\Category;
 
 /**
@@ -14,12 +12,6 @@ class Categories
 {
     public function saveCategory(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         $name = trim($_POST['name'] ?? '');
         $parentId = (int)($_POST['parent_id'] ?? 0) ?: null;
@@ -52,12 +44,6 @@ class Categories
 
     public function deleteCategory(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         // CASCADE удалит поддерево и товары в нём
         Category::deleteRow($id);

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers\Admin;
 
-use Kernel\Core\Auth;
 use Kernel\Core\Settings;
 use Kernel\Modules\Content\Services\Seo as SeoService;
 
@@ -14,12 +13,6 @@ class Seo
 {
     public function regenerateSitemap(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-            http_response_code(405);
-            exit;
-        }
-
         if (!empty($_SERVER['HTTP_HOST'])) {
             $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
             Settings::saveValue('site_url', $scheme . '://' . $_SERVER['HTTP_HOST']);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Kernel\Modules\Customers\Controllers;
 
 use Kernel\Core\Auth;
-use Kernel\Core\Csrf;
 use Kernel\Core\LoginThrottle;
 use Kernel\Core\Mailer;
 use Kernel\Core\Settings;
@@ -34,11 +33,6 @@ class Account
 
     public function registerCustomer(array $params = []): void
     {
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $email = trim($_POST['email'] ?? '');
         $password = (string)($_POST['password'] ?? '');
         $name = trim($_POST['name'] ?? '');
@@ -67,11 +61,6 @@ class Account
 
     public function loginCustomer(array $params = []): void
     {
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
         if (LoginThrottle::isBlocked('customer', $ip)) {
             View::renderView('account/login', ['error' => 'Слишком много неудачных попыток входа. Попробуйте через 15 минут.']);
@@ -105,10 +94,6 @@ class Account
 
     public function requestReset(array $params = []): void
     {
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
         // почта отложена (решение 22): токены не создаём, показываем честную заглушку
         if (!Mailer::ENABLED) {
             View::renderView('account/forgot', ['sent' => false, 'error' => 'Почта временно недоступна: сброс по email приостановлен. Попробуйте позже.']);
@@ -137,10 +122,6 @@ class Account
 
     public function resetPassword(array $params = []): void
     {
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
         $token = (string)($_POST['token'] ?? '');
         $customer = Customer::getByResetToken($token);
         if ($customer === null) {
@@ -166,11 +147,6 @@ class Account
 
     public function showAccount(array $params = []): void
     {
-        if (!Auth::isCustomer()) {
-            header('Location: /login');
-            exit;
-        }
-
         $customer = Customer::findById((int)Auth::getCustomerId());
         View::renderView('account/index', ['customer' => $customer]);
     }

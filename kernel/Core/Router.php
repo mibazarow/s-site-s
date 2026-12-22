@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Core;
 
+use Kernel\Core\Http\Request;
 use RuntimeException;
 
 /**
@@ -30,12 +31,31 @@ class Router
                     $this->error500("Маршрут $pattern указывает на несуществующий $class::$method");
                     return;
                 }
-                (new $class())->$method($params);
+                $handler = new ControllerHandler($class, $method, $params, $uri);
+                $pipeline = new MiddlewarePipeline($this->middleware($target[2] ?? []), $handler);
+                $pipeline->handle(Request::fromGlobals($path))->send();
                 return;
             }
         }
 
-        $this->renderNotFound();
+        $this->renderNotFound($uri);
+    }
+
+    /**
+     * Middleware маршрута: admin, customer, post, csrf, csrf_json.
+     *
+     * @return MiddlewareInterface[]
+     */
+    private function middleware(array $names): array
+    {
+        return array_map(static fn(string $name): MiddlewareInterface => match ($name) {
+            'admin' => new Middleware\AdminAuth(),
+            'customer' => new Middleware\CustomerAuth(),
+            'post' => new Middleware\PostMiddleware(),
+            'csrf' => new Middleware\CsrfMiddleware(),
+            'csrf_json' => new Middleware\CsrfMiddleware(true),
+            default => throw new \InvalidArgumentException("Неизвестный middleware: $name"),
+        }, $names);
     }
 
     /**
@@ -50,10 +70,12 @@ class Router
         return false;
     }
 
-    private function renderNotFound(): void
+    private function renderNotFound(string $uri): void
     {
-        http_response_code(404);
-        View::renderView('errors/404', [], 'themes/default');
+        Cache::renderPage($uri, static function (): void {
+            http_response_code(404);
+            View::renderView('errors/404', [], 'themes/default');
+        });
     }
 
     private function error500(string $message): void

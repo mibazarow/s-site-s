@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers\Admin;
 
-use Kernel\Core\Auth;
-use Kernel\Core\Csrf;
 use Kernel\Core\Upload;
 use Kernel\Core\View;
 use Kernel\Modules\Content\Models\Media as MediaModel;
@@ -21,20 +19,12 @@ class Media
 
     public function showMedia(array $params = []): void
     {
-        Auth::requireAdmin();
-
         $files = MediaModel::findAll('id DESC', self::LIST_LIMIT);
         View::renderWithLayout('media/index', ['files' => $files], 'kernel/Modules/Content/views', 'kernel/Modules/Main/views');
     }
 
     public function uploadMedia(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         if (!empty($_FILES['file']['name'])) {
             $saved = Upload::accept($_FILES['file'], self::ALLOWED, self::MAX_UPLOAD_BYTES, 'media', 'media-');
             if ($saved !== null) {
@@ -48,12 +38,6 @@ class Media
 
     public function deleteMedia(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         if ($id) {
             $row = MediaModel::findById($id);

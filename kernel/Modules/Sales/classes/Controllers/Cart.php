@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Kernel\Modules\Sales\Controllers;
 
 use Kernel\Core\Auth;
-use Kernel\Core\Csrf;
 use Kernel\Core\Mailer;
 use Kernel\Core\Settings;
 use Kernel\Core\View;
@@ -21,12 +20,6 @@ class Cart
     public function addToCart(array $params = []): void
     {
         header('Content-Type: application/json; charset=utf-8');
-
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            echo json_encode(['error' => 'csrf']);
-            return;
-        }
 
         $id = (int)($_POST['id'] ?? 0);
         $product = Product::getById($id);
@@ -49,11 +42,6 @@ class Cart
 
     public function updateCart(array $params = []): void
     {
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         $qty = (int)($_POST['qty'] ?? 0);
         if ($id > 0) {
@@ -66,11 +54,6 @@ class Cart
 
     public function removeFromCart(array $params = []): void
     {
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         if ($id > 0) {
             CartModel::removeProduct($id);
@@ -85,10 +68,6 @@ class Cart
         $items = CartModel::getItems();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-                http_response_code(403);
-                exit('Неверный CSRF-токен');
-            }
             if (empty($items)) {
                 header('Location: /korzina');
                 exit;

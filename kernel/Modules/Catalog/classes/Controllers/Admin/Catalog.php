@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Controllers\Admin;
 
-use Kernel\Core\Auth;
 use Kernel\Core\View;
 use Kernel\Modules\Catalog\Models\Category;
 use Kernel\Modules\Catalog\Models\Product;
@@ -15,8 +14,6 @@ class Catalog
 {
     public function showCatalog(array $params = []): void
     {
-        Auth::requireAdmin();
-
         $all = Category::getTreeRows();
         $byParent = [];
         foreach ($all as $row) {

@@ -13,19 +13,19 @@ return [
 
     // Бэк-офис: аутентификация админа
     '/admin/login'         => [Controllers\Admin\Auth::class, 'showLoginForm'],
-    '/admin/login/post'    => [Controllers\Admin\Auth::class, 'loginAdmin'],
-    '/admin/logout'        => [Controllers\Admin\Auth::class, 'logoutAdmin'],
-    '/admin/password'      => [Controllers\Admin\Auth::class, 'showPasswordForm'],
-    '/admin/password/save' => [Controllers\Admin\Auth::class, 'changePassword'],
+    '/admin/login/post'    => [Controllers\Admin\Auth::class, 'loginAdmin', ['post', 'csrf']],
+    '/admin/logout'        => [Controllers\Admin\Auth::class, 'logoutAdmin', ['admin', 'post', 'csrf']],
+    '/admin/password'      => [Controllers\Admin\Auth::class, 'showPasswordForm', ['admin']],
+    '/admin/password/save' => [Controllers\Admin\Auth::class, 'changePassword', ['admin', 'post', 'csrf']],
 
     // Бэк-офис: настройки
-    '/admin/settings'           => [Controllers\Admin\Settings::class, 'showSettings'],
-    '/admin/settings/save'      => [Controllers\Admin\Settings::class, 'saveSettings'],
-    '/admin/settings/test-email'=> [Controllers\Admin\Settings::class, 'sendTestEmail'],
+    '/admin/settings'           => [Controllers\Admin\Settings::class, 'showSettings', ['admin']],
+    '/admin/settings/save'      => [Controllers\Admin\Settings::class, 'saveSettings', ['admin', 'post', 'csrf']],
+    '/admin/settings/test-email'=> [Controllers\Admin\Settings::class, 'sendTestEmail', ['admin', 'post', 'csrf']],
 
     // Бэк-офис: бэкап и модули
-    '/admin/backup'          => [Controllers\Admin\Backup::class, 'downloadBackup'],
-    '/admin/modules'         => [Controllers\Admin\Modules::class, 'showModules'],
-    '/admin/modules/install' => [Controllers\Admin\Modules::class, 'installModule'],
-    '/admin/modules/toggle'  => [Controllers\Admin\Modules::class, 'toggleModule'],
+    '/admin/backup'          => [Controllers\Admin\Backup::class, 'downloadBackup', ['admin', 'post', 'csrf']],
+    '/admin/modules'         => [Controllers\Admin\Modules::class, 'showModules', ['admin']],
+    '/admin/modules/install' => [Controllers\Admin\Modules::class, 'installModule', ['admin', 'post', 'csrf']],
+    '/admin/modules/toggle'  => [Controllers\Admin\Modules::class, 'toggleModule', ['admin', 'post', 'csrf']],
 ];

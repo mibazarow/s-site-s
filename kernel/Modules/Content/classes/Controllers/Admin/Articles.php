@@ -3,9 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers\Admin;
 
-use Kernel\Core\Auth;
 use Kernel\Core\Cache;
-use Kernel\Core\Csrf;
 use Kernel\Core\Html;
 use Kernel\Core\Upload;
 use Kernel\Core\View;
@@ -22,8 +20,6 @@ class Articles
 
     public function showArticles(array $params = []): void
     {
-        Auth::requireAdmin();
-
         $cat = (int)($_GET['cat'] ?? 0);
 
         $flat = ArticleCategory::getTreeRows();
@@ -62,8 +58,6 @@ class Articles
      */
     public function getArticleData(array $params = []): void
     {
-        Auth::requireAdmin();
-
         $id = (int)($_GET['id'] ?? 0);
         $article = Article::findById($id);
         if ($article) {
@@ -76,12 +70,6 @@ class Articles
 
     public function saveArticle(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         $title = trim((string)($_POST['title'] ?? ''));
         $data = [
@@ -134,12 +122,6 @@ class Articles
 
     public function deleteArticle(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         $cat = (int)($_POST['cat'] ?? 0);
         Article::deleteRow($id);
@@ -150,12 +132,6 @@ class Articles
 
     public function saveArticleCategory(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         $name = trim((string)($_POST['name'] ?? ''));
         $parentId = (int)($_POST['parent_id'] ?? 0) ?: null;
@@ -185,12 +161,6 @@ class Articles
 
     public function deleteArticleCategory(array $params = []): void
     {
-        Auth::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $id = (int)($_POST['id'] ?? 0);
         // CASCADE снесёт поддерево; статьи останутся без категории (SET NULL)
         ArticleCategory::deleteRow($id);

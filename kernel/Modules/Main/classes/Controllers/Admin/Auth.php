@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Controllers\Admin;
 
-use Kernel\Core\Csrf;
 use Kernel\Core\LoginThrottle;
 use Kernel\Core\View;
 use Kernel\Core\Auth as AuthGuard;
@@ -27,11 +26,6 @@ class Auth
 
     public function loginAdmin(array $params = []): void
     {
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
         if (LoginThrottle::isBlocked('admin', $ip)) {
             View::renderView('login', ['error' => 'Слишком много неудачных попыток входа. Попробуйте через 15 минут.'], 'kernel/Modules/Main/views', false);
@@ -59,18 +53,11 @@ class Auth
 
     public function showPasswordForm(array $params = []): void
     {
-        AuthGuard::requireAdmin();
         View::renderView('password', ['error' => '', 'saved' => !empty($_GET['saved'])], 'kernel/Modules/Main/views');
     }
 
     public function changePassword(array $params = []): void
     {
-        AuthGuard::requireAdmin();
-        if (!Csrf::verifyToken($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            exit('Неверный CSRF-токен');
-        }
-
         $current = (string)($_POST['current'] ?? '');
         $new = (string)($_POST['password'] ?? '');
         $new2 = (string)($_POST['password2'] ?? '');

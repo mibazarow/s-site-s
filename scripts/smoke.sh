@@ -25,6 +25,9 @@ check / 200
 check /sitemap.xml 200
 check /robots.txt 200
 check /account 302
+check /korzina/add 405
+check /login/post 405
+check /logout 405
 
 if [ -n "$SID" ]; then
   check /admin 200 y

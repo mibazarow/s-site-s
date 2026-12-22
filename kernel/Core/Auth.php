@@ -30,14 +30,6 @@ class Auth
         unset($_SESSION['admin_id']);
     }
 
-    public static function requireAdmin(): void
-    {
-        if (!self::isAdmin()) {
-            header('Location: /admin/login');
-            exit;
-        }
-    }
-
     public static function getCustomerId(): ?int
     {
         return isset($_SESSION['customer_id']) ? (int)$_SESSION['customer_id'] : null;

@@ -53,7 +53,10 @@ $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($f
             <div class="mt-auto p-3 border-top admin-sidebar-footer">
                 <a href="/admin/password">Сменить пароль</a><br>
                 <a href="/" target="_blank">На сайт ↗</a><br>
-                <a href="/admin/logout">Выйти</a>
+                <form method="post" action="/admin/logout" class="d-inline">
+                    <input type="hidden" name="csrf" value="<?= Csrf::getToken() ?>">
+                    <button type="submit" class="btn btn-link p-0 text-decoration-none">Выйти</button>
+                </form>
             </div>
         </div>
     </aside>
