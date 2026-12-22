@@ -87,7 +87,13 @@ if ($view === 'kanban') {
                     <tr class="crm-row" data-order-open="<?= (int)$order['id'] ?>">
                         <td><?= e($order['number']) ?></td>
                         <td data-col="date"><?= e(date('d.m.Y H:i', strtotime($order['created_at']))) ?></td>
-                        <td><?= e($order['customer_name']) ?></td>
+                        <td>
+                            <?php if (!empty($order['customer_id'])): ?>
+                                <a class="customer-link" data-customer-open="<?= (int)$order['customer_id'] ?>" href="/admin/customers/view?id=<?= (int)$order['customer_id'] ?>"><?= e($order['customer_name']) ?></a>
+                            <?php else: ?>
+                                <?= e($order['customer_name']) ?>
+                            <?php endif; ?>
+                        </td>
                         <td data-col="phone"><?= e($order['phone']) ?></td>
                         <td data-col="email"><?= e($order['email']) ?></td>
                         <td data-col="address"><?= e($order['address']) ?></td>
@@ -120,7 +126,13 @@ if ($view === 'kanban') {
                                     <strong><?= e($order['number']) ?></strong>
                                     <span class="text-muted small"><?= e(date('d.m', strtotime($order['created_at']))) ?></span>
                                 </div>
-                                <div class="small"><?= e($order['customer_name']) ?></div>
+                                <div class="small">
+                                    <?php if (!empty($order['customer_id'])): ?>
+                                        <a class="customer-link" data-customer-open="<?= (int)$order['customer_id'] ?>" href="/admin/customers/view?id=<?= (int)$order['customer_id'] ?>"><?= e($order['customer_name']) ?></a>
+                                    <?php else: ?>
+                                        <?= e($order['customer_name']) ?>
+                                    <?php endif; ?>
+                                </div>
                                 <div class="d-flex justify-content-between align-items-center mt-1">
                                     <span class="small fw-semibold"><?= money($order['total']) ?></span>
                                     <a class="small" href="/admin/orders/view?id=<?= (int)$order['id'] ?>">открыть →</a>
@@ -311,6 +323,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('[data-order-open]').forEach(function (el) {
         el.addEventListener('click', function (e) {
+            // ссылка на клиента не должна открывать модалку заказа
+            if (e.target.closest('a.customer-link')) { return; }
             // карточка канбана: перетаскивание не должно открывать модалку
             if (el.dataset.dragged) { el.dataset.dragged = ''; return; }
             e.preventDefault();

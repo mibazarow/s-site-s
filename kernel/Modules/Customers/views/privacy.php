@@ -20,7 +20,7 @@
 
 <h2 class="h5 mb-2">Клиенты</h2>
 <div class="table-responsive mb-4">
-    <table class="table table-sm align-middle bg-body admin-table-wide">
+    <table class="table table-sm align-middle bg-body admin-table-wide admin-table-nowrap">
         <thead>
         <tr>
             <th>#</th>
@@ -36,7 +36,9 @@
         <?php foreach (($customers ?? []) as $c): ?>
             <tr>
                 <td><?= (int)$c['id'] ?></td>
-                <td><?= e($c['name'] ?? '') ?></td>
+                <td>
+                    <a class="customer-link" data-customer-open="<?= (int)$c['id'] ?>" href="/admin/customers/view?id=<?= (int)$c['id'] ?>"><?= e($c['name'] ?? '') ?></a>
+                </td>
                 <td><?= e($c['email'] ?? '') ?></td>
                 <td><?= e($c['phone'] ?? '') ?></td>
                 <td><?= (int)$c['orders_count'] ?></td>
@@ -66,7 +68,7 @@
 
 <h2 class="h5 mb-2">Журнал согласий</h2>
 <div class="table-responsive">
-    <table class="table table-sm align-middle bg-body admin-table-wide">
+    <table class="table table-sm align-middle bg-body admin-table-wide admin-table-nowrap">
         <thead>
         <tr>
             <th>#</th>
@@ -86,7 +88,9 @@
                 <td><?= e($s['created_at'] ?? '') ?></td>
                 <td><?= $s['kind'] === 'registration' ? 'Регистрация' : 'Оформление заказа' ?></td>
                 <td>
-                    <?php if (!empty($s['customer_name']) || !empty($s['customer_email'])): ?>
+                    <?php if (!empty($s['customer_id'])): ?>
+                        <a class="customer-link" data-customer-open="<?= (int)$s['customer_id'] ?>" href="/admin/customers/view?id=<?= (int)$s['customer_id'] ?>"><?= e($s['customer_name'] ?? '') ?> <?= e($s['customer_email'] ?? '') ?></a>
+                    <?php elseif (!empty($s['customer_name']) || !empty($s['customer_email'])): ?>
                         <?= e($s['customer_name'] ?? '') ?> <?= e($s['customer_email'] ?? '') ?>
                     <?php else: ?>
                         <span class="text-body-secondary">—</span>

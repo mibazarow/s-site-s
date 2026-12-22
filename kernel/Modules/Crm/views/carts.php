@@ -41,7 +41,14 @@ $tabs = ['abandoned' => 'Брошенные', 'converted' => 'Конвертир
                 <tr>
                     <td class="small text-nowrap"><?= e(date('d.m.Y H:i', strtotime((string)$c['updated_at']))) ?></td>
                     <td class="small">
-                        <?= $c['email'] !== null && $c['email'] !== '' ? e($c['email']) : '<span class="text-muted">гость (email не оставлен)</span>' ?>
+                        <?php if (!empty($c['customer_id'])): ?>
+                            <a class="customer-link" data-customer-open="<?= (int)$c['customer_id'] ?>" href="/admin/customers/view?id=<?= (int)$c['customer_id'] ?>"><?= e((string)$c['customer_name']) ?></a>
+                            <?php if ($c['email'] !== null && $c['email'] !== ''): ?><div class="text-muted"><?= e($c['email']) ?></div><?php endif; ?>
+                        <?php elseif ($c['email'] !== null && $c['email'] !== ''): ?>
+                            <?= e($c['email']) ?>
+                        <?php else: ?>
+                            <span class="text-muted">гость (email не оставлен)</span>
+                        <?php endif; ?>
                     </td>
                     <td class="small">
                         <?php if ($c['items'] === []): ?>

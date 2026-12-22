@@ -13,7 +13,7 @@
 
 ```
 Main/
-  module.php          манифест (admin_menu_groups: CRM, Контент; admin_menu: Настройки, Модули)
+  module.php          манифест (admin_menu_groups: CRM, Контент, Настройки; пункты настроек и Модулей)
   routes.php          маршруты: раздача загрузок + бэк-офис
   classes/
     Models/
@@ -45,8 +45,9 @@ Main/
 
 Системное: `/uploads/{dir}/{file}`.
 Бэк-офис: `/admin/login`, `/admin/login/post`, `/admin/logout`, `/admin/password`,
-`/admin/password/save`, `/admin/settings`, `/admin/settings/save`, `/admin/settings/test-email`,
-`/admin/backup`, `/admin/modules`, `/admin/modules/install`, `/admin/modules/toggle`.
+`/admin/password/save`, `/admin/settings`, `/admin/settings/smtp`, `/admin/settings/crm`,
+`/admin/settings/save`, `/admin/settings/test-email`, `/admin/backup`, `/admin/modules`,
+`/admin/modules/install`, `/admin/modules/toggle`.
 
 ## Как добавляется новый модуль
 

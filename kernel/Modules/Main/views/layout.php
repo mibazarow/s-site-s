@@ -19,6 +19,9 @@ $isActive = static function (string $prefix) use ($path): bool {
     if ($prefix === '/admin') {
         return $path === '/admin' || $path === '/admin/' || str_starts_with($path, '/admin/orders');
     }
+    if ($prefix === '/admin/settings') {
+        return $path === '/admin/settings' || $path === '/admin/settings/';
+    }
     return str_starts_with($path, $prefix);
 };
 $isGroupActive = static function (array $item) use ($isActive): bool {
@@ -103,5 +106,6 @@ $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($f
     </div>
 </div>
 <script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<?php require __DIR__ . '/partials/customer-modal.php'; ?>
 </body>
 </html>

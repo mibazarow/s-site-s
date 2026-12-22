@@ -201,9 +201,10 @@ class GuestCart
         };
         $carts = Database::getConnection()->query(
             "SELECT c.id, c.token, c.email, c.created_at, c.updated_at, c.converted_order_id,
-                    o.number AS order_number
+                    o.number AS order_number, a.id AS customer_id, a.name AS customer_name
              FROM sales_guest_carts c
              LEFT JOIN sales_orders o ON o.id = c.converted_order_id
+             LEFT JOIN customers_accounts a ON a.email = c.email
              WHERE $where
              ORDER BY c.updated_at DESC
              LIMIT " . max(1, $limit)

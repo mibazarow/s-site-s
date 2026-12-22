@@ -36,7 +36,7 @@ $tabs = ['active' => 'Активные', 'overdue' => 'Просроченные'
                     <td><?= $done ? '<s>' : '' ?><?= e($t['text']) ?><?= $done ? '</s>' : '' ?></td>
                     <td class="small">
                         <?php if ($t['customer_id']): ?>
-                            <a href="/admin/customers/view?id=<?= (int)$t['customer_id'] ?>"><?= e((string)($t['customer_name'] ?: $t['customer_email'] ?: '№' . $t['customer_id'])) ?></a>
+                            <a class="customer-link" data-customer-open="<?= (int)$t['customer_id'] ?>" href="/admin/customers/view?id=<?= (int)$t['customer_id'] ?>"><?= e((string)($t['customer_name'] ?: $t['customer_email'] ?: '№' . $t['customer_id'])) ?></a>
                         <?php else: ?>—<?php endif; ?>
                     </td>
                     <td class="small">

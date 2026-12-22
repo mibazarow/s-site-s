@@ -20,6 +20,8 @@ return [
 
     // Бэк-офис: настройки
     '/admin/settings'           => [Controllers\Admin\Settings::class, 'showSettings', ['admin']],
+    '/admin/settings/smtp'      => [Controllers\Admin\Settings::class, 'showSmtpSettings', ['admin']],
+    '/admin/settings/crm'       => [Controllers\Admin\Settings::class, 'showCrmSettings', ['admin']],
     '/admin/settings/save'      => [Controllers\Admin\Settings::class, 'saveSettings', ['admin', 'post', 'csrf']],
     '/admin/settings/test-email'=> [Controllers\Admin\Settings::class, 'sendTestEmail', ['admin', 'post', 'csrf']],
 

@@ -35,6 +35,9 @@ if [ -n "$SID" ]; then
   check /admin/pages 200 y
   check /admin/media 200 y
   check /admin/settings 200 y
+  check /admin/settings/smtp 200 y
+  check /admin/settings/crm 200 y
+  check /admin/modules 200 y
   check /admin/password 200 y
   check /admin/orders/view?id=1 200 y
   check /admin/properties/create 405 y
@@ -48,6 +51,8 @@ if [ -n "$SID" ]; then
 else
   check /admin 302
   check /admin/settings 302
+  check /admin/settings/smtp 302
+  check /admin/settings/crm 302
   check /admin/customers 302
   check /admin/analytics 302
 fi

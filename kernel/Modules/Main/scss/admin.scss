@@ -348,6 +348,10 @@ body.admin-body {
   outline-offset: 2px;
 }
 
+.admin-main .customer-link {
+  display: inline-block;
+}
+
 .admin-main .form-label,
 .login-card .form-label {
   margin-bottom: 6px;
@@ -474,6 +478,14 @@ body.admin-body {
 
 .admin-main .table-responsive > .table { min-width: 640px; }
 .admin-main .table-responsive > .admin-table-wide { min-width: 1080px; }
+
+// Широкие таблицы прокручиваются по горизонтали, текст в ячейках не переносится.
+.admin-main .table.admin-table-nowrap > thead > tr > th,
+.admin-main .table.admin-table-nowrap > tbody > tr > td,
+.admin-main .table.admin-table-nowrap > tfoot > tr > th {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
 
 .admin-main .list-group-item {
   padding: 13px 16px;

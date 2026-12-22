@@ -9,35 +9,63 @@ use Kernel\Core\Upload;
 use Kernel\Core\View;
 
 /**
- * Админка Main: настройки сайта (контакты, доставка, акцент, SMTP, логотип/favicon).
+ * Админка Main: отдельные настройки сайта, SMTP и CRM.
  * Хранение — main_settings; чтение — Kernel\Core\Settings (кеш в storage/cache).
  */
 class Settings
 {
     private const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
-    private const KEYS = [
-        'site_name' => 'Название сайта',
-        'site_email' => 'Email продавца',
-        'phone' => 'Телефон',
-        'address' => 'Адрес',
-        'delivery_price' => 'Стоимость доставки, ₽',
-        'delivery_method' => 'Способ доставки',
-        'accent_color' => 'Акцентный цвет',
-        'crm_new_days' => 'CRM: окно «новизны» и «уснул», дней',
-        'crm_vip_sum' => 'CRM: порог VIP, ₽',
-        'smtp_host' => 'SMTP-хост (пусто — fallback на mail())',
-        'smtp_port' => 'SMTP-порт',
-        'smtp_user' => 'SMTP-логин',
-        'smtp_pass' => 'SMTP-пароль',
-        'smtp_encryption' => 'Шифрование (tls / ssl / пусто)',
-        'smtp_from_email' => 'Email отправителя (пусто — site_email)',
-    ];
+    /**
+     * Поля каждого экрана настроек. Ключи совпадают с main_settings.
+     */
+    private static function keysFor(string $section): array
+    {
+        return match ($section) {
+            'smtp' => [
+                'smtp_host' => 'SMTP-хост (пусто — fallback на mail())',
+                'smtp_port' => 'SMTP-порт',
+                'smtp_user' => 'SMTP-логин',
+                'smtp_pass' => 'SMTP-пароль',
+                'smtp_encryption' => 'Шифрование (tls / ssl / пусто)',
+                'smtp_from_email' => 'Email отправителя (пусто — site_email)',
+            ],
+            'crm' => [
+                'crm_new_days' => 'Окно «новизны» и «уснул», дней',
+                'crm_vip_sum' => 'Порог VIP, ₽',
+            ],
+            default => [
+                'site_name' => 'Название сайта',
+                'site_email' => 'Email продавца',
+                'phone' => 'Телефон',
+                'address' => 'Адрес',
+                'delivery_price' => 'Стоимость доставки, ₽',
+                'delivery_method' => 'Способ доставки',
+                'accent_color' => 'Акцентный цвет',
+            ],
+        };
+    }
 
     public function showSettings(array $params = []): void
     {
+        $this->showSection('site');
+    }
+
+    public function showSmtpSettings(array $params = []): void
+    {
+        $this->showSection('smtp');
+    }
+
+    public function showCrmSettings(array $params = []): void
+    {
+        $this->showSection('crm');
+    }
+
+    private function showSection(string $section): void
+    {
         View::renderWithLayout('settings/index', [
-            'labels' => self::KEYS,
+            'section' => $section,
+            'labels' => self::keysFor($section),
             'values' => SettingsStore::getAll(),
             'saved' => !empty($_GET['saved']),
             'test' => $_GET['test'] ?? '',
@@ -47,27 +75,41 @@ class Settings
 
     public function saveSettings(array $params = []): void
     {
+        $section = (string)($_POST['section'] ?? 'site');
+        if (!in_array($section, ['site', 'smtp', 'crm'], true)) {
+            $section = 'site';
+        }
+
+        // Сохраняем все пришедшие известные поля: старая форма без section тоже работает.
         $pairs = [];
-        foreach (array_keys(self::KEYS) as $key) {
+        $allKeys = array_merge(self::keysFor('site'), self::keysFor('smtp'), self::keysFor('crm'));
+        foreach (array_keys($allKeys) as $key) {
             if (isset($_POST[$key])) {
                 $pairs[$key] = trim((string)$_POST[$key]);
             }
         }
         SettingsStore::saveAll($pairs);
 
-        // Логотип и favicon (SPEC п.5): загрузка файла + сохранение пути
-        $this->saveUpload('logo', 'logo_path');
-        $this->saveUpload('favicon', 'favicon_path');
+        if ($section === 'site') {
+            // Логотип и favicon (SPEC п.5): загрузка файла + сохранение пути
+            $this->saveUpload('logo', 'logo_path');
+            $this->saveUpload('favicon', 'favicon_path');
+        }
 
         SettingsStore::clearCache();
         // кеш: настройки видны во всех публичных страницах (шапка, подвал, мета)
         \Kernel\Core\Cache::invalidateTags('settings');
-        header('Location: /admin/settings?saved=1');
+        $locations = [
+            'site' => '/admin/settings',
+            'smtp' => '/admin/settings/smtp',
+            'crm' => '/admin/settings/crm',
+        ];
+        header('Location: ' . $locations[$section] . '?saved=1');
         exit;
     }
 
     /**
-     * Загружает изображение (логотип/favicon): проверка MIME и лимита 5 МБ, своё имя, путь в настройки.
+     * Загружает изображение (логотип/favicon): проверка MIME и лимит 5 МБ, своё имя, путь в настройки.
      * SVG не принимается (риск XSS при отдаче из того же домена).
      */
     private function saveUpload(string $field, string $settingKey): void
@@ -90,15 +132,15 @@ class Settings
     {
         $to = SettingsStore::getSetting('site_email', '');
         if ($to === '') {
-            header('Location: /admin/settings?test=error&msg=' . urlencode('Сначала укажите email продавца (site_email) и сохраните'));
+            header('Location: /admin/settings/smtp?test=error&msg=' . urlencode('Сначала укажите email продавца и сохраните его в основных настройках'));
             exit;
         }
 
         $ok = Mailer::sendMail($to, 'Тестовое письмо — ' . SettingsStore::getSetting('site_name', ''), '<p>Если вы получили это письмо, почта настроена верно.</p>');
         if ($ok) {
-            header('Location: /admin/settings?test=ok');
+            header('Location: /admin/settings/smtp?test=ok');
         } else {
-            header('Location: /admin/settings?test=error&msg=' . urlencode(Mailer::getLastError()));
+            header('Location: /admin/settings/smtp?test=error&msg=' . urlencode(Mailer::getLastError()));
         }
         exit;
     }

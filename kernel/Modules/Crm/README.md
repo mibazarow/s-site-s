@@ -58,7 +58,7 @@ Crm/
 - **Sales\Orders**: карточка заказа показывает заметки клиента и даёт быстрые заметку/задачу.
 - **Customers**: обезличивание/удаление клиента чистит CRM-данные (`Customer::deletePersonalData`).
 - **Page cache**: обход по cookie гостевой корзины `SSITE_CART` (Kernel\Core\Cache).
-- **Пороги сегментов**: настройки `crm_new_days`, `crm_vip_sum` (админка → Настройки сайта).
+- **Пороги сегментов**: настройки `crm_new_days`, `crm_vip_sum` (админка → Настройки → CRM).
 - **Уведомления**: смена статуса заказа → `Mailer::notifyStatusChange` (молчит при Mailer::ENABLED = false, решение 22).
 
 ## Зависимости

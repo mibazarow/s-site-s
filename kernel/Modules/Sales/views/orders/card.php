@@ -20,7 +20,7 @@
         <div class="row g-2 small">
             <div class="col-md-6"><strong>Клиент:</strong>
                 <?php if (!empty($order['customer_id'])): ?>
-                    <a href="/admin/customers/view?id=<?= (int)$order['customer_id'] ?>"><?= e($order['customer_name']) ?></a>
+                    <a class="customer-link" data-customer-open="<?= (int)$order['customer_id'] ?>" href="/admin/customers/view?id=<?= (int)$order['customer_id'] ?>"><?= e($order['customer_name']) ?></a>
                 <?php else: ?>
                     <?= e($order['customer_name']) ?> <span class="text-muted">(гость)</span>
                 <?php endif; ?>

@@ -54,7 +54,7 @@ foreach (($tags ?? []) as $t) {
 
 <div class="card">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 admin-table-wide">
+        <table class="table table-hover align-middle mb-0 admin-table-wide admin-table-nowrap">
             <thead class="table-light">
             <tr>
                 <th>Имя</th><th>Email</th><th>Телефон</th><th>Заказы</th>
@@ -68,7 +68,13 @@ foreach (($tags ?? []) as $t) {
                 $avg = $paid > 0 ? (float)$c['ltv'] / $paid : 0.0;
                 ?>
                 <tr>
-                    <td><?= $c['name'] !== '' && $c['name'] !== null ? e($c['name']) : '<span class="text-muted">—</span>' ?></td>
+                    <td>
+                        <?php if ($c['name'] !== '' && $c['name'] !== null): ?>
+                            <a class="customer-link" data-customer-open="<?= (int)$c['id'] ?>" href="/admin/customers/view?id=<?= (int)$c['id'] ?>"><?= e($c['name']) ?></a>
+                        <?php else: ?>
+                            <span class="text-muted">—</span>
+                        <?php endif; ?>
+                    </td>
                     <td class="small"><?= e($c['email']) ?></td>
                     <td class="small"><?= e((string)$c['phone']) ?></td>
                     <td><?= (int)$c['orders_count'] ?> <span class="text-muted small">(выкуп. <?= $paid ?>)</span></td>
