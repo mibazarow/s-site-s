@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Kernel\Modules\Main\Controllers\Admin;
 
 use Kernel\Core\Csrf;
+use Kernel\Core\LoginThrottle;
 use Kernel\Core\View;
 use Kernel\Core\Auth as AuthGuard;
 use Kernel\Modules\Main\Models\AdminUser;
@@ -31,13 +32,21 @@ class Auth
             exit('Неверный CSRF-токен');
         }
 
+        $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+        if (LoginThrottle::isBlocked('admin', $ip)) {
+            View::renderView('login', ['error' => 'Слишком много неудачных попыток входа. Попробуйте через 15 минут.'], 'kernel/Modules/Main/views', false);
+            return;
+        }
+
         $user = AdminUser::verifyPassword(trim($_POST['login'] ?? ''), (string)($_POST['password'] ?? ''));
         if ($user) {
+            LoginThrottle::reset('admin', $ip);
             AuthGuard::setAdmin((int)$user['id']);
             header('Location: /admin');
             exit;
         }
 
+        LoginThrottle::recordFailure('admin', $ip);
         View::renderView('login', ['error' => 'Неверный логин или пароль'], 'kernel/Modules/Main/views', false);
     }
 

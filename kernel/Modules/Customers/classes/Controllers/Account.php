@@ -5,6 +5,7 @@ namespace Kernel\Modules\Customers\Controllers;
 
 use Kernel\Core\Auth;
 use Kernel\Core\Csrf;
+use Kernel\Core\LoginThrottle;
 use Kernel\Core\Mailer;
 use Kernel\Core\Settings;
 use Kernel\Core\View;
@@ -71,14 +72,22 @@ class Account
             exit('Неверный CSRF-токен');
         }
 
+        $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+        if (LoginThrottle::isBlocked('customer', $ip)) {
+            View::renderView('account/login', ['error' => 'Слишком много неудачных попыток входа. Попробуйте через 15 минут.']);
+            return;
+        }
+
         $customer = Customer::verifyPassword(trim($_POST['email'] ?? ''), (string)($_POST['password'] ?? ''));
         if ($customer) {
+            LoginThrottle::reset('customer', $ip);
             Auth::setCustomer((int)$customer['id']);
             Cart::migrateGuestCart((int)$customer['id']);
             header('Location: /account');
             exit;
         }
 
+        LoginThrottle::recordFailure('customer', $ip);
         View::renderView('account/login', ['error' => 'Неверный email или пароль']);
     }
 

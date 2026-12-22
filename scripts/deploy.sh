@@ -11,6 +11,7 @@ rsync -az --delete \
   --exclude 'storage/uploads' \
   --exclude 'storage/backups' \
   --exclude 'storage/cache' \
+  --exclude 'storage/rate_limit' \
   --exclude 'config/config.php' \
   --exclude 'public/install' \
   --exclude 'public/sitemap.xml' \
