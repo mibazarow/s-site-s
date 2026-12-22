@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace Kernel\Modules\Sales\Controllers\Admin;
 
 use Kernel\Core\Database;
+use Kernel\Core\Mailer;
 use Kernel\Core\View;
+use Kernel\Modules\Crm\Models\Note;
 use Kernel\Modules\Sales\Models\Order;
 
 /**
@@ -33,6 +35,7 @@ class Orders
         View::renderWithLayout('orders/view', [
             'order' => $order,
             'items' => Order::getItems($id),
+            'customerNotes' => self::customerNotes($order),
         ], 'kernel/Modules/Sales/views', 'kernel/Modules/Main/views');
     }
 
@@ -48,7 +51,20 @@ class Orders
             exit('Заказ не найден');
         }
 
-        View::renderView('orders/card', ['order' => $order, 'items' => Order::getItems($id)], 'kernel/Modules/Sales/views', false);
+        View::renderView('orders/card', [
+            'order' => $order,
+            'items' => Order::getItems($id),
+            'customerNotes' => self::customerNotes($order),
+        ], 'kernel/Modules/Sales/views', false);
+    }
+
+    /**
+     * Последние заметки клиента заказа для карточки (crm.md п.3.2); пусто для гостевых заказов.
+     */
+    private static function customerNotes(array $order): array
+    {
+        $customerId = (int)($order['customer_id'] ?? 0);
+        return $customerId > 0 ? Note::forCustomer($customerId, 3) : [];
     }
 
     public function updateOrderStatus(array $params = []): void
@@ -60,6 +76,9 @@ class Orders
             exit;
         }
 
+        $order = Order::findById($id);
+        $statusChanged = $order !== null && $order['status'] !== $status;
+
         $pdo = Database::getConnection();
         $pdo->beginTransaction();
         try {
@@ -70,6 +89,11 @@ class Orders
         } catch (\Throwable $ex) {
             $pdo->rollBack();
             throw $ex;
+        }
+
+        // письмо о смене статуса — после commit, ошибки почты статус не меняют (crm.md п.3.7)
+        if ($statusChanged && Mailer::ENABLED && $order !== null) {
+            Mailer::notifyStatusChange($order, $status);
         }
 
         header('Location: /admin/orders/view?id=' . $id);
@@ -93,6 +117,9 @@ class Orders
             'comment' => trim((string)($_POST['comment'] ?? '')),
         ];
 
+        $order = Order::findById($id);
+        $statusChanged = $order !== null && $order['status'] !== $status;
+
         $pdo = Database::getConnection();
         $pdo->beginTransaction();
         try {
@@ -102,6 +129,11 @@ class Orders
         } catch (\Throwable $ex) {
             $pdo->rollBack();
             throw $ex;
+        }
+
+        // письмо о смене статуса — с уже обновлёнными контактами (crm.md п.3.7)
+        if ($statusChanged && Mailer::ENABLED && $order !== null) {
+            Mailer::notifyStatusChange(array_merge($order, $fields), $status);
         }
 
         // возврат: в модалку CRM (back — текущий URL админки) или на полную страницу

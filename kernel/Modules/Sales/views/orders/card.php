@@ -18,7 +18,13 @@
 <div class="card mb-3">
     <div class="card-body py-3">
         <div class="row g-2 small">
-            <div class="col-md-6"><strong>Клиент:</strong> <?= e($order['customer_name']) ?></div>
+            <div class="col-md-6"><strong>Клиент:</strong>
+                <?php if (!empty($order['customer_id'])): ?>
+                    <a href="/admin/customers/view?id=<?= (int)$order['customer_id'] ?>"><?= e($order['customer_name']) ?></a>
+                <?php else: ?>
+                    <?= e($order['customer_name']) ?> <span class="text-muted">(гость)</span>
+                <?php endif; ?>
+            </div>
             <div class="col-md-6"><strong>Телефон:</strong> <?= e($order['phone']) ?></div>
             <div class="col-md-6"><strong>Email:</strong> <?= e($order['email']) ?></div>
             <div class="col-12"><strong>Адрес:</strong> <?= e($order['address']) ?></div>
@@ -28,6 +34,59 @@
         </div>
     </div>
 </div>
+
+<?php if (!empty($order['customer_id'])): ?>
+    <?php
+    $custId = (int)$order['customer_id'];
+    $backUrl = '/admin/orders/view?id=' . (int)$order['id'];
+    ?>
+    <div class="card mb-3">
+        <div class="card-body py-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-semibold small">Заметки клиента</span>
+                <a class="small" href="/admin/customers/view?id=<?= $custId ?>">Карточка клиента →</a>
+            </div>
+            <?php if (!empty($customerNotes)): ?>
+                <ul class="list-group list-group-flush mb-2">
+                    <?php foreach ($customerNotes as $n): ?>
+                        <li class="list-group-item px-0 py-1 small">
+                            <?= nl2br(e($n['text'])) ?>
+                            <span class="text-muted">— <?= e(date('d.m.Y H:i', strtotime((string)$n['created_at']))) ?><?= !empty($n['author']) ? ', ' . e($n['author']) : '' ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else: ?>
+                <p class="text-muted small mb-2">Заметок пока нет.</p>
+            <?php endif; ?>
+            <form method="post" action="/admin/customers/note" class="row g-2 mb-2">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="customer_id" value="<?= $custId ?>">
+                <input type="hidden" name="back" value="<?= e($backUrl) ?>">
+                <div class="col-md-9">
+                    <input type="text" class="form-control form-control-sm" name="text" placeholder="Быстрая заметка о клиенте" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-outline-primary btn-sm w-100">Добавить заметку</button>
+                </div>
+            </form>
+            <form method="post" action="/admin/tasks/add" class="row g-2">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="customer_id" value="<?= $custId ?>">
+                <input type="hidden" name="order_id" value="<?= (int)$order['id'] ?>">
+                <input type="hidden" name="back" value="<?= e($backUrl) ?>">
+                <div class="col-md-5">
+                    <input type="text" class="form-control form-control-sm" name="text" placeholder="Задача: перезвонить, проверить оплату…" required>
+                </div>
+                <div class="col-md-4">
+                    <input type="datetime-local" class="form-control form-control-sm" name="due_at">
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-outline-primary btn-sm w-100">Поставить задачу</button>
+                </div>
+            </form>
+        </div>
+    </div>
+<?php endif; ?>
 
 <h3 class="h6 mb-2">Состав</h3>
 <div class="card mb-3">

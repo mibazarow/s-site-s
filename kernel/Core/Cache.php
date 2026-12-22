@@ -104,7 +104,7 @@ class Cache
             || str_starts_with($path, '/uploads')
             || !empty($_SESSION['admin_id'])
             || !empty($_SESSION['customer_id'])
-            || !empty($_SESSION['cart'])) {
+            || !empty($_COOKIE['SSITE_CART'])) { // cookie гостевой корзины (Sales\GuestCart): счётчик корзины персонален
             $render();
             return;
         }

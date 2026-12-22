@@ -8,8 +8,9 @@ use Kernel\Core\Database;
 use Kernel\Modules\Catalog\Models\Product;
 
 /**
- * Корзина (модуль Sales): гость — сессия, авторизованный — БД (sales_cart_items).
- * Данные товаров берёт из публичного API Catalog (Product::byIds).
+ * Корзина (модуль Sales): гость — БД через GuestCart (crm.md п.3.5,
+ * корзина переживает закрытие браузера), авторизованный — sales_cart_items.
+ * Данные товаров берёт из публичного API Catalog (Product::getByIds).
  * При входе гостевая корзина мигрирует в аккаунт (SPEC п.4.7).
  */
 class Cart
@@ -22,11 +23,8 @@ class Cart
             $stmt->execute([$cid]);
             return (int)$stmt->fetchColumn();
         }
-        $n = 0;
-        foreach (($_SESSION['cart'] ?? []) as $qty) {
-            $n += (int)$qty;
-        }
-        return $n;
+        $token = GuestCart::tokenFromCookie();
+        return $token !== null ? GuestCart::countItems($token) : 0;
     }
 
     public static function getItems(): array
@@ -51,8 +49,9 @@ class Cart
             return $result;
         }
 
-        $items = $_SESSION['cart'] ?? [];
-        if (!$items) {
+        $token = GuestCart::tokenFromCookie();
+        $items = $token !== null ? GuestCart::items($token) : [];
+        if ($items === []) {
             return [];
         }
         $result = [];
@@ -73,17 +72,29 @@ class Cart
             )->execute([$cid, $productId, $qty]);
             return;
         }
-        $_SESSION['cart'][$productId] = (int)(($_SESSION['cart'][$productId] ?? 0) + $qty);
+        GuestCart::addItem(self::guestToken(), $productId, $qty);
     }
 
-    public static function clearCart(): void
+    /**
+     * Очистка корзины. Для гостя с $orderId — корзина считается конвертированной
+     * (связь с заказом, crm.md п.3.5); без заказа — просто удаляет позиции.
+     */
+    public static function clearCart(?int $orderId = null): void
     {
         $cid = Auth::getCustomerId();
         if ($cid) {
             Database::getConnection()->prepare('DELETE FROM sales_cart_items WHERE customer_id = ?')->execute([$cid]);
             return;
         }
-        unset($_SESSION['cart']);
+        $token = GuestCart::tokenFromCookie();
+        if ($token === null) {
+            return;
+        }
+        if ($orderId !== null) {
+            GuestCart::markConverted($token, $orderId);
+        } else {
+            GuestCart::clearItems($token);
+        }
     }
 
     public static function updateQuantity(int $productId, int $qty): void
@@ -99,11 +110,7 @@ class Cart
                 ->execute([$qty, $cid, $productId]);
             return;
         }
-        if ($qty <= 0) {
-            unset($_SESSION['cart'][$productId]);
-            return;
-        }
-        $_SESSION['cart'][$productId] = $qty;
+        GuestCart::setItemQty(self::guestToken(), $productId, $qty);
     }
 
     public static function removeProduct(int $productId): void
@@ -116,17 +123,36 @@ class Cart
      */
     public static function migrateGuestCart(int $customerId): void
     {
-        $guest = $_SESSION['cart'] ?? [];
-        if (!$guest) {
+        $token = GuestCart::tokenFromCookie();
+        if ($token === null) {
             return;
         }
-        $stmt = Database::getConnection()->prepare(
-            'INSERT INTO sales_cart_items (customer_id, product_id, qty) VALUES (?, ?, ?)
-             ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)'
-        );
-        foreach ($guest as $productId => $qty) {
-            $stmt->execute([$customerId, (int)$productId, (int)$qty]);
+        $pdo = Database::getConnection();
+        $pdo->beginTransaction();
+        try {
+            $guest = GuestCart::takeForMigration($token);
+            if ($guest !== []) {
+                $stmt = $pdo->prepare(
+                    'INSERT INTO sales_cart_items (customer_id, product_id, qty) VALUES (?, ?, ?)
+                     ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)'
+                );
+                foreach ($guest as $productId => $qty) {
+                    $stmt->execute([$customerId, (int)$productId, (int)$qty]);
+                }
+            }
+            $pdo->commit();
+            GuestCart::clearCookie();
+        } catch (\Throwable $ex) {
+            $pdo->rollBack();
+            throw $ex;
         }
-        unset($_SESSION['cart']);
+    }
+
+    /**
+     * Токен текущей гостевой корзины; при первом добавлении выдаётся новый (cookie).
+     */
+    private static function guestToken(): string
+    {
+        return GuestCart::tokenFromCookie() ?? GuestCart::issueToken();
     }
 }

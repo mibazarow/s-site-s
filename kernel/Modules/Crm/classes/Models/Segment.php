@@ -1,0 +1,67 @@
+<?php
+declare(strict_types=1);
+
+namespace Kernel\Modules\Crm\Models;
+
+use Kernel\Core\Settings;
+
+/**
+ * Автосегментация клиентов по статистике заказов (crm.md п.3.3).
+ * Сегменты не пересекаются и в БД не хранятся — вычисляются на лету.
+ * Приоритет: VIP > Разовый > Новый > Уснувший > Постоянный > Нет заказов.
+ */
+class Segment
+{
+    public const TITLES = [
+        'vip' => 'VIP',
+        'one_time' => 'Разовый',
+        'new' => 'Новый',
+        'dormant' => 'Уснувший',
+        'regular' => 'Постоянный',
+        'none' => 'Без заказов',
+    ];
+
+    /**
+     * Пороги из настроек сайта: окно «новизны» в днях и сумма VIP (crm.md п.3.3).
+     *
+     * @return array{0: int, 1: float}
+     */
+    public static function thresholds(): array
+    {
+        $days = (int)Settings::getSetting('crm_new_days', '90');
+        $sum = (float)str_replace(',', '.', Settings::getSetting('crm_vip_sum', '30000'));
+        return [max(1, $days), max(0.0, $sum)];
+    }
+
+    /**
+     * Сегмент клиента (чистая функция — покрыта юнит-тестами).
+     *
+     * @param int $paidOrders число не отменённых заказов
+     * @param float $ltv сумма не отменённых заказов
+     * @param string|null $first дата первого заказа (Y-m-d H:i:s) или null
+     * @param string|null $last дата последнего заказа или null
+     * @param int $newDays окно «новизны», дней
+     * @param float $vipSum порог VIP
+     * @param int|null $now текущий timestamp (для тестов)
+     */
+    public static function classify(int $paidOrders, float $ltv, ?string $first, ?string $last, int $newDays, float $vipSum, ?int $now = null): string
+    {
+        if ($paidOrders === 0) {
+            return 'none';
+        }
+        if ($ltv >= $vipSum) {
+            return 'vip';
+        }
+        $now ??= time();
+        $threshold = $now - $newDays * 86400;
+        $firstTs = $first !== null ? (int)strtotime($first) : 0;
+        $lastTs = $last !== null ? (int)strtotime($last) : 0;
+
+        if ($paidOrders === 1) {
+            // один заказ: свежий — новый, старый — разовый (не вернулся)
+            return $firstTs >= $threshold ? 'new' : 'one_time';
+        }
+        // два и более: давно не заказывал — уснувший, иначе постоянный
+        return $lastTs < $threshold ? 'dormant' : 'regular';
+    }
+}

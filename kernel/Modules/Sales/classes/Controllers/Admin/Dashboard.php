@@ -7,7 +7,7 @@ use Kernel\Core\View;
 use Kernel\Modules\Sales\Models\Order;
 
 /**
- * Админка Sales: CRM — список заказов с фильтром по статусу, канбан/таблица,
+ * Админка Sales: список заказов с фильтром по статусу, канбан/таблица,
  * кнопки регенерации sitemap и бэкапа (формы ведут в маршруты Main/Content).
  */
 class Dashboard

@@ -106,7 +106,8 @@ class Cart
                 ));
                 // фиксируем факт согласия на обработку ПДн (SPEC решение 23)
                 Consent::logConsent(Auth::getCustomerId(), $orderId, 'checkout');
-                CartModel::clearCart();
+                // гостевая корзина помечается конвертированной (crm.md п.3.5)
+                CartModel::clearCart($orderId);
                 $order = Order::getByNumber('ЕЛ-' . str_pad((string)$orderId, 6, '0', STR_PAD_LEFT));
                 $orderItems = Order::getItems($orderId);
                 Mailer::notifyOrder($order, $orderItems);

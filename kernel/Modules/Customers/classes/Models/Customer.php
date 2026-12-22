@@ -5,6 +5,7 @@ namespace Kernel\Modules\Customers\Models;
 
 use Kernel\Core\Database;
 use Kernel\Core\Model;
+use Kernel\Modules\Crm\Models\Customer as CrmCustomer;
 
 /**
  * Модель покупателей (модуль Customers): регистрация, вход, профиль, сброс пароля.
@@ -65,6 +66,8 @@ class Customer extends Model
             self::anonymizeOrderContacts($id, $anonEmail);
             $pdo->prepare('UPDATE customers_consents SET customer_id = NULL, ip = ?, user_agent = ? WHERE customer_id = ?')
                 ->execute(['', '', $id]);
+            // персональные данные CRM: адреса, заметки, теги, задачи (crm.md п.4)
+            CrmCustomer::deletePersonalData($id);
             $pdo->commit();
         } catch (\Throwable $ex) {
             $pdo->rollBack();
@@ -84,6 +87,7 @@ class Customer extends Model
         try {
             self::anonymizeOrderContacts($id, $anonEmail);
             $pdo->prepare('DELETE FROM customers_consents WHERE customer_id = ?')->execute([$id]);
+            // CRM-данные (адреса, заметки, теги, задачи) удалятся каскадом FK вместе с аккаунтом
             $pdo->prepare('DELETE FROM customers_accounts WHERE id = ?')->execute([$id]);
             $pdo->commit();
         } catch (\Throwable $ex) {

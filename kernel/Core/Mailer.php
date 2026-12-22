@@ -108,6 +108,29 @@ class Mailer
         }
     }
 
+    /**
+     * Уведомление покупателю о смене статуса заказа (crm.md п.3.7).
+     * Ошибки не блокируют смену статуса; при отключённой почте (решение 22) sendMail
+     * сразу возвращает false — вызывающий код дополнительно проверяет Mailer::ENABLED.
+     */
+    public static function notifyStatusChange(array $order, string $status): void
+    {
+        try {
+            if (empty($order['email'])) {
+                return;
+            }
+            $title = order_status($status);
+            $content = '<p>Здравствуйте! Статус вашего заказа <strong>' . htmlspecialchars((string)$order['number']) . '</strong>: <strong>' . htmlspecialchars($title) . '</strong>.</p>';
+            self::sendMail(
+                $order['email'],
+                'Заказ ' . $order['number'] . ' — ' . $title,
+                self::wrapMessage('Статус заказа ' . htmlspecialchars((string)$order['number']), $content)
+            );
+        } catch (\Throwable $ex) {
+            error_log('[Mailer] notifyStatusChange: ' . $ex->getMessage());
+        }
+    }
+
     private static function buildSellerTemplate(array $order, array $items): string
     {
         $rows = '';

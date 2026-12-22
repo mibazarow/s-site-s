@@ -23,6 +23,6 @@ return [
     // Админка: персональные данные — журнал согласий и операции удаления/обезличивания
     '/admin/privacy'             => [Controllers\Admin\Privacy::class, 'showPrivacy', ['admin']],
     '/admin/privacy/consent'     => [Controllers\Admin\Privacy::class, 'deleteConsent', ['admin', 'post', 'csrf']],
-    '/admin/privacy/anonymize'   => [Controllers\Admin\Privacy::class, 'anonymize', ['admin', 'post', 'csrf']],
-    '/admin/privacy/purge'       => [Controllers\Admin\Privacy::class, 'purge', ['admin', 'post', 'csrf']],
+    '/admin/privacy/anonymize'   => [Controllers\Admin\Privacy::class, 'anonymizeCustomer', ['admin', 'post', 'csrf']],
+    '/admin/privacy/purge'       => [Controllers\Admin\Privacy::class, 'purgeCustomer', ['admin', 'post', 'csrf']],
 ];

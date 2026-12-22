@@ -38,9 +38,18 @@ if [ -n "$SID" ]; then
   check /admin/password 200 y
   check /admin/orders/view?id=1 200 y
   check /admin/properties/create 405 y
+  check /admin/customers 200 y
+  check /admin/analytics 200 y
+  check /admin/carts 200 y
+  check /admin/tasks 200 y
+  check /admin/customers/view 404 y
+  check /admin/customers/note 405 y
+  check /admin/tasks/add 405 y
 else
   check /admin 302
   check /admin/settings 302
+  check /admin/customers 302
+  check /admin/analytics 302
 fi
 
 exit $fail

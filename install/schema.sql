@@ -1,6 +1,7 @@
 -- Схема БД «Ёлочный дворик» (SPEC.md раздел 7)
 -- Применяется установщиком целиком.
--- Имена таблиц несут префикс модуля-владельца: catalog_, sales_, customers_, content_, main_.
+-- Имена таблиц несут префикс модуля-владельца: catalog_, sales_, customers_, content_, crm_, main_.
+-- Порядок создания учитывает зависимости FK: сначала таблицы без внешних ссылок на ещё не созданные.
 
 CREATE TABLE catalog_categories (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -173,20 +174,6 @@ CREATE TABLE customers_accounts (
     UNIQUE KEY uq_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE customers_consents (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    customer_id INT UNSIGNED NULL,
-    order_id INT UNSIGNED NULL,
-    kind VARCHAR(20) NOT NULL DEFAULT 'checkout',
-    ip VARCHAR(45) NOT NULL DEFAULT '',
-    user_agent VARCHAR(255) NOT NULL DEFAULT '',
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    KEY idx_cust (customer_id),
-    KEY idx_order (order_id),
-    CONSTRAINT fk_cust_cons_cust FOREIGN KEY (customer_id) REFERENCES customers_accounts (id) ON DELETE SET NULL,
-    CONSTRAINT fk_cust_cons_ord FOREIGN KEY (order_id) REFERENCES sales_orders (id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE sales_cart_items (
     customer_id INT UNSIGNED NOT NULL,
     product_id INT UNSIGNED NOT NULL,
@@ -217,6 +204,21 @@ CREATE TABLE sales_orders (
     CONSTRAINT fk_sales_ord_cust FOREIGN KEY (customer_id) REFERENCES customers_accounts (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Журнал согласий на обработку ПДн (решение 23) — после sales_orders: там FK на заказ
+CREATE TABLE customers_consents (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT UNSIGNED NULL,
+    order_id INT UNSIGNED NULL,
+    kind VARCHAR(20) NOT NULL DEFAULT 'checkout',
+    ip VARCHAR(45) NOT NULL DEFAULT '',
+    user_agent VARCHAR(255) NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_cust (customer_id),
+    KEY idx_order (order_id),
+    CONSTRAINT fk_cust_cons_cust FOREIGN KEY (customer_id) REFERENCES customers_accounts (id) ON DELETE SET NULL,
+    CONSTRAINT fk_cust_cons_ord FOREIGN KEY (order_id) REFERENCES sales_orders (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE sales_order_items (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     order_id INT UNSIGNED NOT NULL,
@@ -239,4 +241,85 @@ CREATE TABLE content_media (
     path VARCHAR(500) NOT NULL,
     mime VARCHAR(100) NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Модуль Crm (решение 28): клиент «360°» — адреса, заметки, теги, задачи.
+-- Сегменты и метрики (LTV, средний чек) вычисляются из sales_orders и в БД не хранятся.
+
+CREATE TABLE crm_addresses (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT UNSIGNED NOT NULL,
+    recipient VARCHAR(255) NOT NULL DEFAULT '',
+    phone VARCHAR(50) NOT NULL DEFAULT '',
+    city VARCHAR(255) NOT NULL DEFAULT '',
+    street VARCHAR(500) NOT NULL DEFAULT '',
+    postal_code VARCHAR(20) NOT NULL DEFAULT '',
+    is_default TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_crm_addr_cust (customer_id),
+    CONSTRAINT fk_crm_addr_cust FOREIGN KEY (customer_id) REFERENCES customers_accounts (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE crm_notes (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT UNSIGNED NOT NULL,
+    author_id INT UNSIGNED NOT NULL DEFAULT 0,
+    text TEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_crm_notes_cust (customer_id),
+    CONSTRAINT fk_crm_notes_cust FOREIGN KEY (customer_id) REFERENCES customers_accounts (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE crm_tags (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    slug VARCHAR(100) NOT NULL,
+    UNIQUE KEY uq_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE crm_tag_link (
+    customer_id INT UNSIGNED NOT NULL,
+    tag_id INT UNSIGNED NOT NULL,
+    PRIMARY KEY (customer_id, tag_id),
+    KEY idx_crm_tl_tag (tag_id),
+    CONSTRAINT fk_crm_tl_cust FOREIGN KEY (customer_id) REFERENCES customers_accounts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_crm_tl_tag FOREIGN KEY (tag_id) REFERENCES crm_tags (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE crm_tasks (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT UNSIGNED NULL,
+    order_id INT UNSIGNED NULL,
+    text TEXT NOT NULL,
+    due_at DATETIME NULL,
+    done_at DATETIME NULL,
+    created_by INT UNSIGNED NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_crm_tasks_cust (customer_id),
+    KEY idx_crm_tasks_ord (order_id),
+    KEY idx_crm_tasks_state (done_at, due_at),
+    CONSTRAINT fk_crm_tasks_cust FOREIGN KEY (customer_id) REFERENCES customers_accounts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_crm_tasks_ord FOREIGN KEY (order_id) REFERENCES sales_orders (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Гостевые корзины (решение 28, crm.md п.3.5): домен Sales, список «брошенных» показывает CRM
+CREATE TABLE sales_guest_carts (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    token VARCHAR(32) NOT NULL,
+    email VARCHAR(255) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    converted_order_id INT UNSIGNED NULL,
+    UNIQUE KEY uq_sales_gc_token (token),
+    KEY idx_sales_gc_state (converted_order_id, updated_at),
+    CONSTRAINT fk_sales_gc_ord FOREIGN KEY (converted_order_id) REFERENCES sales_orders (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE sales_guest_cart_items (
+    cart_id INT UNSIGNED NOT NULL,
+    product_id INT UNSIGNED NOT NULL,
+    qty INT NOT NULL DEFAULT 1,
+    PRIMARY KEY (cart_id, product_id),
+    CONSTRAINT fk_sales_gci_cart FOREIGN KEY (cart_id) REFERENCES sales_guest_carts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_sales_gci_prod FOREIGN KEY (product_id) REFERENCES catalog_products (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

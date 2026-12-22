@@ -24,6 +24,8 @@ class Settings
         'delivery_price' => 'Стоимость доставки, ₽',
         'delivery_method' => 'Способ доставки',
         'accent_color' => 'Акцентный цвет',
+        'crm_new_days' => 'CRM: окно «новизны» и «уснул», дней',
+        'crm_vip_sum' => 'CRM: порог VIP, ₽',
         'smtp_host' => 'SMTP-хост (пусто — fallback на mail())',
         'smtp_port' => 'SMTP-порт',
         'smtp_user' => 'SMTP-логин',

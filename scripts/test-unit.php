@@ -82,4 +82,26 @@ $assert($prop::validateValue('string', '8 см', []) === true, 'Property: стр
 $assert($prop::validateValue('string', '   ', []) === false, 'Property: строка отвергает пустое значение');
 $assert($prop::validateValue('string', str_repeat('x', 256), []) === false, 'Property: строка отвергает длиннее 255');
 
+// CRM: автосегменты (SPEC решение 28) — чистая классификация по статистике заказов.
+$seg = \Kernel\Modules\Crm\Models\Segment::class;
+$now = strtotime('2026-12-22 12:00:00');
+$fresh = date('Y-m-d H:i:s', $now - 10 * 86400); // 10 дней назад
+$old = date('Y-m-d H:i:s', $now - 200 * 86400);  // 200 дней назад
+$assert($seg::classify(0, 0.0, null, null, 90, 30000, $now) === 'none', 'Segment: без заказов — none');
+$assert($seg::classify(1, 5000.0, $fresh, $fresh, 90, 30000, $now) === 'new', 'Segment: свежий первый заказ — new');
+$assert($seg::classify(1, 5000.0, $old, $old, 90, 30000, $now) === 'one_time', 'Segment: один старый заказ — one_time');
+$assert($seg::classify(3, 10000.0, $fresh, $fresh, 90, 30000, $now) === 'regular', 'Segment: свежие повторные — regular');
+$assert($seg::classify(3, 10000.0, $old, $old, 90, 30000, $now) === 'dormant', 'Segment: давно не заказывал — dormant');
+$assert($seg::classify(2, 5000.0, $old, $fresh, 90, 30000, $now) === 'regular', 'Segment: первый старый, последний свежий — regular');
+$assert($seg::classify(2, 5000.0, $fresh, $old, 90, 30000, $now) === 'dormant', 'Segment: два заказа, последний старый — dormant');
+$assert($seg::classify(1, 50000.0, $fresh, $fresh, 90, 30000, $now) === 'vip', 'Segment: LTV выше порога — vip');
+$assert($seg::classify(1, 29999.0, $fresh, $fresh, 90, 30000, $now) === 'new', 'Segment: LTV ниже порога — не vip');
+
+// CRM: токен гостевой корзины (Sales\GuestCart).
+$gc = \Kernel\Modules\Sales\Models\GuestCart::class;
+$assert($gc::isValidToken(str_repeat('a', 32)) === true, 'GuestCart: валидный 32-hex токен');
+$assert($gc::isValidToken(str_repeat('a', 31)) === false, 'GuestCart: короткий токен отвергнут');
+$assert($gc::isValidToken(str_repeat('g', 32)) === false, 'GuestCart: не-hex токен отвергнут');
+$assert($gc::isValidToken(null) === false, 'GuestCart: null отвергнут');
+
 exit($fail);
