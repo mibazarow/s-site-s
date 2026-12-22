@@ -30,6 +30,18 @@ $logoPath = \Kernel\Core\Settings::getSetting('logo_path', '');
     <link rel="canonical" href="<?= e($canonicalUrl) ?>">
     <meta name="csrf" content="<?= \Kernel\Core\Csrf::getToken() ?>">
     <?php
+    // Акцентная тема (SPEC п.5): настройка accent_color применяется,
+    // только если это hex-цвет. Некорректное значение игнорируется на выводе — CSS-инъекции нет.
+    $accent = \Kernel\Core\Settings::getSetting('accent_color', '');
+    if (preg_match('/^#([0-9a-fA-F]{6})$/', $accent, $m)) {
+        $deep = sprintf('#%02x%02x%02x',
+            (int)round(hexdec(substr($m[1], 0, 2)) * 0.82),
+            (int)round(hexdec(substr($m[1], 2, 2)) * 0.82),
+            (int)round(hexdec(substr($m[1], 4, 2)) * 0.82));
+        echo '<style>:root{--accent:' . $accent . ';--accent-deep:' . $deep . '}</style>' . "\n";
+    }
+    ?>
+    <?php
     $favicon = \Kernel\Core\Settings::getSetting('favicon_path', '') ?: '/assets/img/favicon.svg';
     $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($favicon, '.png') ? 'image/png' : 'image/x-icon');
     ?>

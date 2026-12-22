@@ -159,6 +159,11 @@
   src: url("/assets/fonts/inter-latin-700.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD;
 }
+:root {
+  --accent: #c06a3e;
+  --accent-deep: #a2542c;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -183,13 +188,13 @@ img {
 }
 
 a {
-  color: #a2542c;
+  color: var(--accent-deep, #a2542c);
   text-decoration: none;
   transition: color 0.15s ease;
 }
 
 a:hover {
-  color: #c06a3e;
+  color: var(--accent, #c06a3e);
 }
 
 h1, h2, h3, h4 {
@@ -261,7 +266,7 @@ p {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #c06a3e;
+  color: var(--accent, #c06a3e);
   margin-bottom: 14px;
 }
 .eyebrow::before {
@@ -279,7 +284,7 @@ button,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #c06a3e;
+  background: var(--accent, #c06a3e);
   color: #fff;
   border: 1px solid transparent;
   padding: 12px 24px;
@@ -293,7 +298,7 @@ button,
 .btn:hover,
 button:hover,
 .button:hover {
-  background: #a2542c;
+  background: var(--accent-deep, #a2542c);
   color: #fff;
   transform: translateY(-1px);
 }
@@ -305,12 +310,12 @@ button:active,
 
 .btn,
 .button {
-  background: linear-gradient(180deg, rgb(197.4913385827, 117.7212598425, 76.9086614173), #a2542c);
+  background: linear-gradient(180deg, rgb(197.4913385827, 117.7212598425, 76.9086614173), var(--accent-deep, #a2542c));
   box-shadow: 0 8px 18px -10px rgba(168, 58, 42, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 .btn:hover,
 .button:hover {
-  background: linear-gradient(180deg, #c06a3e, rgb(149.967961165, 77.7611650485, 40.732038835));
+  background: linear-gradient(180deg, var(--accent, #c06a3e), rgb(149.967961165, 77.7611650485, 40.732038835));
   box-shadow: 0 12px 22px -10px rgba(168, 58, 42, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
@@ -372,7 +377,7 @@ button:active,
   font-weight: 700;
   letter-spacing: 0.02em;
   background: #f4e2d5;
-  color: #a2542c;
+  color: var(--accent-deep, #a2542c);
 }
 .badge--sale {
   background: #a83a2a;
@@ -473,7 +478,7 @@ button:active,
   font-weight: 600;
   letter-spacing: 0.01em;
   text-transform: none;
-  color: #c06a3e;
+  color: var(--accent, #c06a3e);
   line-height: 1.1;
 }
 .site-header .nav-row {
@@ -532,7 +537,7 @@ button:active,
   height: 19px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #c06a3e;
+  background: var(--accent, #c06a3e);
   color: #fff;
   font-size: 0.68rem;
   font-weight: 700;
@@ -634,7 +639,7 @@ button:active,
 .hero h1 em {
   font-style: italic;
   font-weight: 700;
-  color: #c06a3e;
+  color: var(--accent, #c06a3e);
   position: relative;
 }
 .hero .hero-sub {
@@ -1023,12 +1028,12 @@ button:active,
 }
 .reviews-grid .review .review__text::before {
   content: "«";
-  color: #c06a3e;
+  color: var(--accent, #c06a3e);
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;
 }
 .reviews-grid .review .review__text::after {
   content: "»";
-  color: #c06a3e;
+  color: var(--accent, #c06a3e);
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;
 }
 .reviews-grid .review .review__author {
@@ -1112,7 +1117,7 @@ button:active,
   color: #21382b;
 }
 .articles-grid .article-card .article-card__body h3 a:hover {
-  color: #c06a3e;
+  color: var(--accent, #c06a3e);
 }
 .articles-grid .article-card .article-card__body p {
   font-size: 0.92rem;
@@ -1123,7 +1128,7 @@ button:active,
 .articles-grid .article-card .article-card__body .article-card__more {
   font-size: 0.88rem;
   font-weight: 600;
-  color: #a2542c;
+  color: var(--accent-deep, #a2542c);
   margin-top: 4px;
 }
 
@@ -1256,7 +1261,7 @@ button:active,
   font-size: 1rem;
 }
 .site-footer .footer-brand .footer-soc a:hover {
-  background: #c06a3e;
+  background: var(--accent, #c06a3e);
   color: #fff;
 }
 .site-footer h4 {
@@ -1327,7 +1332,7 @@ button:active,
   color: #71866b;
 }
 .breadcrumbs a:hover {
-  color: #c06a3e;
+  color: var(--accent, #c06a3e);
 }
 
 .page-head {
@@ -1541,7 +1546,7 @@ button:active,
   transform: translateY(-2px);
 }
 .product .product-gallery .product-gallery__thumb.is-active {
-  border-color: #c06a3e;
+  border-color: var(--accent, #c06a3e);
 }
 .product .product-gallery .product-gallery__noimg {
   width: 100%;
@@ -1700,14 +1705,14 @@ button:active,
 .btn-small-link {
   background: none;
   border: 0;
-  color: #a2542c;
+  color: var(--accent-deep, #a2542c);
   cursor: pointer;
   font-size: 0.85rem;
   text-decoration: underline;
   padding: 0;
 }
 .btn-small-link:hover {
-  color: #c06a3e;
+  color: var(--accent, #c06a3e);
 }
 
 .btn-remove {
@@ -1734,7 +1739,7 @@ button:active,
   width: 18px;
   height: 18px;
   margin-top: 2px;
-  accent-color: #c06a3e;
+  accent-color: var(--accent, #c06a3e);
   flex-shrink: 0;
 }
 
@@ -1745,7 +1750,7 @@ button:active,
 }
 .form-consent__text summary {
   cursor: pointer;
-  color: #a2542c;
+  color: var(--accent-deep, #a2542c);
 }
 .form-consent__text p {
   margin: 8px 0 0;
@@ -1915,7 +1920,7 @@ label {
   align-items: center;
   gap: 14px;
   margin: 0 0 26px;
-  color: #c06a3e;
+  color: var(--accent, #c06a3e);
   font-size: 0.9rem;
 }
 .page .page-divider::before, .page .page-divider::after {
@@ -1994,14 +1999,14 @@ label {
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;
   font-size: clamp(4rem, 12vw, 8rem);
   font-weight: 800;
-  color: #c06a3e;
+  color: var(--accent, #c06a3e);
   line-height: 1;
   margin-bottom: 10px;
 }
 .error-page .error-page__script {
   font-family: "Caveat", "Playfair Display", cursive;
   font-size: 1.6rem;
-  color: #a2542c;
+  color: var(--accent-deep, #a2542c);
   margin: 0 auto 4px;
 }
 .error-page h1 {

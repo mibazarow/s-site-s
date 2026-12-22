@@ -56,6 +56,7 @@ $pine-soft:  #71866b;  // приглушённая зелень
 $terra:      #c06a3e;  // терракота: акценты
 $terra-deep: #a2542c;  // тёмная терракота (hover)
 $terra-soft: #f4e2d5;  // светлая терракота: фон бейджей
+
 $gold:       #d9a441;  // золото: праздничные акценты
 $gold-soft:  #f5e8cd;
 $ink:        #362c20;  // тёплый тёмный текст
@@ -75,6 +76,11 @@ $font-script: 'Caveat', 'Playfair Display', cursive; // рукописные а�
 $wrap: 1200px;
 
 // ---------- База ----------
+:root {
+  --accent: #{$terra};
+  --accent-deep: #{$terra-deep};
+}
+
 * { box-sizing: border-box; }
 
 html { scroll-behavior: smooth; }
@@ -91,8 +97,8 @@ body {
 
 img { max-width: 100%; height: auto; }
 
-a { color: $terra-deep; text-decoration: none; transition: color 0.15s ease; }
-a:hover { color: $terra; }
+a { color: var(--accent-deep, #a2542c); text-decoration: none; transition: color 0.15s ease; }
+a:hover { color: var(--accent, #c06a3e); }
 
 h1, h2, h3, h4 {
   font-family: $font-head;
@@ -150,7 +156,7 @@ p { margin: 0 0 1em; }
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: $terra;
+  color: var(--accent, #c06a3e);
   margin-bottom: 14px;
 
   &::before {
@@ -170,7 +176,7 @@ button,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: $terra;
+  background: var(--accent, #c06a3e);
   color: #fff;
   border: 1px solid transparent;
   padding: 12px 24px;
@@ -181,18 +187,18 @@ button,
   cursor: pointer;
   transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
 
-  &:hover { background: $terra-deep; color: #fff; transform: translateY(-1px); }
+  &:hover { background: var(--accent-deep, #a2542c); color: #fff; transform: translateY(-1px); }
   &:active { transform: translateY(0); }
 }
 
 // объёмные кнопки: градиент, внутренняя подсветка, тёплая тень
 .btn,
 .button {
-  background: linear-gradient(180deg, color.adjust($terra, $lightness: 4%), $terra-deep);
+  background: linear-gradient(180deg, color.adjust($terra, $lightness: 4%), var(--accent-deep, #a2542c));
   box-shadow: 0 8px 18px -10px rgba(168, 58, 42, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 
   &:hover {
-    background: linear-gradient(180deg, $terra, color.adjust($terra-deep, $lightness: -3%));
+    background: linear-gradient(180deg, var(--accent, #c06a3e), color.adjust($terra-deep, $lightness: -3%));
     box-shadow: 0 12px 22px -10px rgba(168, 58, 42, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   }
 }
@@ -227,7 +233,7 @@ button,
   font-weight: 700;
   letter-spacing: 0.02em;
   background: $terra-soft;
-  color: $terra-deep;
+  color: var(--accent-deep, #a2542c);
 
   &--sale { background: $brick; color: #fff; }
   &--new { background: $gold-soft; color: color.adjust($gold, $lightness: -25%); }
@@ -315,7 +321,7 @@ button,
       font-weight: 600;
       letter-spacing: 0.01em;
       text-transform: none;
-      color: $terra;
+      color: var(--accent, #c06a3e);
       line-height: 1.1;
     }
   }
@@ -377,7 +383,7 @@ button,
       height: 19px;
       padding: 0 5px;
       border-radius: 999px;
-      background: $terra;
+      background: var(--accent, #c06a3e);
       color: #fff;
       font-size: 0.68rem;
       font-weight: 700;
@@ -480,7 +486,7 @@ button,
     em {
       font-style: italic; // настоящее italic-лицо Playfair, не синтетический наклон
       font-weight: 700;
-      color: $terra;
+      color: var(--accent, #c06a3e);
       position: relative;
     }
   }
@@ -853,8 +859,8 @@ button,
       color: $ink;
       margin: 0;
       flex: 1;
-      &::before { content: '«'; color: $terra; font-family: $font-head; }
-      &::after { content: '»'; color: $terra; font-family: $font-head; }
+      &::before { content: '«'; color: var(--accent, #c06a3e); font-family: $font-head; }
+      &::after { content: '»'; color: var(--accent, #c06a3e); font-family: $font-head; }
     }
 
     .review__author {
@@ -924,7 +930,7 @@ button,
       h3 {
         font-size: 1.1rem;
         margin: 0;
-        a { color: $pine-deep; &:hover { color: $terra; } }
+        a { color: $pine-deep; &:hover { color: var(--accent, #c06a3e); } }
       }
 
       p { font-size: 0.92rem; color: $muted; margin: 0; flex: 1; }
@@ -932,7 +938,7 @@ button,
       .article-card__more {
         font-size: 0.88rem;
         font-weight: 600;
-        color: $terra-deep;
+        color: var(--accent-deep, #a2542c);
         margin-top: 4px;
       }
     }
@@ -1048,7 +1054,7 @@ button,
         background: rgba(255, 255, 255, 0.1);
         display: inline-flex; align-items: center; justify-content: center;
         color: #fff; font-size: 1rem;
-        &:hover { background: $terra; color: #fff; }
+        &:hover { background: var(--accent, #c06a3e); color: #fff; }
       }
     }
   }
@@ -1103,7 +1109,7 @@ button,
   font-size: 0.88rem;
   color: $muted;
   margin: 22px 0 10px;
-  a { color: $pine-soft; &:hover { color: $terra; } }
+  a { color: $pine-soft; &:hover { color: var(--accent, #c06a3e); } }
 }
 
 .page-head { margin: 6px 0 26px; }
@@ -1284,7 +1290,7 @@ button,
       transition: border-color 0.15s ease, transform 0.15s ease;
 
       &:hover { border-color: $pine-soft; transform: translateY(-2px); }
-      &.is-active { border-color: $terra; }
+      &.is-active { border-color: var(--accent, #c06a3e); }
     }
 
     .product-gallery__noimg {
@@ -1390,9 +1396,9 @@ button,
 }
 
 .btn-small-link {
-  background: none; border: 0; color: $terra-deep; cursor: pointer;
+  background: none; border: 0; color: var(--accent-deep, #a2542c); cursor: pointer;
   font-size: 0.85rem; text-decoration: underline; padding: 0;
-  &:hover { color: $terra; }
+  &:hover { color: var(--accent, #c06a3e); }
 }
 
 .btn-remove {
@@ -1414,7 +1420,7 @@ button,
     width: 18px;
     height: 18px;
     margin-top: 2px;
-    accent-color: $terra;
+    accent-color: var(--accent, #c06a3e);
     flex-shrink: 0;
   }
 }
@@ -1424,7 +1430,7 @@ button,
   font-size: 0.85rem;
   color: $muted;
 
-  summary { cursor: pointer; color: $terra-deep; }
+  summary { cursor: pointer; color: var(--accent-deep, #a2542c); }
   p { margin: 8px 0 0; }
 }
 
@@ -1545,7 +1551,7 @@ label { display: block; margin: 14px 0; font-weight: 600; color: $pine-deep; fon
     align-items: center;
     gap: 14px;
     margin: 0 0 26px;
-    color: $terra;
+    color: var(--accent, #c06a3e);
     font-size: 0.9rem;
 
     &::before, &::after {
@@ -1613,14 +1619,14 @@ label { display: block; margin: 14px 0; font-weight: 600; color: $pine-deep; fon
     font-family: $font-head;
     font-size: clamp(4rem, 12vw, 8rem);
     font-weight: 800;
-    color: $terra;
+    color: var(--accent, #c06a3e);
     line-height: 1;
     margin-bottom: 10px;
   }
   .error-page__script {
     font-family: $font-script;
     font-size: 1.6rem;
-    color: $terra-deep;
+    color: var(--accent-deep, #a2542c);
     margin: 0 auto 4px;
   }
   h1 { font-size: 1.6rem; }
