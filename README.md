@@ -36,6 +36,7 @@
 4. <a href="https://www.youtube.com/watch?v=_s7rGRXiGCk" target="_blank" rel="noopener">Часть 4</a>
 5. <a href="https://www.youtube.com/watch?v=8tSb3Fn6fOs" target="_blank" rel="noopener">Часть 5</a>
 6. <a href="https://www.youtube.com/watch?v=DM2agxXlieY" target="_blank" rel="noopener">Часть 6</a>
+7. <a href="https://www.youtube.com/watch?v=VUIgXg9KmkA" target="_blank" rel="noopener">Часть 7</a>
 
 ---
 
