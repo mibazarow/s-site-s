@@ -6,6 +6,7 @@ namespace Kernel\Modules\Catalog\Controllers\Admin;
 use Kernel\Core\View;
 use Kernel\Modules\Catalog\Models\Category;
 use Kernel\Modules\Catalog\Models\Product;
+use Kernel\Modules\Catalog\Models\Property;
 
 /**
  * Админка Catalog: дерево категорий слева + товары выбранной категории справа.
@@ -45,6 +46,7 @@ class Catalog
             'cat' => $cat,
             'catName' => $catName,
             'products' => $products,
+            'propsDict' => Property::listAll(),
             'cerr' => (string)($_GET['cerr'] ?? ''),
         ], 'kernel/Modules/Catalog/views', 'kernel/Modules/Main/views');
     }

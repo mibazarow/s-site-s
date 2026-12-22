@@ -21,4 +21,5 @@ return [
     '/admin/products/delete'  => [Controllers\Admin\Products::class, 'deleteProduct', ['admin', 'post', 'csrf']],
     '/admin/categories/save'  => [Controllers\Admin\Categories::class, 'saveCategory', ['admin', 'post', 'csrf']],
     '/admin/categories/delete'=> [Controllers\Admin\Categories::class, 'deleteCategory', ['admin', 'post', 'csrf']],
+    '/admin/properties/create'=> [Controllers\Admin\Properties::class, 'create', ['admin', 'post', 'csrf_json']],
 ];

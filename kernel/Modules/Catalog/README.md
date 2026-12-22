@@ -13,12 +13,14 @@ Catalog/
     Models/
       Product.php     товары: выборки, фильтры, поиск, публичный API остатков
       Category.php    категории: дерево, slug, хлебные крошки, getTopLevel/getActiveSlugs
+      Property.php    справочник свойств: типы string/number/checkbox, валидация значений
     Controllers/
       Home.php        витрина: главная (баннер + секции catalog_home_sections)
       Catalog.php     витрина: категория, товар, поиск
       Admin/
         Catalog.php   админ-страница /admin/catalog (дерево + товары в модалках)
-        Products.php  CRUD товаров, загрузка фото, свойства
+        Products.php  CRUD товаров, загрузка фото, свойства (props_json)
+        Properties.php создание свойства справочника из карточки (AJAX)
         Categories.php CRUD категорий
   views/
     catalog.php       шаблон админ-страницы каталога
@@ -32,7 +34,7 @@ Catalog/
 ## Маршруты
 
 Витрина: `/`, `/kategoriya/{slug}`, `/tovar/{slug}`, `/poisk`.
-Админка: `/admin/catalog`, `/admin/products/{json,save,delete}`, `/admin/categories/{save,delete}`.
+Админка: `/admin/catalog`, `/admin/products/{json,save,delete}`, `/admin/categories/{save,delete}`, `/admin/properties/create`.
 
 ## Публичный API (для других модулей)
 

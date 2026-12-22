@@ -273,6 +273,33 @@ document.addEventListener('DOMContentLoaded', function () {
     var artTitle = document.getElementById('artModalTitle');
     var editor = null;
 
+    // ---- Автозаполнение метатегов: из заголовка и анонса; руки пользователя главнее ----
+    var artMetaDirty = { title: false, desc: false };
+
+    function updateArtMeta() {
+        var title = af.title.value.trim();
+        if (!artMetaDirty.title) { af.mtitle.value = title; }
+        if (!artMetaDirty.desc) {
+            var excerpt = af.excerpt.value.trim();
+            if (title === '') {
+                af.mdesc.value = '';
+            } else if (excerpt !== '') {
+                af.mdesc.value = excerpt;
+            } else {
+                var o = af.cat.options[af.cat.selectedIndex];
+                var cat = o && o.value ? o.text.replace(/^—\s*/, '') : '';
+                af.mdesc.value = title + ' — статья' + (cat !== '' ? ' в разделе «' + cat + '»' : ' в журнале');
+            }
+        }
+    }
+
+    af.mtitle.addEventListener('input', function () { artMetaDirty.title = true; });
+    af.mdesc.addEventListener('input', function () { artMetaDirty.desc = true; });
+    [af.title, af.excerpt, af.cat].forEach(function (el) {
+        el.addEventListener('input', updateArtMeta);
+        el.addEventListener('change', updateArtMeta);
+    });
+
     function resetArt() {
         af.id.value = 0;
         af.title.value = '';
@@ -286,6 +313,9 @@ document.addEventListener('DOMContentLoaded', function () {
         af.mdesc.value = '';
         af.coverPrev.innerHTML = '';
         af.cover.value = '';
+        artMetaDirty.title = false;
+        artMetaDirty.desc = false;
+        updateArtMeta();
         artTitle.textContent = 'Новая статья';
     }
 
@@ -313,6 +343,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     af.content.value = a.content_html || '';
                     af.mtitle.value = a.meta_title || '';
                     af.mdesc.value = a.meta_description || '';
+                    artMetaDirty.title = (a.meta_title || '') !== '';
+                    artMetaDirty.desc = (a.meta_description || '') !== '';
+                    updateArtMeta();
                     af.coverPrev.innerHTML = a.cover_path
                         ? '<img src="' + a.cover_path + '" alt="" class="admin-img-80">'
                         : '';

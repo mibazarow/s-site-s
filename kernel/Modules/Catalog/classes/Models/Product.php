@@ -192,18 +192,24 @@ class Product extends Model
     }
 
     /**
-     * Замена характеристик товара: пары [ключ => значение], пустые пропускаются.
+     * Замена характеристик товара: записи вида [['key' => ключ, 'values' => [значения]], ...].
+     * У свойства типа checkbox несколько значений — несколько строк с одним ключом.
      */
-    public static function setProperties(int $productId, array $pairs): void
+    public static function setProperties(int $productId, array $entries): void
     {
         $pdo = Database::getConnection();
         $pdo->prepare('DELETE FROM catalog_product_properties WHERE product_id = ?')->execute([$productId]);
         $stmt = $pdo->prepare('INSERT INTO catalog_product_properties (product_id, prop_key, prop_value) VALUES (?, ?, ?)');
-        foreach ($pairs as $key => $value) {
-            $key = trim((string)$key);
-            $value = trim((string)$value);
-            if ($key !== '' && $value !== '') {
-                $stmt->execute([$productId, $key, $value]);
+        foreach ($entries as $entry) {
+            $key = trim((string)($entry['key'] ?? ''));
+            if ($key === '') {
+                continue;
+            }
+            foreach ((array)($entry['values'] ?? []) as $value) {
+                $value = trim((string)$value);
+                if ($value !== '') {
+                    $stmt->execute([$productId, $key, $value]);
+                }
             }
         }
     }

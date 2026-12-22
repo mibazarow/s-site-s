@@ -71,11 +71,18 @@ $showFull = $full !== '' && $full !== $short && !str_starts_with($full, $short);
         <?php endif; ?>
 
         <?php if (!empty($properties)): ?>
+            <?php
+            // У свойства типа checkbox у товара несколько значений — показываем одной строкой
+            $grouped = [];
+            foreach ($properties as $prop) {
+                $grouped[(string)$prop['prop_key']][] = (string)$prop['prop_value'];
+            }
+            ?>
             <table class="product-props">
-                <?php foreach ($properties as $prop): ?>
+                <?php foreach ($grouped as $key => $values): ?>
                     <tr>
-                        <th><?= e($prop['prop_key']) ?></th>
-                        <td><?= e($prop['prop_value']) ?></td>
+                        <th><?= e($key) ?></th>
+                        <td><?= e(implode(', ', $values)) ?></td>
                     </tr>
                 <?php endforeach; ?>
             </table>

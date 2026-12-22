@@ -154,6 +154,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
             <div class="modal-body">
                 <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                 <input type="hidden" name="id" id="p-id" value="0">
+                <input type="hidden" name="props_json" id="p-props-json" value="">
                 <div class="row g-3">
                     <div class="col-md-8">
                         <label class="form-label" for="p-name">Название</label>
@@ -209,6 +210,28 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                 </div>
                 <h6 class="mt-3 mb-2">Характеристики</h6>
                 <div id="p-props"></div>
+                <div class="row g-2 align-items-end border-top pt-2 mt-2">
+                    <div class="col-md-9">
+                        <label class="form-label small mb-1" for="p-newprop-name">Новое свойство</label>
+                        <input type="text" class="form-control form-control-sm" id="p-newprop-name" placeholder="Название, например «Высота»">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1" for="p-newprop-type">Тип</label>
+                        <select class="form-select form-select-sm" id="p-newprop-type">
+                            <option value="string">Текст</option>
+                            <option value="number">Число</option>
+                            <option value="checkbox">Список (несколько)</option>
+                        </select>
+                    </div>
+                    <div class="col-12 d-none" id="p-newprop-opts-col">
+                        <label class="form-label small mb-1" for="p-newprop-opts">Значения списка (через запятую)</label>
+                        <input type="text" class="form-control form-control-sm" id="p-newprop-opts" placeholder="Хит, Новинка, Распродажа">
+                    </div>
+                    <div class="col-12">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="p-newprop-btn">+ Создать свойство</button>
+                        <span class="small text-muted ms-2">станет доступно всем товарам каталога</span>
+                    </div>
+                </div>
                 <h6 class="mt-3 mb-2">Фото (jpg/png/webp/gif, до 5 МБ)</h6>
                 <div id="p-imgs" class="d-flex gap-2 flex-wrap mb-2"></div>
                 <input type="file" class="form-control" id="p-file" name="images[]" multiple accept="image/*">
@@ -272,23 +295,168 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     var ptitle = document.getElementById('prodModalTitle');
 
-    function propRow(key, value) {
+    // ---- Свойства: селект из справочника, значения по типу, создание на месте ----
+    var PROPS = <?= json_encode($propsDict ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    var csrfToken = document.querySelector('#prodModal input[name="csrf"]').value;
+
+    function escAttr(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function ensureProp(key) {
+        // ключа нет в справочнике (старые данные) — считаем строкой, чтобы значение не потерялось
+        if (key && !PROPS[key]) {
+            PROPS[key] = { type: 'string', options: [] };
+            pf.props.querySelectorAll('select').forEach(function (s) { s.add(new Option(key, key)); });
+        }
+    }
+
+    function propRow(key) {
+        ensureProp(key);
         var row = document.createElement('div');
-        row.className = 'row g-2 mb-2';
-        row.innerHTML = '<div class="col-md-6"><input type="text" class="form-control form-control-sm" name="prop_key[]" placeholder="Ключ"></div>'
-            + '<div class="col-md-6"><input type="text" class="form-control form-control-sm" name="prop_value[]" placeholder="Значение"></div>';
-        row.querySelector('[name="prop_key[]"]').value = key || '';
-        row.querySelector('[name="prop_value[]"]').value = value || '';
+        row.className = 'row g-2 mb-2 align-items-start prop-row';
+        var opts = '<option value="">— выберите —</option>';
+        Object.keys(PROPS).forEach(function (k) {
+            opts += '<option value="' + escAttr(k) + '"' + (k === key ? ' selected' : '') + '>' + escAttr(k) + '</option>';
+        });
+        row.innerHTML = '<div class="col-md-5"><select class="form-select form-select-sm">' + opts + '</select></div>'
+            + '<div class="col-md-6 prop-val"></div>'
+            + '<div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" title="Убрать">&times;</button></div>';
+        var sel = row.querySelector('select');
+        var valBox = row.querySelector('.prop-val');
+
+        function renderValue() {
+            var p = PROPS[sel.value];
+            if (!p) { valBox.innerHTML = ''; return; }
+            if (p.type === 'checkbox') {
+                valBox.innerHTML = p.options.map(function (opt) {
+                    return '<label class="form-check form-check-inline mb-0"><input class="form-check-input prop-check" type="checkbox" value="' + escAttr(opt) + '">'
+                        + '<span class="form-check-label small">' + escAttr(opt) + '</span></label>';
+                }).join('') || '<span class="small text-muted">У свойства пока нет значений</span>';
+            } else {
+                valBox.innerHTML = '<input type="' + (p.type === 'number' ? 'number' : 'text') + '" step="any" class="form-control form-control-sm prop-val-input">';
+            }
+        }
+        sel.addEventListener('change', renderValue);
+        row.querySelector('button').addEventListener('click', function () { row.remove(); });
+        row.setValue = function (values) {
+            var p = PROPS[sel.value];
+            if (p && p.type === 'checkbox') {
+                row.querySelectorAll('.prop-check').forEach(function (cb) { cb.checked = values.indexOf(cb.value) !== -1; });
+            } else {
+                var inp = row.querySelector('.prop-val-input');
+                if (inp) { inp.value = values[0] || ''; }
+            }
+        };
+        renderValue();
         return row;
     }
 
     function fillProps(list) {
         pf.props.innerHTML = '';
-        var n = Math.max(3, list.length);
-        for (var i = 0; i < n; i++) {
-            pf.props.appendChild(propRow(list[i] ? list[i].prop_key : '', list[i] ? list[i].prop_value : ''));
+        var order = [], byKey = {};
+        (list || []).forEach(function (r) {
+            var k = r.prop_key;
+            if (!(k in byKey)) { byKey[k] = []; order.push(k); }
+            byKey[k].push(r.prop_value);
+        });
+        order.forEach(function (k) {
+            var row = propRow(k);
+            pf.props.appendChild(row);
+            row.setValue(byKey[k]);
+        });
+        pf.props.appendChild(propRow(''));
+        pf.props.appendChild(propRow(''));
+    }
+
+    // Сбор строк в props_json перед отправкой формы
+    document.querySelector('#prodModal form').addEventListener('submit', function () {
+        var entries = [];
+        pf.props.querySelectorAll('.prop-row').forEach(function (row) {
+            var key = row.querySelector('select').value;
+            if (key === '') { return; }
+            var values = [];
+            row.querySelectorAll('.prop-check:checked').forEach(function (cb) { values.push(cb.value); });
+            var inp = row.querySelector('.prop-val-input');
+            if (inp && inp.value.trim() !== '') { values.push(inp.value.trim()); }
+            entries.push({ key: key, values: values });
+        });
+        document.getElementById('p-props-json').value = JSON.stringify(entries);
+    });
+
+    // «Создать свойство»: новое имя сразу доступно всем товарам каталога
+    var npName = document.getElementById('p-newprop-name');
+    var npType = document.getElementById('p-newprop-type');
+    var npOptsCol = document.getElementById('p-newprop-opts-col');
+    var npOpts = document.getElementById('p-newprop-opts');
+    npType.addEventListener('change', function () {
+        npOptsCol.classList.toggle('d-none', npType.value !== 'checkbox');
+    });
+    document.getElementById('p-newprop-btn').addEventListener('click', function () {
+        var name = npName.value.trim();
+        if (name === '') { npName.focus(); return; }
+        var body = 'name=' + encodeURIComponent(name) + '&type=' + encodeURIComponent(npType.value)
+            + '&options=' + encodeURIComponent(npOpts.value) + '&csrf=' + encodeURIComponent(csrfToken);
+        fetch('/admin/properties/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body
+        }).then(function (r) {
+            return r.json().then(function (d) { return { ok: r.ok, d: d }; });
+        }).then(function (res) {
+            if (!res.ok || res.d.error) { alert(res.d.error || 'Не удалось создать свойство'); return; }
+            PROPS[res.d.prop_key] = { type: res.d.prop_type, options: res.d.options || [] };
+            npName.value = '';
+            npOpts.value = '';
+            npType.value = 'string';
+            npOptsCol.classList.add('d-none');
+            pf.props.querySelectorAll('select').forEach(function (s) { s.add(new Option(res.d.prop_key, res.d.prop_key)); });
+            var row = propRow(res.d.prop_key);
+            var anchor = null;
+            pf.props.querySelectorAll('.prop-row').forEach(function (r) {
+                if (anchor === null && r.querySelector('select').value === '') { anchor = r; }
+            });
+            if (anchor) { pf.props.insertBefore(row, anchor); } else { pf.props.appendChild(row); }
+        });
+    });
+
+    // ---- Автозаполнение метатегов: из названия, цены и категории; руки пользователя главнее ----
+    var metaDirty = { title: false, desc: false };
+
+    function metaPrice() {
+        var v = parseFloat(String(pf.price.value).replace(',', '.').replace(/\s/g, ''));
+        return isFinite(v) && v > 0 ? v.toLocaleString('ru-RU') + ' ₽' : '';
+    }
+
+    function metaCat() {
+        var o = pf.cat.options[pf.cat.selectedIndex];
+        return o && o.value ? o.text.replace(/^—\s*/, '') : '';
+    }
+
+    function updateMeta() {
+        var name = pf.name.value.trim();
+        var price = metaPrice();
+        var cat = metaCat();
+        if (!metaDirty.title) {
+            pf.mtitle.value = name === '' ? '' : 'Купить ' + name + (price !== '' ? ' за ' + price : '') + (cat !== '' ? ' — ' + cat : '');
+        }
+        if (!metaDirty.desc) {
+            pf.mdesc.value = '';
+            if (name !== '') {
+                var short = pf.dshort.value.trim();
+                pf.mdesc.value = 'Купить ' + name + (price !== '' ? ' за ' + price : '')
+                    + (cat !== '' ? ' в разделе «' + cat + '»' : '') + '.'
+                    + (short !== '' ? ' ' + short : '');
+            }
         }
     }
+
+    pf.mtitle.addEventListener('input', function () { metaDirty.title = true; });
+    pf.mdesc.addEventListener('input', function () { metaDirty.desc = true; });
+    [pf.name, pf.price, pf.cat, pf.dshort].forEach(function (el) {
+        el.addEventListener('input', updateMeta);
+        el.addEventListener('change', updateMeta);
+    });
 
     function resetProd() {
         pf.id.value = 0;
@@ -306,6 +474,9 @@ document.addEventListener('DOMContentLoaded', function () {
         fillProps([]);
         pf.imgs.innerHTML = '';
         pf.file.value = '';
+        metaDirty.title = false;
+        metaDirty.desc = false;
+        updateMeta();
         ptitle.textContent = 'Новый товар';
     }
 
@@ -336,6 +507,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     pf.tree.checked = Number(p.show_on_tree) === 1;
                     pf.active.checked = Number(p.is_active) === 1;
                     fillProps(d.properties || []);
+                    metaDirty.title = (p.meta_title || '') !== '';
+                    metaDirty.desc = (p.meta_description || '') !== '';
+                    updateMeta();
                     pf.imgs.innerHTML = '';
                     (d.images || []).forEach(function (src) {
                         var img = document.createElement('img');

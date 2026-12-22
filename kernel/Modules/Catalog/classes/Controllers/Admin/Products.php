@@ -5,6 +5,7 @@ namespace Kernel\Modules\Catalog\Controllers\Admin;
 
 use Kernel\Core\Upload;
 use Kernel\Modules\Catalog\Models\Product;
+use Kernel\Modules\Catalog\Models\Property;
 
 /**
  * Админка Catalog: CRUD товаров (данные для модалки, сохранение, удаление, фото, свойства).
@@ -70,12 +71,26 @@ class Products
                 $this->uploadImages($id, $_FILES['images']);
             }
 
-            // Характеристики: ключ=значение построчно
-            $pairs = [];
-            foreach ((array)($_POST['prop_key'] ?? []) as $i => $key) {
-                $pairs[trim((string)$key)] = (string)($_POST['prop_value'][$i] ?? '');
+            // Характеристики: записи из карточки (ключ справочника + значения по типу)
+            $dict = Property::listAll();
+            $entries = [];
+            foreach ((array)json_decode((string)($_POST['props_json'] ?? '[]'), true) as $entry) {
+                $key = trim((string)($entry['key'] ?? ''));
+                if ($key === '') {
+                    continue;
+                }
+                if (!isset($dict[$key])) {
+                    $dict[$key] = Property::ensure($key); // свободный ключ из старой формы — регистрируем в справочнике
+                }
+                $values = [];
+                foreach ((array)($entry['values'] ?? []) as $value) {
+                    if (Property::validateValue($dict[$key]['type'], (string)$value, $dict[$key]['options'])) {
+                        $values[] = trim((string)$value);
+                    }
+                }
+                $entries[] = ['key' => $key, 'values' => $values];
             }
-            Product::setProperties($id, $pairs);
+            Product::setProperties($id, $entries);
 
             // кеш: товар, его категория и все списки устарели
             \Kernel\Core\Cache::invalidateTags('product:' . $id, 'category:' . $data['category_id'], 'catalog');

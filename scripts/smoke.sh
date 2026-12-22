@@ -37,6 +37,7 @@ if [ -n "$SID" ]; then
   check /admin/settings 200 y
   check /admin/password 200 y
   check /admin/orders/view?id=1 200 y
+  check /admin/properties/create 405 y
 else
   check /admin 302
   check /admin/settings 302

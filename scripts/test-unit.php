@@ -71,4 +71,15 @@ $assert(count(\Kernel\Modules\Sales\Controllers\Admin\Orders::BADGES) === count(
 $assert(translit('Ёлка') === 'elka', 'translit: ё -> e');
 $assert(str_contains(money(1234.5), '1'), 'money: форматирует');
 
+// Типизированные свойства (SPEC решение 27): валидация значений по типу.
+$prop = \Kernel\Modules\Catalog\Models\Property::class;
+$assert($prop::validateValue('number', '42', []) === true, 'Property: число принимает число');
+$assert($prop::validateValue('number', '4.5', []) === true, 'Property: число принимает дробь');
+$assert($prop::validateValue('number', 'сорок', []) === false, 'Property: число отвергает текст');
+$assert($prop::validateValue('checkbox', 'Хит', ['Хит', 'Новинка']) === true, 'Property: чекбокс принимает значение из списка');
+$assert($prop::validateValue('checkbox', 'Самовар', ['Хит', 'Новинка']) === false, 'Property: чекбокс отвергает значение не из списка');
+$assert($prop::validateValue('string', '8 см', []) === true, 'Property: строка принимает текст');
+$assert($prop::validateValue('string', '   ', []) === false, 'Property: строка отвергает пустое значение');
+$assert($prop::validateValue('string', str_repeat('x', 256), []) === false, 'Property: строка отвергает длиннее 255');
+
 exit($fail);

@@ -49,6 +49,8 @@ CREATE TABLE catalog_product_images (
 CREATE TABLE catalog_properties_dict (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     prop_key VARCHAR(100) NOT NULL,
+    prop_type ENUM('string','number','checkbox') NOT NULL DEFAULT 'string',
+    options_json TEXT NULL,
     UNIQUE KEY uq_key (prop_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
