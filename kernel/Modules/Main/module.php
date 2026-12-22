@@ -13,6 +13,18 @@ return [
     'description' => 'Оркестратор и бэк-офис: реестр модулей, админ-оболочка, настройки, бэкап, раздача загрузок',
     'requires'    => [],
     'routes'      => require __DIR__ . '/routes.php',
+    'admin_menu_groups' => [
+        'crm' => [
+            'title' => 'CRM',
+            'sort'  => 10,
+            'icon'  => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+        ],
+        'content' => [
+            'title' => 'Контент',
+            'sort'  => 20,
+            'icon'  => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>',
+        ],
+    ],
     'admin_menu'  => [
         [
             'title' => 'Настройки',

@@ -1,7 +1,7 @@
 <?php
 /**
  * Layout админки (модуль Main) на Bootstrap 5: сайдбар (offcanvas на мобильных) + контент.
- * Пункты меню собираются из манифестов всех активных модулей (admin_menu), сортировка по sort.
+ * Пункты и группы меню собираются из манифестов всех активных модулей.
  * Палитра и токены — в scss/admin.scss поверх bootstrap.min.css.
  */
 use Kernel\Core\ModuleRegistry;
@@ -21,6 +21,14 @@ $isActive = static function (string $prefix) use ($path): bool {
     }
     return str_starts_with($path, $prefix);
 };
+$isGroupActive = static function (array $item) use ($isActive): bool {
+    foreach ((array)($item['children'] ?? []) as $child) {
+        if ($isActive((string)$child['url'])) {
+            return true;
+        }
+    }
+    return false;
+};
 $favicon = Settings::getSetting('favicon_path', '') ?: '/assets/img/favicon.svg';
 $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($favicon, '.png') ? 'image/png' : 'image/x-icon');
 ?>
@@ -29,7 +37,7 @@ $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($f
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Админка — <?= e(Settings::getSetting('site_name', 'Ёлочный дворик')) ?></title>
+    <title>Site-S — панель управления</title>
     <meta name="csrf" content="<?= Csrf::getToken() ?>">
     <link rel="icon" type="<?= $favType ?>" href="<?= e($favicon) ?>">
     <link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
@@ -46,12 +54,30 @@ $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($f
         <div class="offcanvas-body d-flex flex-column p-0">
             <div class="admin-brand d-none d-lg-block">
                 <?= $brandMark ?>
-                <span><?= e(Settings::getSetting('site_name', 'Ёлочный дворик')) ?><small>Управление сайтом</small></span>
+                <span>Site-S<small>Единая панель управления</small></span>
             </div>
             <nav class="nav nav-pills flex-column admin-nav" aria-label="Разделы админки">
                 <?php foreach ($navItems as $item): ?>
-                    <?php $active = $isActive((string)$item['url']); ?>
-                    <a class="nav-link <?= $active ? 'active' : '' ?>" href="<?= e((string)$item['url']) ?>" <?= $active ? 'aria-current="page"' : '' ?>><?= $icon((string)($item['icon'] ?? '')) ?><span><?= e((string)$item['title']) ?></span></a>
+                    <?php $children = (array)($item['children'] ?? []); ?>
+                    <?php if ($children !== []): ?>
+                        <?php $groupActive = $isGroupActive($item); ?>
+                        <details class="admin-nav-group" <?= $groupActive ? 'open' : '' ?>>
+                            <summary class="nav-link <?= $groupActive ? 'active' : '' ?>">
+                                <?= $icon((string)($item['icon'] ?? '')) ?>
+                                <span><?= e((string)$item['title']) ?></span>
+                                <svg class="admin-nav-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </summary>
+                            <div class="admin-nav-children">
+                                <?php foreach ($children as $child): ?>
+                                    <?php $active = $isActive((string)$child['url']); ?>
+                                    <a class="nav-link <?= $active ? 'active' : '' ?>" href="<?= e((string)$child['url']) ?>" <?= $active ? 'aria-current="page"' : '' ?>><?= $icon((string)($child['icon'] ?? '')) ?><span><?= e((string)$child['title']) ?></span></a>
+                                <?php endforeach; ?>
+                            </div>
+                        </details>
+                    <?php else: ?>
+                        <?php $active = $isActive((string)$item['url']); ?>
+                        <a class="nav-link <?= $active ? 'active' : '' ?>" href="<?= e((string)$item['url']) ?>" <?= $active ? 'aria-current="page"' : '' ?>><?= $icon((string)($item['icon'] ?? '')) ?><span><?= e((string)$item['title']) ?></span></a>
+                    <?php endif; ?>
                 <?php endforeach; ?>
             </nav>
             <div class="mt-auto admin-sidebar-footer">
@@ -69,7 +95,7 @@ $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($f
             <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Открыть меню">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
-            <span class="admin-topbar-title">Управление сайтом</span>
+            <span class="admin-topbar-title">Site-S</span>
         </header>
         <main id="admin-content" class="admin-content" tabindex="-1">
             <?= $content ?? '' ?>

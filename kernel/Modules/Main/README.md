@@ -13,7 +13,7 @@
 
 ```
 Main/
-  module.php          манифест (admin_menu: Настройки, Модули)
+  module.php          манифест (admin_menu_groups: CRM, Контент; admin_menu: Настройки, Модули)
   routes.php          маршруты: раздача загрузок + бэк-офис
   classes/
     Models/
@@ -28,7 +28,7 @@ Main/
         Backup.php    выгрузка бэкапа
         Modules.php   реестр модулей: список, вкл/выкл, install.sql
   views/
-    layout.php        оболочка админки (меню из манифестов модулей)
+    layout.php        оболочка админки (группы меню из манифестов модулей)
     login.php         форма входа
     password.php      смена пароля
     settings/index.php настройки
@@ -69,7 +69,7 @@ return [
 
 - классы грузятся автозагрузчиком: `Kernel\Modules\News\...` → `kernel/Modules/News/classes/...`;
 - маршруты подхватываются из `routes` манифесты;
-- пункт меню появляется в сайдбаре из `admin_menu`;
+- пункт меню появляется в сайдбаре из `admin_menu`; чтобы он попал в группу, укажите `group` — ключ из `admin_menu_groups`;
 - таблицы модуля (префикс `news_`) накатываются кнопкой «Таблицы» на странице «Модули»
   (или `php scripts/migrate-tables.php` для встроенных переименований).
 

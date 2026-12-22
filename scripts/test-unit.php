@@ -104,4 +104,14 @@ $assert($gc::isValidToken(str_repeat('a', 31)) === false, 'GuestCart: корот
 $assert($gc::isValidToken(str_repeat('g', 32)) === false, 'GuestCart: не-hex токен отвергнут');
 $assert($gc::isValidToken(null) === false, 'GuestCart: null отвергнут');
 
+// Меню админки: группы и порядок разделов (SPEC решение 30).
+$menu = \Kernel\Core\ModuleRegistry::getAdminMenu();
+$menuByTitle = [];
+foreach ($menu as $item) {
+    $menuByTitle[$item['title']] = $item;
+}
+$assert(array_column($menu, 'title') === ['CRM', 'Контент', 'Настройки', 'Модули'], 'Menu: порядок групп');
+$assert(array_column($menuByTitle['CRM']['children'] ?? [], 'title') === ['Заказы', 'Клиенты', 'Аналитика', 'Корзины', 'Задачи', 'Персональные данные'], 'Menu: состав CRM');
+$assert(array_column($menuByTitle['Контент']['children'] ?? [], 'title') === ['Каталог', 'Страницы', 'Блог', 'Медиа'], 'Menu: состав Контент');
+
 exit($fail);

@@ -8,7 +8,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Вход — Админка Ёлочного дворика</title>
+    <title>Вход — Site-S</title>
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
     <link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="/assets/css/admin.min.css?v=<?= (int)@filemtime(APP_ROOT . '/public/assets/css/admin.min.css') ?>">
@@ -20,7 +20,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
         </div>
         <h1 id="login-title">Вход в панель управления</h1>
-        <p class="login-subtitle">Войдите, чтобы управлять магазином.</p>
+        <p class="login-subtitle">Войдите, чтобы управлять сайтом.</p>
         <?php if (!empty($error)): ?>
             <div class="alert alert-danger py-2 px-3 small" role="alert"><?= e($error) ?></div>
         <?php endif; ?>

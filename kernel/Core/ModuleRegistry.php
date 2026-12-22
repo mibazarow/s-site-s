@@ -6,7 +6,7 @@ namespace Kernel\Core;
 /**
  * Реестр модулей (SPEC п.6.3): сканирует каталоги модулей и их манифесты module.php.
  * Новый модуль = новая папка с манифестом; регистрация нигде вручную не нужна.
- * Манифест: name, title, version, description, requires, routes, admin_menu, install.
+ * Манифест: name, title, version, description, requires, routes, admin_menu, admin_menu_groups, install.
  */
 class ModuleRegistry
 {
@@ -69,19 +69,41 @@ class ModuleRegistry
 
     /**
      * Пункты админ-меню всех активных модулей, отсортированные по sort.
-     * Каждый пункт: title, url, icon (svg path), sort.
+     * Элемент с group попадает в соответствующую группу admin_menu_groups;
+     * у группы появляется children. Обычные пункты остаются сверху.
      *
      * @return array<int, array>
      */
     public static function getAdminMenu(): array
     {
+        $groups = [];
         $items = [];
-        foreach (self::getActiveManifests() as $m) {
-            foreach ((array)($m['admin_menu'] ?? []) as $item) {
-                $items[] = $item;
+        $manifests = self::getActiveManifests();
+        foreach ($manifests as $m) {
+            foreach ((array)($m['admin_menu_groups'] ?? []) as $key => $group) {
+                $groups[(string)$key] = $group;
+                $groups[(string)$key]['children'] = [];
             }
         }
-        usort($items, static fn(array $a, array $b): int => (int)($a['sort'] ?? 0) <=> (int)($b['sort'] ?? 0));
+        foreach ($manifests as $m) {
+            foreach ((array)($m['admin_menu'] ?? []) as $item) {
+                $groupKey = (string)($item['group'] ?? '');
+                if ($groupKey !== '' && isset($groups[$groupKey])) {
+                    $groups[$groupKey]['children'][] = $item;
+                } else {
+                    $items[] = $item;
+                }
+            }
+        }
+        $sort = static fn(array $a, array $b): int => (int)($a['sort'] ?? 0) <=> (int)($b['sort'] ?? 0);
+        foreach ($groups as &$group) {
+            usort($group['children'], $sort);
+            if ($group['children'] !== []) {
+                $items[] = $group;
+            }
+        }
+        unset($group);
+        usort($items, $sort);
         return $items;
     }
 

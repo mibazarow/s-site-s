@@ -31,7 +31,7 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
 };
 ?>
 <div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h1 class="h3 mb-0">Журнал</h1>
+    <h1 class="h3 mb-0">Блог</h1>
     <div class="d-flex gap-2">
         <button type="button" class="btn btn-outline-secondary btn-sm" id="cat-new">+ Категория</button>
         <button type="button" class="btn btn-primary btn-sm art-new">+ Статья</button>
