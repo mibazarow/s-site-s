@@ -41,7 +41,7 @@ themes/default/       тема витрины: вьюхи по подпапка�
   home/ catalog/ cart/ account/ content/ errors/ partials/
 public/               веб-рут: index.php (единая точка входа), assets/ (css, js, img, vendor)
 install/              установщик: index.php, schema.sql, demo-data.sql, nginx.conf.example
-docs/                 встроенная документация в Markdown: user/ (главы для пользователей), developer/ (для разработчиков)
+docs/                 встроенная документация в Markdown: user/ (8 глав для пользователей), developer/ (9 глав для разработчиков)
 scripts/              инструменты: deploy.sh, build-assets.sh, smoke.sh, test-unit.php,
                       import-catalog.php, migrate-tables.php, cron/sitemap.php
 storage/              logs/, uploads/, backups/ — вне git

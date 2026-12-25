@@ -128,7 +128,8 @@ final class Docs
             }
             $line = preg_replace('/!\[([^\]]*)\]\([^)]*\)/u', '$1', $line) ?? $line;
             $line = preg_replace('/\[([^\]]+)\]\([^)]*\)/u', '$1', $line) ?? $line;
-            $line = str_replace(['**', '__', '`', '>', '*'], '', $line);
+            $line = preg_replace('/^>\s*/', '', $line) ?? $line;
+            $line = str_replace(['**', '__', '`', '*'], '', $line);
             $line = trim($line);
             if ($line !== '') {
                 if (mb_strlen($line) <= 180) {

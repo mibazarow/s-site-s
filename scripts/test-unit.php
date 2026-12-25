@@ -219,6 +219,15 @@ $userChapter = $docsService::chapter('user', '03-klienty-i-crm');
 $assert($userChapter !== null && str_contains($userChapter['html'], 'customer-card.webp') && $userChapter['prev'] !== null, 'Docs: глава CRM с картинкой и навигацией');
 $assert($docsService::chapter('user', '../user/01-obzor-paneli') === null, 'Docs: защита от обхода пути');
 $assert($docsService::chapter('developer') !== null, 'Docs: раздел для разработчиков доступен');
+$developerChapters = $docsService::chapters('developer');
+$assert(count($developerChapters) === 9 && $developerChapters[0]['slug'] === '01-arhitektura-i-struktura', 'Docs: разработческие главы из Markdown-файлов');
+$developerOrm = $docsService::chapter('developer', '03-baza-dannyh-i-orm');
+$developerModule = $docsService::chapter('developer', '05-primer-moduli');
+$assert(
+    $developerOrm !== null && str_contains($developerOrm['html'], '<pre><code') && str_contains($developerOrm['html'], 'Query::table')
+    && $developerModule !== null && str_contains($developerModule['html'], 'module.php') && str_contains($developerModule['html'], 'NewsItem'),
+    'Docs: примеры ORM и создания модуля для разработчиков'
+);
 
 // Архитектура: прямой SQL/PDO только в Main\Database (и установщике до config.php).
 $sqlOffenders = [];
