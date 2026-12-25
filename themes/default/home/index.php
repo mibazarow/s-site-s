@@ -11,6 +11,9 @@ require_once APP_ROOT . '/themes/' . APP_THEME . '/partials/icons.php';
 
 $heroImage = '/assets/img/sections/hero-tree.webp';
 $aboutImage = '/assets/img/catalog/3740_0.webp';
+if (!is_file(APP_ROOT . '/public' . $aboutImage)) {
+    $aboutImage = $heroImage;
+}
 $aboutSecond = '/assets/img/categories/elochnye-igrushki.webp';
 $cats = array_values($categories ?? []);
 $leadCat = $cats[0] ?? null;

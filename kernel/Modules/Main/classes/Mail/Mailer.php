@@ -39,6 +39,7 @@ class Mailer
         }
         $mail = new PHPMailer(true);
         try {
+            $mail->Timeout = 10;
             $host = Settings::getSetting('smtp_host', '');
             if ($host !== '') {
                 $mail->isSMTP();
@@ -49,8 +50,12 @@ class Mailer
                     $mail->Username = Settings::getSetting('smtp_user', '');
                     $mail->Password = Secret::decrypt(Settings::getSetting('smtp_pass', ''));
                 }
-                $enc = Settings::getSetting('smtp_encryption', 'tls');
-                $mail->SMTPSecure = $enc !== '' ? $enc : PHPMailer::ENCRYPTION_STARTTLS;
+                $enc = strtolower(trim(Settings::getSetting('smtp_encryption', 'tls')));
+                if (!in_array($enc, ['', 'tls', 'ssl'], true)) {
+                    $enc = 'tls';
+                }
+                $mail->SMTPSecure = $enc;
+                $mail->SMTPAutoTLS = $enc !== '';
             } else {
                 $mail->isMail();
             }

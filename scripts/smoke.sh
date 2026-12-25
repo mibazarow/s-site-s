@@ -2,7 +2,7 @@
 # Smoke-матрица стенда: ожидаемые коды ответов витрины и админки.
 # Использование: ./scripts/smoke.sh [SSITE_SID]  (SID — для админ-страниц; без него админ ожидается 302)
 set -u
-B="${SMOKE_BASE:-https://sites.camouf.ru}"
+B="${SMOKE_BASE:-http://localhost}"
 SID="${1:-}"
 fail=0
 check() { # path expected cookie?

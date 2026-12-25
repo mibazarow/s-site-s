@@ -36,6 +36,9 @@ public/sitemap.xml
 *.tmp
 *.bak
 
+# Собранные релизы (scripts/make-release.sh)
+dist/
+
 # Фото каталога (демо-контент, едут rsync-деплоем, не в git)
 public/assets/img/catalog/
 # 3D-обложки категорий (рендеры Bob, туда же)

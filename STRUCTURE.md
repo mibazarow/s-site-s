@@ -42,7 +42,7 @@ themes/default/       тема витрины: вьюхи по подпапка�
 public/               веб-рут: index.php (единая точка входа), assets/ (css, js, img, vendor: Editor42, Bootstrap)
 install/              установщик: index.php, schema.sql, demo-data.sql, nginx.conf.example
 docs/                 встроенная документация в Markdown: user/ (8 глав для пользователей), developer/ (9 глав для разработчиков)
-scripts/              инструменты: deploy.sh, build-assets.sh, smoke.sh, test-unit.php,
+scripts/              инструменты: deploy.sh, build-assets.sh, make-release.sh, smoke.sh, test-unit.php,
                       import-catalog.php, migrate-tables.php, migrate-security.php, cron/sitemap.php
 storage/              logs/, uploads/, backups/ — вне git
 config/               config.php — генерит установщик, вне git
