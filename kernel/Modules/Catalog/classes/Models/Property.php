@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
 
 /**
@@ -24,7 +23,11 @@ class Property extends Model
     public static function listAll(): array
     {
         $map = [];
-        foreach (Database::getConnection()->query('SELECT prop_key, prop_type, options_json FROM catalog_properties_dict ORDER BY prop_key')->fetchAll() as $row) {
+        $rows = self::query()
+            ->select(['prop_key', 'prop_type', 'options_json'])
+            ->orderBy('prop_key')
+            ->get();
+        foreach ($rows as $row) {
             $map[(string)$row['prop_key']] = self::decodeRow($row);
         }
         return $map;

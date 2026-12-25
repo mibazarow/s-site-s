@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Settings;
 
-use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Query;
 
 /**
  * Настройки сайта из БД с кешем в файл.
@@ -12,7 +12,6 @@ use Kernel\Modules\Main\Database\Database;
 class Settings
 {
     private const CACHE_TTL = 300; // кеш настроек живёт 5 минут
-    private const UPSERT_SQL = 'INSERT INTO main_settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)';
 
     private static ?array $cache = null;
 
@@ -27,7 +26,7 @@ class Settings
             return self::$cache;
         }
         self::$cache = [];
-        foreach (Database::getConnection()->query('SELECT `key`, `value` FROM main_settings') as $row) {
+        foreach (Query::table('main_settings')->select(['key', 'value'])->get() as $row) {
             self::$cache[$row['key']] = $row['value'];
         }
         self::writeCacheFile($file, self::$cache);
@@ -77,7 +76,7 @@ class Settings
      */
     public static function saveValue(string $key, string $value): void
     {
-        Database::getConnection()->prepare(self::UPSERT_SQL)->execute([$key, $value]);
+        Query::table('main_settings')->upsertValues(['key' => $key, 'value' => $value], ['value']);
     }
 
     /**
@@ -85,9 +84,11 @@ class Settings
      */
     public static function saveAll(array $pairs): void
     {
-        $stmt = Database::getConnection()->prepare(self::UPSERT_SQL);
         foreach ($pairs as $key => $value) {
-            $stmt->execute([(string)$key, (string)$value]);
+            Query::table('main_settings')->upsertValues(
+                ['key' => (string)$key, 'value' => (string)$value],
+                ['value']
+            );
         }
     }
 }

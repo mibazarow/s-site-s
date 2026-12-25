@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Customers\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
 
 /**
@@ -40,10 +39,11 @@ class Customer extends Model
      */
     public static function listAll(int $limit = 200): array
     {
-        $stmt = Database::getConnection()->query(
-            'SELECT id, name, email, phone, created_at FROM customers_accounts ORDER BY id DESC LIMIT ' . max(1, $limit)
-        );
-        return $stmt->fetchAll();
+        return self::query()
+            ->select(['id', 'name', 'email', 'phone', 'created_at'])
+            ->orderBy('id', 'DESC')
+            ->limit(max(1, $limit))
+            ->get();
     }
 
     /**
@@ -52,12 +52,19 @@ class Customer extends Model
      */
     public static function anonymizeAccount(int $id, string $anonEmail): void
     {
-        $pdo = Database::getConnection();
-        $pdo->prepare(
-            'UPDATE customers_accounts SET name = ?, email = ?, phone = ?, password_hash = ?, reset_token = NULL, reset_expires = NULL WHERE id = ?'
-        )->execute(['Аноним', $anonEmail, '', password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT), $id]);
-        $pdo->prepare('UPDATE customers_consents SET customer_id = NULL, ip = ?, user_agent = ? WHERE customer_id = ?')
-            ->execute(['', '', $id]);
+        self::updateRow($id, [
+            'name' => 'Аноним',
+            'email' => $anonEmail,
+            'phone' => '',
+            'password_hash' => password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT),
+            'reset_token' => null,
+            'reset_expires' => null,
+        ]);
+        Consent::query()->where('customer_id', $id)->update([
+            'customer_id' => null,
+            'ip' => '',
+            'user_agent' => '',
+        ]);
     }
 
     /**
@@ -65,9 +72,8 @@ class Customer extends Model
      */
     public static function purgeAccount(int $id): void
     {
-        $pdo = Database::getConnection();
-        $pdo->prepare('DELETE FROM customers_consents WHERE customer_id = ?')->execute([$id]);
-        $pdo->prepare('DELETE FROM customers_accounts WHERE id = ?')->execute([$id]);
+        Consent::query()->where('customer_id', $id)->delete();
+        self::deleteRow($id);
     }
 
     /**

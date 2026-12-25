@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Database\Query;
 
 /**
  * Заметки менеджера о клиенте (crm.md п.3.2): лента взаимодействий в карточке.
@@ -19,17 +19,15 @@ class Note extends Model
      */
     public static function forCustomer(int $customerId, int $limit = 0): array
     {
-        $sql = 'SELECT n.id, n.text, n.created_at, u.login AS author
-                FROM crm_notes n
-                LEFT JOIN main_users u ON u.id = n.author_id
-                WHERE n.customer_id = ?
-                ORDER BY n.id DESC';
+        $query = Query::table('crm_notes', 'n')
+            ->leftJoin('main_users', 'u', 'u.id', 'n.author_id')
+            ->select(['n.id', 'n.text', 'n.created_at', 'author' => 'u.login'])
+            ->where('n.customer_id', $customerId)
+            ->orderBy('n.id', 'DESC');
         if ($limit > 0) {
-            $sql .= ' LIMIT ' . max(1, $limit);
+            $query->limit(max(1, $limit));
         }
-        $stmt = Database::getConnection()->prepare($sql);
-        $stmt->execute([$customerId]);
-        return $stmt->fetchAll() ?: [];
+        return $query->get();
     }
 
     public static function add(int $customerId, int $authorId, string $text): void

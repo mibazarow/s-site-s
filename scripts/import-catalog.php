@@ -13,7 +13,8 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
-use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Query;
+use Kernel\Modules\Main\Database\Model;
 use Kernel\Modules\Main\Text\Slug;
 
 $manifestPath = $argv[1] ?? '';
@@ -23,59 +24,60 @@ if (!is_array($manifest) || empty($manifest['sections'])) {
     exit(1);
 }
 
-$pdo = Database::getConnection();
 $used = [];
-$pdo->beginTransaction();
 try {
-    $pdo->exec('DELETE FROM catalog_products');
-    $pdo->exec('DELETE FROM catalog_categories');
-    $pdo->exec('DELETE FROM catalog_tags');
+    [$nProd, $nImg] = Model::transaction(static function () use ($manifest, $used): array {
+        Query::table('catalog_products')->delete();
+        Query::table('catalog_categories')->delete();
+        Query::table('catalog_tags')->delete();
 
-    $insCat = $pdo->prepare('INSERT INTO catalog_categories (parent_id, name, slug, sort, is_active) VALUES (NULL, ?, ?, ?, 1)');
-    $insProd = $pdo->prepare(
-        'INSERT INTO catalog_products (category_id, name, slug, price, quantity, description_short, description_full, show_on_tree, is_active)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)'
-    );
-    $insImg = $pdo->prepare('INSERT INTO catalog_product_images (product_id, path, sort) VALUES (?, ?, ?)');
-
-    $sortCat = 0;
-    $nProd = 0;
-    $nImg = 0;
-    foreach ($manifest['sections'] as $section) {
-        $insCat->execute([$section['title'], Slug::make($section['title']), ++$sortCat]);
-        $catId = (int)$pdo->lastInsertId();
-
-        foreach ($section['products'] as $product) {
-            $base = Slug::make($product['title']);
-            $slug = $base;
-            $i = 2;
-            while (isset($used[$slug])) {
-                $slug = $base . '-' . $i++;
-            }
-            $used[$slug] = true;
-
-            $insProd->execute([
-                $catId,
-                $product['title'],
-                $slug,
-                (float)$product['price'],
-                (int)$product['qty'],
-                $product['desc'],
-                $product['desc'],
-                (int)($section['tree'] ?? 0),
+        $sortCat = 0;
+        $nProd = 0;
+        $nImg = 0;
+        foreach ($manifest['sections'] as $section) {
+            $catId = Query::table('catalog_categories')->insert([
+                'parent_id' => null,
+                'name' => $section['title'],
+                'slug' => Slug::make($section['title']),
+                'sort' => ++$sortCat,
+                'is_active' => 1,
             ]);
-            $prodId = (int)$pdo->lastInsertId();
-            $nProd++;
 
-            foreach ($product['images'] as $sort => $file) {
-                $insImg->execute([$prodId, '/assets/img/catalog/' . $file, (int)$sort]);
-                $nImg++;
+            foreach ($section['products'] as $product) {
+                $base = Slug::make($product['title']);
+                $slug = $base;
+                $i = 2;
+                while (isset($used[$slug])) {
+                    $slug = $base . '-' . $i++;
+                }
+                $used[$slug] = true;
+
+                $prodId = Query::table('catalog_products')->insert([
+                    'category_id' => $catId,
+                    'name' => $product['title'],
+                    'slug' => $slug,
+                    'price' => (float)$product['price'],
+                    'quantity' => (int)$product['qty'],
+                    'description_short' => $product['desc'],
+                    'description_full' => $product['desc'],
+                    'show_on_tree' => (int)($section['tree'] ?? 0),
+                    'is_active' => 1,
+                ]);
+                $nProd++;
+
+                foreach ($product['images'] as $sort => $file) {
+                    Query::table('catalog_product_images')->insert([
+                        'product_id' => $prodId,
+                        'path' => '/assets/img/catalog/' . $file,
+                        'sort' => (int)$sort,
+                    ]);
+                    $nImg++;
+                }
             }
         }
-    }
-    $pdo->commit();
+        return [$nProd, $nImg];
+    });
 } catch (Throwable $e) {
-    $pdo->rollBack();
     fwrite(STDERR, 'Ошибка импорта: ' . $e->getMessage() . "\n");
     exit(1);
 }

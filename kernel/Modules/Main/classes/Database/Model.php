@@ -4,22 +4,47 @@ declare(strict_types=1);
 namespace Kernel\Modules\Main\Database;
 
 /**
- * Микро-ORM (SPEC п.6.4): базовый CRUD таблиц, свой, без зависимостей.
- * Строки возвращаются ассоциативными массивами — вьюхи не зависят от формата хранения.
- * Имена колонок и порядок сортировки передаются только из кода, не из пользовательского ввода.
+ * Микро-ORM (SPEC п.6.4): базовый CRUD таблиц и построитель запросов Query.
+ * Строки возвращаются ассоциативными массивами: вьюхи не зависят от формата хранения.
+ * Прямой SQL живёт только в Main\Database; модели описывают запросы методами ORM.
  */
 
 abstract class Model
 {
     protected static string $table = '';
 
+    /**
+     * Построитель запросов к таблице (по умолчанию текущей модели).
+     */
+    public static function query(?string $table = null, string $alias = ''): Query
+    {
+        return Query::table($table ?? static::$table, $alias);
+    }
+
+    /**
+     * Транзакция БД: колбэк выполняется в begin/commit, при исключении rollback.
+     */
+    public static function transaction(callable $callback): mixed
+    {
+        return Database::transaction($callback);
+    }
+
+    /**
+     * Текущее время БД (NOW()) строкой Y-m-d H:i:s.
+     */
+    public static function now(): string
+    {
+        return Database::now();
+    }
+
     public static function findAll(string $orderBy = 'id', int $limit = 0): array
     {
-        $sql = 'SELECT * FROM `' . static::$table . '`' . self::buildOrderSql($orderBy);
+        $query = static::query();
+        self::applyOrderBy($query, $orderBy);
         if ($limit > 0) {
-            $sql .= ' LIMIT ' . $limit;
+            $query->limit($limit);
         }
-        return Database::getConnection()->query($sql)->fetchAll();
+        return $query->get();
     }
 
     /**
@@ -27,14 +52,15 @@ abstract class Model
      */
     public static function findByConditions(array $conditions, string $orderBy = 'id', int $limit = 0): array
     {
-        [$whereSql, $params] = self::buildWhereSql($conditions);
-        $sql = 'SELECT * FROM `' . static::$table . '` WHERE ' . $whereSql . self::buildOrderSql($orderBy);
-        if ($limit > 0) {
-            $sql .= ' LIMIT ' . $limit;
+        $query = static::query();
+        foreach ($conditions as $column => $value) {
+            $query->where((string)$column, $value);
         }
-        $stmt = Database::getConnection()->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll();
+        self::applyOrderBy($query, $orderBy);
+        if ($limit > 0) {
+            $query->limit($limit);
+        }
+        return $query->get();
     }
 
     public static function findFirst(array $conditions): ?array
@@ -50,12 +76,7 @@ abstract class Model
 
     public static function insertRow(array $data): int
     {
-        $cols = '`' . implode('`, `', array_keys($data)) . '`';
-        $ph = implode(', ', array_fill(0, count($data), '?'));
-        Database::getConnection()
-            ->prepare('INSERT INTO `' . static::$table . '` (' . $cols . ') VALUES (' . $ph . ')')
-            ->execute(array_values($data));
-        return (int)Database::getConnection()->lastInsertId();
+        return static::query()->insert($data);
     }
 
     public static function updateRow(int $id, array $data): bool
@@ -63,49 +84,38 @@ abstract class Model
         if ($data === []) {
             return false;
         }
-        $sets = [];
-        foreach (array_keys($data) as $col) {
-            $sets[] = '`' . $col . '` = ?';
-        }
-        $params = array_values($data);
-        $params[] = $id;
-        return Database::getConnection()
-            ->prepare('UPDATE `' . static::$table . '` SET ' . implode(', ', $sets) . ' WHERE id = ?')
-            ->execute($params);
+        static::query()->where('id', $id)->update($data);
+        return true;
     }
 
     public static function deleteRow(int $id): bool
     {
-        return Database::getConnection()
-            ->prepare('DELETE FROM `' . static::$table . '` WHERE id = ?')
-            ->execute([$id]);
+        static::query()->where('id', $id)->delete();
+        return true;
     }
 
     public static function countByConditions(array $conditions = []): int
     {
-        $pdo = Database::getConnection();
-        if ($conditions === []) {
-            return (int)$pdo->query('SELECT COUNT(*) FROM `' . static::$table . '`')->fetchColumn();
+        $query = static::query();
+        foreach ($conditions as $column => $value) {
+            $query->where((string)$column, $value);
         }
-        [$whereSql, $params] = self::buildWhereSql($conditions);
-        $stmt = $pdo->prepare('SELECT COUNT(*) FROM `' . static::$table . '` WHERE ' . $whereSql);
-        $stmt->execute($params);
-        return (int)$stmt->fetchColumn();
+        return $query->count();
     }
 
-    private static function buildWhereSql(array $conditions): array
+    /**
+     * Разбор строки сортировки вида "sort, id" или "id DESC" (только имена колонок из кода).
+     */
+    private static function applyOrderBy(Query $query, string $orderBy): void
     {
-        $parts = [];
-        $params = [];
-        foreach ($conditions as $col => $value) {
-            $parts[] = '`' . $col . '` = ?';
-            $params[] = $value;
+        foreach (array_filter(array_map('trim', explode(',', $orderBy))) as $part) {
+            $pieces = preg_split('/\s+/', $part, 2);
+            $column = (string)($pieces[0] ?? '');
+            $direction = (string)($pieces[1] ?? 'ASC');
+            if ($column === '') {
+                continue;
+            }
+            $query->orderBy($column, $direction);
         }
-        return [implode(' AND ', $parts), $params];
-    }
-
-    private static function buildOrderSql(string $orderBy): string
-    {
-        return $orderBy !== '' ? ' ORDER BY ' . $orderBy : '';
     }
 }

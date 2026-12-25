@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
 
 /**
@@ -23,7 +22,7 @@ class Page extends Model
      */
     public static function getAllPages(): array
     {
-        return self::findAll('sort, id');
+        return self::query()->orderBy('sort')->orderBy('id')->get();
     }
 
     /**
@@ -31,11 +30,10 @@ class Page extends Model
      */
     public static function getForModal(int $id): ?array
     {
-        $stmt = Database::getConnection()->prepare(
-            'SELECT id, title, slug, content_html, sort, is_visible FROM content_pages WHERE id = ?'
-        );
-        $stmt->execute([$id]);
-        return $stmt->fetch() ?: null;
+        return self::query()
+            ->select(['id', 'title', 'slug', 'content_html', 'sort', 'is_visible'])
+            ->where('id', $id)
+            ->first();
     }
 
     /**
@@ -43,9 +41,22 @@ class Page extends Model
      */
     public static function getVisibleSlugs(): array
     {
-        return array_column(
-            Database::getConnection()->query('SELECT slug FROM content_pages WHERE is_visible = 1 ORDER BY sort')->fetchAll(),
-            'slug'
-        );
+        return self::query()
+            ->where('is_visible', 1)
+            ->orderBy('sort')
+            ->pluck('slug');
+    }
+
+    /**
+     * Видимые страницы для меню подвала (заголовок и slug), лимит из кода.
+     */
+    public static function getMenuItems(int $limit): array
+    {
+        return self::query()
+            ->select(['title', 'slug'])
+            ->where('is_visible', 1)
+            ->orderBy('sort')
+            ->limit($limit)
+            ->get();
     }
 }

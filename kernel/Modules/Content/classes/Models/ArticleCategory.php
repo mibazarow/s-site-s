@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
 
 /**
@@ -23,9 +22,11 @@ class ArticleCategory extends Model
      */
     public static function getTree(): array
     {
-        return Database::getConnection()
-            ->query('SELECT * FROM content_article_categories ORDER BY parent_id IS NOT NULL, parent_id, sort, id')
-            ->fetchAll();
+        return self::query()
+            ->orderBy('parent_id')
+            ->orderBy('sort')
+            ->orderBy('id')
+            ->get();
     }
 
     /**
@@ -33,9 +34,10 @@ class ArticleCategory extends Model
      */
     public static function getSubtreeIds(int $categoryId): array
     {
-        $all = Database::getConnection()
-            ->query('SELECT id, parent_id FROM content_article_categories WHERE is_active = 1')
-            ->fetchAll();
+        $all = self::query()
+            ->select(['id', 'parent_id'])
+            ->where('is_active', 1)
+            ->get();
         $children = [];
         foreach ($all as $row) {
             $children[(int)($row['parent_id'] ?? 0)][] = (int)$row['id'];
@@ -62,10 +64,10 @@ class ArticleCategory extends Model
      */
     public static function getActiveSlugs(): array
     {
-        return array_column(
-            Database::getConnection()->query('SELECT slug FROM content_article_categories WHERE is_active = 1 ORDER BY sort')->fetchAll(),
-            'slug'
-        );
+        return self::query()
+            ->where('is_active', 1)
+            ->orderBy('sort')
+            ->pluck('slug');
     }
 
     /**
@@ -73,8 +75,9 @@ class ArticleCategory extends Model
      */
     public static function getTreeRows(): array
     {
-        return Database::getConnection()
-            ->query('SELECT * FROM content_article_categories ORDER BY sort, id')
-            ->fetchAll();
+        return self::query()
+            ->orderBy('sort')
+            ->orderBy('id')
+            ->get();
     }
 }

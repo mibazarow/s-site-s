@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
 
 /**
@@ -20,7 +19,7 @@ class ArticleTag extends Model
 
     public static function getAllTags(): array
     {
-        return self::findAll('name');
+        return self::query()->orderBy('name')->get();
     }
 
     /**
@@ -36,11 +35,7 @@ class ArticleTag extends Model
      */
     public static function ensureTag(string $name, string $slug): int
     {
-        $pdo = Database::getConnection();
-        $pdo->prepare('INSERT INTO content_article_tags (name, slug) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)')
-            ->execute([$name, $slug]);
-        $stmt = $pdo->prepare('SELECT id FROM content_article_tags WHERE slug = ?');
-        $stmt->execute([$slug]);
-        return (int)$stmt->fetchColumn();
+        self::query()->upsertValues(['name' => $name, 'slug' => $slug], ['name']);
+        return (int)self::query()->where('slug', $slug)->value('id');
     }
 }

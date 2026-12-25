@@ -18,8 +18,6 @@ require dirname(__DIR__) . '/kernel/bootstrap.php';
 
 use Kernel\Modules\Main\Database\Database;
 
-$pdo = Database::getConnection();
-
 $tables = [
     'crm_addresses' => '
         CREATE TABLE IF NOT EXISTS crm_addresses (
@@ -101,7 +99,7 @@ $tables = [
 ];
 
 foreach ($tables as $name => $sql) {
-    $pdo->exec($sql);
+    Database::executeSql($sql);
     echo "таблица {$name}: ok\n";
 }
 

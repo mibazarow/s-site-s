@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
 
 /**
@@ -18,11 +17,11 @@ class Address extends Model
      */
     public static function forCustomer(int $customerId): array
     {
-        $stmt = Database::getConnection()->prepare(
-            'SELECT * FROM crm_addresses WHERE customer_id = ? ORDER BY is_default DESC, id ASC'
-        );
-        $stmt->execute([$customerId]);
-        return $stmt->fetchAll() ?: [];
+        return self::query()
+            ->where('customer_id', $customerId)
+            ->orderBy('is_default', 'DESC')
+            ->orderBy('id', 'ASC')
+            ->get();
     }
 
     /**
@@ -37,23 +36,19 @@ class Address extends Model
                 return false;
             }
         }
-        $pdo = Database::getConnection();
-        $pdo->beginTransaction();
-        try {
+        return self::transaction(static function () use ($id, $customerId, $data): bool {
             if ((int)$data['is_default'] === 1) {
-                $pdo->prepare('UPDATE crm_addresses SET is_default = 0 WHERE customer_id = ? AND id != ?')
-                    ->execute([$customerId, $id]);
+                self::query()
+                    ->where('customer_id', $customerId)
+                    ->where('id', '<>', $id)
+                    ->update(['is_default' => 0]);
             }
             if ($id > 0) {
                 self::updateRow($id, $data);
             } else {
                 self::insertRow($data + ['customer_id' => $customerId]);
             }
-            $pdo->commit();
             return true;
-        } catch (\Throwable $ex) {
-            $pdo->rollBack();
-            throw $ex;
-        }
+        });
     }
 }

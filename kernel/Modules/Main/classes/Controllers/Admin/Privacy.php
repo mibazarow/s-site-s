@@ -16,7 +16,7 @@ class Privacy
     public function showPrivacy(array $params = []): void
     {
         View::renderWithLayout('privacy', [
-            'consents' => Consent::findAll(),
+            'consents' => Consent::journal(),
             'customers' => PrivacyService::listCustomersWithOrderCounts(),
             'notice' => (string)($_GET['msg'] ?? ''),
         ], 'kernel/Modules/Main/views', 'kernel/Modules/Main/views');

@@ -18,8 +18,8 @@ require dirname(__DIR__) . '/kernel/bootstrap.php';
 
 use Kernel\Modules\Main\Caching\Cache;
 use Kernel\Modules\Main\Database\Database;
-
-$pdo = Database::getConnection();
+use Kernel\Modules\Main\Database\Query;
+use Kernel\Modules\Content\Models\Article;
 
 $createSql = [
     'CREATE TABLE IF NOT EXISTS content_article_categories (
@@ -70,7 +70,7 @@ $createSql = [
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
 ];
 foreach ($createSql as $sql) {
-    $pdo->exec($sql);
+    Database::executeSql($sql);
 }
 echo "таблицы статей готовы\n";
 
@@ -79,13 +79,13 @@ $cats = [
     ['Гиды и советы', 'gidy-i-soveti', 1],
     ['Мастерская', 'masterskaya', 2],
 ];
-$catStmt = $pdo->prepare('INSERT INTO content_article_categories (name, slug, sort) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)');
-$catIdStmt = $pdo->prepare('SELECT id FROM content_article_categories WHERE slug = ?');
 $catIds = [];
 foreach ($cats as [$name, $slug, $sort]) {
-    $catStmt->execute([$name, $slug, $sort]);
-    $catIdStmt->execute([$slug]);
-    $catIds[$slug] = (int)$catIdStmt->fetchColumn();
+    Query::table('content_article_categories')->upsertValues(
+        ['name' => $name, 'slug' => $slug, 'sort' => $sort],
+        ['name']
+    );
+    $catIds[$slug] = (int)Query::table('content_article_categories')->where('slug', $slug)->value('id');
 }
 echo "категории журнала: " . implode(', ', $catIds) . "\n";
 
@@ -94,13 +94,13 @@ $tags = [
     ['Советы', 'soveti'],
     ['Мастерская', 'masterskaya-tag'],
 ];
-$tagStmt = $pdo->prepare('INSERT INTO content_article_tags (name, slug) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)');
-$tagIdStmt = $pdo->prepare('SELECT id FROM content_article_tags WHERE slug = ?');
 $tagIds = [];
 foreach ($tags as [$name, $slug]) {
-    $tagStmt->execute([$name, $slug]);
-    $tagIdStmt->execute([$slug]);
-    $tagIds[$slug] = (int)$tagIdStmt->fetchColumn();
+    Query::table('content_article_tags')->upsertValues(
+        ['name' => $name, 'slug' => $slug],
+        ['name']
+    );
+    $tagIds[$slug] = (int)Query::table('content_article_tags')->where('slug', $slug)->value('id');
 }
 echo "теги: " . implode(', ', $tagIds) . "\n";
 
@@ -114,7 +114,7 @@ $migrate = [
     ],
     [
         'slug' => 'girlyandy-i-svet',
-        'excerpt' => 'Тёплый или холодный свет, где разместить гирлянды и как не перегрузить ёлку — простые правила.',
+        'excerpt' => 'Тёплый или холодный свет, где разместить гирлянды и как не перегрузить ёлку: простые правила.',
         'category' => 'gidy-i-soveti',
         'tag' => 'soveti',
     ],
@@ -126,39 +126,32 @@ $migrate = [
     ],
 ];
 
-$articleExistsStmt = $pdo->prepare('SELECT id FROM content_articles WHERE slug = ?');
 foreach ($migrate as $m) {
-    $articleExistsStmt->execute([$m['slug']]);
-    $exists = $articleExistsStmt->fetchColumn();
+    $exists = Query::table('content_articles')->where('slug', $m['slug'])->value('id');
     if ($exists) {
         echo 'статья уже в журнале: ' . $m['slug'] . "\n";
         continue;
     }
-    $page = $pdo->prepare('SELECT * FROM content_pages WHERE slug = ?');
-    $page->execute([$m['slug']]);
-    $row = $page->fetch();
-    if (!$row) {
+    $row = Query::table('content_pages')->where('slug', $m['slug'])->first();
+    if ($row === null) {
         echo 'нет страницы для переноса: ' . $m['slug'] . "\n";
         continue;
     }
-    $ins = $pdo->prepare(
-        'INSERT INTO content_articles (category_id, title, slug, excerpt, content_html, meta_title, meta_description, status, published_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, \'published\', NOW())'
-    );
-    $ins->execute([
-        $catIds[$m['category']],
-        $row['title'],
-        $row['slug'],
-        $m['excerpt'],
-        $row['content_html'],
-        $row['meta_title'] ?? null,
-        $row['meta_description'] ?? null,
+    $artId = Article::insertRow([
+        'category_id' => $catIds[$m['category']],
+        'title' => $row['title'],
+        'slug' => $row['slug'],
+        'excerpt' => $m['excerpt'],
+        'content_html' => $row['content_html'],
+        'meta_title' => $row['meta_title'] ?? null,
+        'meta_description' => $row['meta_description'] ?? null,
+        'status' => 'published',
     ]);
-    $artId = (int)$pdo->lastInsertId();
-    $link = $pdo->prepare('INSERT IGNORE INTO content_article_tag_link (article_id, tag_id) VALUES (?, ?)');
-    $link->execute([$artId, $tagIds[$m['tag']]]);
-    $del = $pdo->prepare('DELETE FROM content_pages WHERE slug = ?');
-    $del->execute([$m['slug']]);
+    Query::table('content_article_tag_link')->insertIgnore([
+        'article_id' => $artId,
+        'tag_id' => $tagIds[$m['tag']],
+    ]);
+    Query::table('content_pages')->where('slug', $m['slug'])->delete();
     echo "перенесена статья #{$artId}: {$m['slug']}\n";
 }
 

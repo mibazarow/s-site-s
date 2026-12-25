@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Database\Query;
 
 /**
  * Статьи журнала (модуль Content): публикации с черновиками, тегами и FULLTEXT.
@@ -29,13 +29,13 @@ class Article extends Model
      */
     public static function getList(array $categoryIds, int $tagId, int $limit, int $offset): array
     {
-        [$where, $params] = self::buildFilterSql($categoryIds, $tagId);
-        $stmt = Database::getConnection()->prepare(
-            'SELECT a.* FROM content_articles a WHERE ' . $where
-            . ' ORDER BY a.published_at DESC, a.id DESC LIMIT ' . max(1, $limit) . ' OFFSET ' . max(0, $offset)
-        );
-        $stmt->execute($params);
-        return $stmt->fetchAll();
+        return self::listQuery($categoryIds, $tagId)
+            ->select(['a.*'])
+            ->orderBy('a.published_at', 'DESC')
+            ->orderBy('a.id', 'DESC')
+            ->limit(max(1, $limit))
+            ->offset(max(0, $offset))
+            ->get();
     }
 
     /**
@@ -43,10 +43,7 @@ class Article extends Model
      */
     public static function countList(array $categoryIds, int $tagId): int
     {
-        [$where, $params] = self::buildFilterSql($categoryIds, $tagId);
-        $stmt = Database::getConnection()->prepare('SELECT COUNT(*) FROM content_articles a WHERE ' . $where);
-        $stmt->execute($params);
-        return (int)$stmt->fetchColumn();
+        return self::listQuery($categoryIds, $tagId)->count();
     }
 
     /**
@@ -54,9 +51,12 @@ class Article extends Model
      */
     public static function getLatestArticles(int $limit): array
     {
-        return Database::getConnection()
-            ->query("SELECT * FROM content_articles WHERE status = 'published' ORDER BY published_at DESC, id DESC LIMIT " . max(1, $limit))
-            ->fetchAll();
+        return self::query()
+            ->where('status', 'published')
+            ->orderBy('published_at', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->limit(max(1, $limit))
+            ->get();
     }
 
     /**
@@ -64,13 +64,12 @@ class Article extends Model
      */
     public static function getTags(int $articleId): array
     {
-        $stmt = Database::getConnection()->prepare(
-            'SELECT t.id, t.name, t.slug FROM content_article_tags t
-              JOIN content_article_tag_link l ON l.tag_id = t.id
-             WHERE l.article_id = ? ORDER BY t.name'
-        );
-        $stmt->execute([$articleId]);
-        return $stmt->fetchAll();
+        return Query::table('content_article_tags', 't')
+            ->join('content_article_tag_link', 'l', 'l.tag_id', 't.id')
+            ->select(['t.id', 't.name', 't.slug'])
+            ->where('l.article_id', $articleId)
+            ->orderBy('t.name')
+            ->get();
     }
 
     /**
@@ -78,44 +77,49 @@ class Article extends Model
      */
     public static function getPublishedSlugs(): array
     {
-        return array_column(
-            Database::getConnection()->query("SELECT slug FROM content_articles WHERE status = 'published' ORDER BY published_at DESC")->fetchAll(),
-            'slug'
-        );
+        return self::query()
+            ->where('status', 'published')
+            ->orderBy('published_at', 'DESC')
+            ->pluck('slug');
     }
 
     /**
      * Список для админки: все статусы, фильтр по поддереву категорий,
-     * с подклеенной строкой тегов (один GROUP_CONCAT-запрос, без N+1).
+     * с подклеенной строкой тегов (теги собираем одним запросом, без N+1).
      *
      * @param int[] $categoryIds пустой массив — все статьи
      */
     public static function getAdminList(array $categoryIds): array
     {
-        $where = '';
-        $params = [];
+        $query = self::query('content_articles', 'a');
         if ($categoryIds !== []) {
-            $where = 'WHERE a.category_id IN (' . implode(',', array_fill(0, count($categoryIds), '?')) . ')';
-            $params = array_map('intval', $categoryIds);
+            $query->whereIn('a.category_id', $categoryIds);
         }
-        $stmt = Database::getConnection()->prepare(
-            'SELECT a.* FROM content_articles a ' . $where . ' ORDER BY a.published_at DESC, a.id DESC'
-        );
-        $stmt->execute($params);
-        $articles = $stmt->fetchAll();
+        $articles = $query
+            ->select(['a.*'])
+            ->orderBy('a.published_at', 'DESC')
+            ->orderBy('a.id', 'DESC')
+            ->get();
 
         $tagsLine = [];
-        foreach (Database::getConnection()->query(
-            "SELECT l.article_id, GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS names
-               FROM content_article_tag_link l JOIN content_article_tags t ON t.id = l.tag_id
-              GROUP BY l.article_id"
-        )->fetchAll() as $row) {
-            $tagsLine[(int)$row['article_id']] = (string)$row['names'];
+        if ($articles !== []) {
+            $tagRows = Query::table('content_article_tag_link', 'l')
+                ->join('content_article_tags', 't', 't.id', 'l.tag_id')
+                ->select(['l.article_id', 't.name'])
+                ->orderBy('l.article_id')
+                ->orderBy('t.name')
+                ->get();
+            foreach ($tagRows as $row) {
+                $id = (int)$row['article_id'];
+                $tagsLine[$id] = isset($tagsLine[$id])
+                    ? $tagsLine[$id] . ', ' . $row['name']
+                    : (string)$row['name'];
+            }
         }
-        foreach ($articles as &$a) {
-            $a['tags_line'] = $tagsLine[(int)$a['id']] ?? '';
+        foreach ($articles as &$article) {
+            $article['tags_line'] = $tagsLine[(int)$article['id']] ?? '';
         }
-        unset($a);
+        unset($article);
         return $articles;
     }
 
@@ -125,7 +129,12 @@ class Article extends Model
     public static function countByCategory(): array
     {
         $counts = [];
-        foreach (Database::getConnection()->query('SELECT category_id, COUNT(*) AS c FROM content_articles GROUP BY category_id')->fetchAll() as $row) {
+        $rows = self::query()
+            ->select(['category_id'])
+            ->selectCount('c')
+            ->groupBy('category_id')
+            ->get();
+        foreach ($rows as $row) {
             $counts[(int)$row['category_id']] = (int)$row['c'];
         }
         return $counts;
@@ -138,34 +147,35 @@ class Article extends Model
      */
     public static function attachTags(int $articleId, array $tagIds): void
     {
-        $pdo = Database::getConnection();
-        $pdo->prepare('DELETE FROM content_article_tag_link WHERE article_id = ?')->execute([$articleId]);
-        $stmt = $pdo->prepare('INSERT IGNORE INTO content_article_tag_link (article_id, tag_id) VALUES (?, ?)');
+        Query::table('content_article_tag_link')->where('article_id', $articleId)->delete();
         foreach ($tagIds as $tagId) {
-            $stmt->execute([$articleId, (int)$tagId]);
+            Query::table('content_article_tag_link')->insertIgnore([
+                'article_id' => $articleId,
+                'tag_id' => (int)$tagId,
+            ]);
         }
     }
 
     /**
-     * SQL-фильтр списка: только из кода (int), плейсхолдеры для параметров.
+     * Базовый запрос списка с фильтрами по категориям и тегу.
      *
      * @param int[] $categoryIds
-     * @return array{0: string, 1: array<int, int|string>}
      */
-    private static function buildFilterSql(array $categoryIds, int $tagId): array
+    private static function listQuery(array $categoryIds, int $tagId): Query
     {
-        $where = ["a.status = 'published'"];
-        $params = [];
+        $query = self::query('content_articles', 'a')
+            ->where('a.status', 'published');
         if ($categoryIds !== []) {
-            $where[] = 'a.category_id IN (' . implode(',', array_fill(0, count($categoryIds), '?')) . ')';
-            foreach ($categoryIds as $id) {
-                $params[] = (int)$id;
-            }
+            $query->whereIn('a.category_id', array_map('intval', $categoryIds));
         }
         if ($tagId > 0) {
-            $where[] = 'EXISTS (SELECT 1 FROM content_article_tag_link l WHERE l.article_id = a.id AND l.tag_id = ?)';
-            $params[] = $tagId;
+            $query->whereInSubquery(
+                'a.id',
+                Query::table('content_article_tag_link')
+                    ->select(['article_id'])
+                    ->where('tag_id', $tagId)
+            );
         }
-        return [implode(' AND ', $where), $params];
+        return $query;
     }
 }

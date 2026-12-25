@@ -17,7 +17,7 @@ kernel/               загрузка приложения и модули CMS 
       classes/Security/ Csrf, LoginThrottle
       classes/Text/   HtmlSanitizer (whitelist HTML), Slug (транслитерация)
       classes/Mail/   Mailer (транспорт писем PHPMailer/fallback, рендер шаблонов)
-      classes/Database/ Database (PDO), Model (микро-ORM)
+      classes/Database/ Database (PDO/транзакции/дамп), Model (микро-ORM), Query (построитель запросов)
       classes/View/   View
       classes/Caching/ Cache (тегированный memcached + page-cache)
       classes/Settings/ Settings (main_settings + кеш)

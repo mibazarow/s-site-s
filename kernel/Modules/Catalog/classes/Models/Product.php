@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Database\Query;
 
 /**
  * Модель товаров (модуль Catalog): выборки для каталога, поиска, главной.
@@ -13,17 +13,19 @@ use Kernel\Modules\Main\Database\Model;
 class Product extends Model
 {
     protected static string $table = 'catalog_products';
-    // Превью-фото и метки товаров: подставляются в выборки как image и tags
-    private const IMAGE_SUB = '(SELECT path FROM catalog_product_images WHERE product_id = catalog_products.id ORDER BY sort LIMIT 1) AS image,
-            (SELECT GROUP_CONCAT(t.slug) FROM catalog_product_tags pt JOIN catalog_tags t ON t.id = pt.tag_id WHERE pt.product_id = catalog_products.id) AS tags';
     private const SEARCH_LIMIT = 50;
     public const DEFAULT_LIMIT = 4;
 
     public static function getBySlug(string $slug): ?array
     {
-        $stmt = Database::getConnection()->prepare('SELECT *, ' . self::IMAGE_SUB . ' FROM catalog_products WHERE slug = ? AND is_active = 1');
-        $stmt->execute([$slug]);
-        return $stmt->fetch() ?: null;
+        $product = self::query()
+            ->where('slug', $slug)
+            ->where('is_active', 1)
+            ->first();
+        if ($product === null) {
+            return null;
+        }
+        return self::withRelations([$product])[0];
     }
 
     public static function getById(int $id): ?array
@@ -40,21 +42,21 @@ class Product extends Model
         if ($ids === []) {
             return [];
         }
-        $ph = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = Database::getConnection()->prepare(
-            'SELECT *, ' . self::IMAGE_SUB . " FROM catalog_products WHERE id IN ($ph) AND is_active = 1"
-        );
-        $stmt->execute($ids);
-        return $stmt->fetchAll();
+        $rows = self::query()
+            ->whereIn('id', $ids)
+            ->where('is_active', 1)
+            ->get();
+        return self::withRelations($rows);
     }
 
     public static function getByCategory(int $categoryId): array
     {
-        $stmt = Database::getConnection()->prepare(
-            'SELECT *, ' . self::IMAGE_SUB . ' FROM catalog_products WHERE category_id = ? AND is_active = 1 ORDER BY created_at DESC'
-        );
-        $stmt->execute([$categoryId]);
-        return $stmt->fetchAll();
+        $rows = self::query()
+            ->where('category_id', $categoryId)
+            ->where('is_active', 1)
+            ->orderBy('created_at', 'DESC')
+            ->get();
+        return self::withRelations($rows);
     }
 
     /**
@@ -65,58 +67,54 @@ class Product extends Model
     public static function getFilteredProducts(int $categoryId, array $f, string $sort, int $page, int $perPage): array
     {
         $ids = Category::getSubtreeIds($categoryId);
-        $where = ['category_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', 'is_active = 1'];
-        $params = $ids;
+        $query = self::query()->whereIn('category_id', $ids)->where('is_active', 1);
 
         if (isset($f['price_min']) && $f['price_min'] !== '') {
-            $where[] = 'price >= ?';
-            $params[] = (float)$f['price_min'];
+            $query->where('price', '>=', (float)$f['price_min']);
         }
         if (isset($f['price_max']) && $f['price_max'] !== '') {
-            $where[] = 'price <= ?';
-            $params[] = (float)$f['price_max'];
+            $query->where('price', '<=', (float)$f['price_max']);
         }
         if (!empty($f['tags'])) {
-            $tags = array_map('intval', (array)$f['tags']);
-            $ph = implode(',', array_fill(0, count($tags), '?'));
-            $where[] = "id IN (SELECT product_id FROM catalog_product_tags WHERE tag_id IN ($ph))";
-            $params = array_merge($params, $tags);
+            $query->whereInSubquery(
+                'id',
+                Query::table('catalog_product_tags')
+                    ->select(['product_id'])
+                    ->whereIn('tag_id', array_map('intval', (array)$f['tags']))
+            );
         }
         if (!empty($f['props'])) {
-            $cond = [];
+            $propQuery = Query::table('catalog_product_properties')->select(['product_id']);
+            $hasCondition = false;
             foreach ((array)$f['props'] as $key => $value) {
                 if ($value !== '') {
-                    $cond[] = '(prop_key = ? AND prop_value = ?)';
-                    $params[] = $key;
-                    $params[] = $value;
+                    $propQuery->where('prop_key', (string)$key)->where('prop_value', $value);
+                    $hasCondition = true;
                 }
             }
-            if ($cond) {
-                $where[] = 'id IN (SELECT product_id FROM catalog_product_properties WHERE ' . implode(' AND ', $cond) . ')';
+            if ($hasCondition) {
+                $query->whereInSubquery('id', $propQuery);
             }
         }
 
         $orderBy = match ($sort) {
-            'price_asc' => 'price ASC',
-            'price_desc' => 'price DESC',
-            default => 'created_at DESC',
+            'price_asc' => ['price', 'ASC'],
+            'price_desc' => ['price', 'DESC'],
+            default => ['created_at', 'DESC'],
         };
 
-        $whereSql = implode(' AND ', $where);
         $perPage = max(1, $perPage);
         $offset = max(0, ($page - 1) * $perPage);
 
-        $countStmt = Database::getConnection()->prepare("SELECT COUNT(*) FROM catalog_products WHERE $whereSql");
-        $countStmt->execute($params);
-        $total = (int)$countStmt->fetchColumn();
-
-        $stmt = Database::getConnection()->prepare(
-            'SELECT *, ' . self::IMAGE_SUB . " FROM catalog_products WHERE $whereSql ORDER BY $orderBy LIMIT $perPage OFFSET $offset"
-        );
-        $stmt->execute($params);
+        $total = (clone $query)->count();
+        $items = $query
+            ->orderBy($orderBy[0], $orderBy[1])
+            ->limit($perPage)
+            ->offset($offset)
+            ->get();
 
         return [
-            'items' => $stmt->fetchAll(),
+            'items' => self::withRelations($items),
             'total' => $total,
             'pages' => (int)ceil($total / $perPage),
         ];
@@ -124,20 +122,22 @@ class Product extends Model
 
     public static function getLatestProducts(int $limit = self::DEFAULT_LIMIT): array
     {
-        $stmt = Database::getConnection()->prepare(
-            'SELECT *, ' . self::IMAGE_SUB . ' FROM catalog_products WHERE is_active = 1 ORDER BY created_at DESC LIMIT ' . max(1, $limit)
-        );
-        $stmt->execute();
-        return $stmt->fetchAll();
+        $rows = self::query()
+            ->where('is_active', 1)
+            ->orderBy('created_at', 'DESC')
+            ->limit(max(1, $limit))
+            ->get();
+        return self::withRelations($rows);
     }
 
     public static function searchProducts(string $query): array
     {
-        $stmt = Database::getConnection()->prepare(
-            'SELECT *, ' . self::IMAGE_SUB . ' FROM catalog_products WHERE is_active = 1 AND MATCH(name, description_short) AGAINST (? IN BOOLEAN MODE) LIMIT ' . self::SEARCH_LIMIT
-        );
-        $stmt->execute([$query]);
-        return $stmt->fetchAll();
+        $rows = self::query()
+            ->where('is_active', 1)
+            ->whereFulltext(['name', 'description_short'], $query)
+            ->limit(self::SEARCH_LIMIT)
+            ->get();
+        return self::withRelations($rows);
     }
 
     /**
@@ -146,48 +146,50 @@ class Product extends Model
     public static function getFilterOptions(int $categoryId): array
     {
         $ids = Category::getSubtreeIds($categoryId);
-        $ph = implode(',', array_fill(0, count($ids), '?'));
-        $pdo = Database::getConnection();
 
-        $tags = $pdo->prepare(
-            "SELECT t.id, t.name FROM catalog_tags t
-             JOIN catalog_product_tags pt ON pt.tag_id = t.id
-             JOIN catalog_products p ON p.id = pt.product_id
-             WHERE p.category_id IN ($ph) AND p.is_active = 1
-             GROUP BY t.id, t.name ORDER BY t.name"
-        );
-        $tags->execute($ids);
+        $tags = Query::table('catalog_tags', 't')
+            ->select(['t.id', 't.name'])
+            ->join('catalog_product_tags', 'pt', 'pt.tag_id', 't.id')
+            ->join('catalog_products', 'p', 'p.id', 'pt.product_id')
+            ->whereIn('p.category_id', $ids)
+            ->where('p.is_active', 1)
+            ->groupBy('t.id', 't.name')
+            ->orderBy('t.name')
+            ->get();
 
-        $props = $pdo->prepare(
-            "SELECT pp.prop_key, pp.prop_value FROM catalog_product_properties pp
-             JOIN catalog_products p ON p.id = pp.product_id
-             WHERE p.category_id IN ($ph) AND p.is_active = 1
-             GROUP BY pp.prop_key, pp.prop_value ORDER BY pp.prop_key, pp.prop_value"
-        );
-        $props->execute($ids);
+        $propRows = Query::table('catalog_product_properties', 'pp')
+            ->select(['pp.prop_key', 'pp.prop_value'])
+            ->join('catalog_products', 'p', 'p.id', 'pp.product_id')
+            ->whereIn('p.category_id', $ids)
+            ->where('p.is_active', 1)
+            ->groupBy('pp.prop_key', 'pp.prop_value')
+            ->orderBy('pp.prop_key')
+            ->orderBy('pp.prop_value')
+            ->get();
 
         $propMap = [];
-        foreach ($props->fetchAll() as $row) {
+        foreach ($propRows as $row) {
             $propMap[$row['prop_key']][] = $row['prop_value'];
         }
 
-        return ['tags' => $tags->fetchAll(), 'props' => $propMap];
+        return ['tags' => $tags, 'props' => $propMap];
     }
 
     public static function getImages(int $productId): array
     {
-        $stmt = Database::getConnection()->prepare('SELECT path FROM catalog_product_images WHERE product_id = ? ORDER BY sort');
-        $stmt->execute([$productId]);
-        return array_column($stmt->fetchAll(), 'path');
+        return Query::table('catalog_product_images')
+            ->where('product_id', $productId)
+            ->orderBy('sort')
+            ->pluck('path');
     }
 
     public static function getProperties(int $productId): array
     {
-        $stmt = Database::getConnection()->prepare(
-            'SELECT prop_key, prop_value FROM catalog_product_properties WHERE product_id = ? ORDER BY prop_key'
-        );
-        $stmt->execute([$productId]);
-        return $stmt->fetchAll();
+        return Query::table('catalog_product_properties')
+            ->select(['prop_key', 'prop_value'])
+            ->where('product_id', $productId)
+            ->orderBy('prop_key')
+            ->get();
     }
 
     /**
@@ -196,9 +198,7 @@ class Product extends Model
      */
     public static function setProperties(int $productId, array $entries): void
     {
-        $pdo = Database::getConnection();
-        $pdo->prepare('DELETE FROM catalog_product_properties WHERE product_id = ?')->execute([$productId]);
-        $stmt = $pdo->prepare('INSERT INTO catalog_product_properties (product_id, prop_key, prop_value) VALUES (?, ?, ?)');
+        Query::table('catalog_product_properties')->where('product_id', $productId)->delete();
         foreach ($entries as $entry) {
             $key = trim((string)($entry['key'] ?? ''));
             if ($key === '') {
@@ -207,7 +207,11 @@ class Product extends Model
             foreach ((array)($entry['values'] ?? []) as $value) {
                 $value = trim((string)$value);
                 if ($value !== '') {
-                    $stmt->execute([$productId, $key, $value]);
+                    Query::table('catalog_product_properties')->insert([
+                        'product_id' => $productId,
+                        'prop_key' => $key,
+                        'prop_value' => $value,
+                    ]);
                 }
             }
         }
@@ -219,7 +223,12 @@ class Product extends Model
     public static function countByCategory(): array
     {
         $counts = [];
-        foreach (Database::getConnection()->query('SELECT category_id, COUNT(*) AS c FROM catalog_products GROUP BY category_id') as $row) {
+        $rows = self::query()
+            ->select(['category_id'])
+            ->selectCount('c')
+            ->groupBy('category_id')
+            ->get();
+        foreach ($rows as $row) {
             $counts[(int)$row['category_id']] = (int)$row['c'];
         }
         return $counts;
@@ -230,9 +239,11 @@ class Product extends Model
      */
     public static function addImage(int $productId, string $path, int $sort): void
     {
-        Database::getConnection()
-            ->prepare('INSERT INTO catalog_product_images (product_id, path, sort) VALUES (?, ?, ?)')
-            ->execute([$productId, $path, $sort]);
+        Query::table('catalog_product_images')->insert([
+            'product_id' => $productId,
+            'path' => $path,
+            'sort' => $sort,
+        ]);
     }
 
     /**
@@ -240,11 +251,14 @@ class Product extends Model
      */
     public static function getForModal(int $id): ?array
     {
-        $stmt = Database::getConnection()->prepare(
-            'SELECT id, category_id, name, slug, price, quantity, description_short, description_full, meta_title, meta_description, show_on_tree, is_active FROM catalog_products WHERE id = ?'
-        );
-        $stmt->execute([$id]);
-        return $stmt->fetch() ?: null;
+        return self::query()
+            ->select([
+                'id', 'category_id', 'name', 'slug', 'price', 'quantity',
+                'description_short', 'description_full', 'meta_title', 'meta_description',
+                'show_on_tree', 'is_active',
+            ])
+            ->where('id', $id)
+            ->first();
     }
 
     /**
@@ -252,10 +266,38 @@ class Product extends Model
      */
     public static function getActiveSlugs(): array
     {
-        return array_column(
-            Database::getConnection()->query('SELECT slug FROM catalog_products WHERE is_active = 1 ORDER BY id')->fetchAll(),
-            'slug'
-        );
+        return self::query()
+            ->where('is_active', 1)
+            ->orderBy('id')
+            ->pluck('slug');
+    }
+
+    /**
+     * Обложки категорий: первое фото первого активного товара категории.
+     *
+     * @param int[] $categoryIds
+     * @return array<int, string> category_id => path
+     */
+    public static function getCoversByCategoryIds(array $categoryIds): array
+    {
+        if ($categoryIds === []) {
+            return [];
+        }
+        $rows = Query::table('catalog_product_images', 'pi')
+            ->select(['p.category_id', 'pi.path'])
+            ->join('catalog_products', 'p', 'p.id', 'pi.product_id')
+            ->whereIn('p.category_id', $categoryIds)
+            ->where('p.is_active', 1)
+            ->orderBy('pi.sort')
+            ->get();
+        $covers = [];
+        foreach ($rows as $row) {
+            $cid = (int)$row['category_id'];
+            if (!isset($covers[$cid])) {
+                $covers[$cid] = (string)$row['path'];
+            }
+        }
+        return $covers;
     }
 
     // ---------- Публичный API остатков (используются модулем Sales) ----------
@@ -265,9 +307,11 @@ class Product extends Model
      */
     public static function getForUpdate(int $id): ?array
     {
-        $stmt = Database::getConnection()->prepare('SELECT id, name, price, quantity FROM catalog_products WHERE id = ? FOR UPDATE');
-        $stmt->execute([$id]);
-        return $stmt->fetch() ?: null;
+        return self::query()
+            ->select(['id', 'name', 'price', 'quantity'])
+            ->where('id', $id)
+            ->lockForUpdate()
+            ->first();
     }
 
     /**
@@ -275,7 +319,46 @@ class Product extends Model
      */
     public static function changeStock(int $id, int $delta): void
     {
-        Database::getConnection()->prepare('UPDATE catalog_products SET quantity = quantity + ? WHERE id = ?')
-            ->execute([$delta, $id]);
+        self::query()->where('id', $id)->increment('quantity', $delta);
+    }
+
+    /**
+     * Дополнить строки товаров полями image (первое фото) и tags (slug'и через запятую).
+     * Прежние коррелированные подзапросы заменены двумя пакетными запросами ORM.
+     */
+    private static function withRelations(array $rows): array
+    {
+        if ($rows === []) {
+            return [];
+        }
+        $ids = array_map(static fn(array $row): int => (int)$row['id'], $rows);
+        $images = Query::table('catalog_product_images')
+            ->select(['product_id', 'path'])
+            ->whereIn('product_id', $ids)
+            ->orderBy('sort')
+            ->get();
+        $firstImage = [];
+        foreach ($images as $image) {
+            $pid = (int)$image['product_id'];
+            if (!isset($firstImage[$pid])) {
+                $firstImage[$pid] = (string)$image['path'];
+            }
+        }
+        $tagRows = Query::table('catalog_product_tags', 'pt')
+            ->join('catalog_tags', 't', 't.id', 'pt.tag_id')
+            ->select(['pt.product_id', 't.slug'])
+            ->whereIn('pt.product_id', $ids)
+            ->get();
+        $tagSlugs = [];
+        foreach ($tagRows as $tag) {
+            $tagSlugs[(int)$tag['product_id']][] = (string)$tag['slug'];
+        }
+        foreach ($rows as &$row) {
+            $pid = (int)$row['id'];
+            $row['image'] = $firstImage[$pid] ?? null;
+            $row['tags'] = isset($tagSlugs[$pid]) ? implode(',', $tagSlugs[$pid]) : null;
+        }
+        unset($row);
+        return $rows;
     }
 }

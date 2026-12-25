@@ -119,7 +119,7 @@ class ModuleRegistry
         if ($manifest === null || empty($manifest['install']) || !is_file((string)$manifest['install'])) {
             return false;
         }
-        Database::getConnection()->exec((string)file_get_contents((string)$manifest['install']));
+        Database::executeSql((string)file_get_contents((string)$manifest['install']));
         return true;
     }
 }

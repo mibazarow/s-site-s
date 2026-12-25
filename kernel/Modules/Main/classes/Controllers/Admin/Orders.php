@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Controllers\Admin;
 
-use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Model;
 use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Crm\Models\Note;
 use Kernel\Modules\Sales\Models\Order;
@@ -74,17 +74,11 @@ class Orders
         $order = Order::findById($id);
         $statusChanged = $order !== null && $order['status'] !== $status;
 
-        $pdo = Database::getConnection();
-        $pdo->beginTransaction();
-        try {
+        Model::transaction(static function () use ($id, $status): void {
             Order::applyStatus($id, $status);
             // ручный порядок в колонке: карточка встаёт между before и after (или в конец)
             Order::moveOrder($id, $status, (int)($_POST['before'] ?? 0), (int)($_POST['after'] ?? 0));
-            $pdo->commit();
-        } catch (\Throwable $ex) {
-            $pdo->rollBack();
-            throw $ex;
-        }
+        });
 
         // письмо о смене статуса — после commit, ошибки почты статус не меняют (crm.md п.3.7)
         if ($statusChanged && $order !== null) {
@@ -115,16 +109,10 @@ class Orders
         $order = Order::findById($id);
         $statusChanged = $order !== null && $order['status'] !== $status;
 
-        $pdo = Database::getConnection();
-        $pdo->beginTransaction();
-        try {
+        Model::transaction(static function () use ($id, $status, $fields): void {
             Order::applyStatus($id, $status);
             Order::updateRow($id, $fields);
-            $pdo->commit();
-        } catch (\Throwable $ex) {
-            $pdo->rollBack();
-            throw $ex;
-        }
+        });
 
         // письмо о смене статуса — с уже обновлёнными контактами (crm.md п.3.7)
         if ($statusChanged && $order !== null) {

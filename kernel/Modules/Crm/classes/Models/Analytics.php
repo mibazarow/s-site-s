@@ -3,67 +3,76 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Model;
 
 /**
  * Аналитика CRM (crm.md п.3.4): агрегаты sales_orders за период — выручка, средний чек,
  * конверсия по статусам, новые/повторные покупатели, отток, доля повторных покупок.
- * Ничего не хранит — считается на лету; страница админки не кешируется (решение 24).
+ * Ничего не хранит — считается на лету через ORM; страница админки не кешируется (решение 24).
  */
-class Analytics
+class Analytics extends Model
 {
+    protected static string $table = 'sales_orders';
+
     /**
      * Полный отчёт за период в днях. Период > 31 дня — группировка по месяцам, иначе по дням.
      */
     public static function report(int $days): array
     {
-        $pdo = Database::getConnection();
         $from = date('Y-m-d H:i:s', strtotime('-' . $days . ' days'));
         $byDay = $days <= 31;
-        $fmt = $byDay ? 'DATE(created_at)' : "DATE_FORMAT(created_at, '%Y-%m')";
+        $granularity = $byDay ? 'day' : 'month';
 
-        $sum = $pdo->prepare(
-            "SELECT COALESCE(SUM(CASE WHEN status <> 'cancelled' THEN total END), 0) AS revenue,
-                    COUNT(*) AS orders_cnt,
-                    SUM(status = 'cancelled') AS cancelled_cnt,
-                    COALESCE(SUM(CASE WHEN status <> 'cancelled' THEN 1 END), 0) AS paid_cnt
-             FROM sales_orders WHERE created_at >= ?"
-        );
-        $sum->execute([$from]);
-        $summary = $sum->fetch() ?: [];
+        $summary = self::query()
+            ->selectSumWhere('total', ['status', '<>', 'cancelled'], 'revenue')
+            ->selectCount('orders_cnt')
+            ->selectCountWhere(['status', '=', 'cancelled'], 'cancelled_cnt')
+            ->selectCountWhere(['status', '<>', 'cancelled'], 'paid_cnt')
+            ->where('created_at', '>=', $from)
+            ->first() ?: [];
         $paid = (int)($summary['paid_cnt'] ?? 0);
         $summary['avg'] = $paid > 0 ? (float)$summary['revenue'] / $paid : 0.0;
 
-        $grouped = $pdo->prepare(
-            "SELECT $fmt AS period,
-                    COALESCE(SUM(CASE WHEN status <> 'cancelled' THEN total END), 0) AS revenue,
-                    COUNT(*) AS orders_cnt
-             FROM sales_orders WHERE created_at >= ? GROUP BY period ORDER BY period DESC"
-        );
-        $grouped->execute([$from]);
+        $grouped = self::query()
+            ->selectDatePeriod('created_at', $granularity, 'period')
+            ->selectSumWhere('total', ['status', '<>', 'cancelled'], 'revenue')
+            ->selectCount('orders_cnt')
+            ->where('created_at', '>=', $from)
+            ->groupByDatePeriod('created_at', $granularity)
+            ->orderBy('period', 'DESC')
+            ->get();
 
-        $statuses = $pdo->prepare(
-            "SELECT status, COUNT(*) AS cnt, COALESCE(SUM(total), 0) AS sum
-             FROM sales_orders WHERE created_at >= ? GROUP BY status ORDER BY cnt DESC"
-        );
-        $statuses->execute([$from]);
+        $statuses = self::query()
+            ->select(['status'])
+            ->selectCount('cnt')
+            ->selectSum('total', 'sum')
+            ->where('created_at', '>=', $from)
+            ->groupBy('status')
+            ->orderBy('cnt', 'DESC')
+            ->get();
 
         // Покупатели периода: новые (первая покупка в периоде) и повторные (покупали раньше)
-        $inPeriod = $pdo->prepare(
-            "SELECT DISTINCT customer_id FROM sales_orders
-             WHERE created_at >= ? AND customer_id IS NOT NULL AND status <> 'cancelled'"
-        );
-        $inPeriod->execute([$from]);
-        $before = $pdo->prepare(
-            "SELECT DISTINCT customer_id FROM sales_orders
-             WHERE created_at < ? AND customer_id IS NOT NULL AND status <> 'cancelled'"
-        );
-        $before->execute([$from]);
-        $beforeIds = array_flip(array_map('intval', array_column($before->fetchAll(), 'customer_id')));
+        $inPeriod = self::query()
+            ->distinct()
+            ->select(['customer_id'])
+            ->where('created_at', '>=', $from)
+            ->whereNotNull('customer_id')
+            ->where('status', '<>', 'cancelled')
+            ->pluck('customer_id');
+        $beforeIds = array_flip(array_map(
+            'intval',
+            self::query()
+                ->distinct()
+                ->select(['customer_id'])
+                ->where('created_at', '<', $from)
+                ->whereNotNull('customer_id')
+                ->where('status', '<>', 'cancelled')
+                ->pluck('customer_id')
+        ));
         $newBuyers = 0;
         $repeatBuyers = 0;
-        foreach ($inPeriod->fetchAll() as $row) {
-            if (isset($beforeIds[(int)$row['customer_id']])) {
+        foreach ($inPeriod as $customerId) {
+            if (isset($beforeIds[(int)$customerId])) {
                 $repeatBuyers++;
             } else {
                 $newBuyers++;
@@ -72,37 +81,48 @@ class Analytics
 
         // Отток: последний выкупленный заказ старше окна «уснул» (тот же порог, что у сегмента)
         [$dormantDays] = Segment::thresholds();
-        $churnStmt = $pdo->prepare(
-            'SELECT COUNT(*) FROM (
-                SELECT customer_id FROM sales_orders
-                WHERE customer_id IS NOT NULL AND status <> \'cancelled\'
-                GROUP BY customer_id
-                HAVING MAX(created_at) < DATE_SUB(NOW(), INTERVAL ? DAY)
-             ) x'
-        );
-        $churnStmt->execute([$dormantDays]);
+        $cutoff = date('Y-m-d H:i:s', strtotime(self::now()) - $dormantDays * 86400);
+        $lastOrders = self::query()
+            ->select(['customer_id'])
+            ->selectMax('created_at', 'last_order')
+            ->whereNotNull('customer_id')
+            ->where('status', '<>', 'cancelled')
+            ->groupBy('customer_id')
+            ->get();
+        $churn = 0;
+        foreach ($lastOrders as $row) {
+            if ((string)($row['last_order'] ?? '') < $cutoff) {
+                $churn++;
+            }
+        }
 
         // Доля повторных покупок (всё время): клиенты с ≥2 выкупленными заказами от всех купивших
-        $repeatStmt = $pdo->query(
-            "SELECT COUNT(*) AS buyers, COALESCE(SUM(cnt >= 2), 0) AS repeats FROM (
-                SELECT customer_id, COUNT(*) AS cnt FROM sales_orders
-                WHERE customer_id IS NOT NULL AND status <> 'cancelled'
-                GROUP BY customer_id
-             ) x"
-        );
-        $repeatRow = $repeatStmt->fetch() ?: [];
+        $buyers = self::query()
+            ->select(['customer_id'])
+            ->selectCount('cnt')
+            ->whereNotNull('customer_id')
+            ->where('status', '<>', 'cancelled')
+            ->groupBy('customer_id')
+            ->get();
+        $buyersTotal = count($buyers);
+        $buyersRepeat = 0;
+        foreach ($buyers as $buyer) {
+            if ((int)$buyer['cnt'] >= 2) {
+                $buyersRepeat++;
+            }
+        }
 
         return [
             'days' => $days,
             'by_day' => $byDay,
             'summary' => $summary,
-            'grouped' => $grouped->fetchAll() ?: [],
-            'statuses' => $statuses->fetchAll() ?: [],
+            'grouped' => $grouped ?: [],
+            'statuses' => $statuses ?: [],
             'new_buyers' => $newBuyers,
             'repeat_buyers' => $repeatBuyers,
-            'churn' => (int)$churnStmt->fetchColumn(),
-            'buyers_total' => (int)($repeatRow['buyers'] ?? 0),
-            'buyers_repeat' => (int)($repeatRow['repeats'] ?? 0),
+            'churn' => $churn,
+            'buyers_total' => $buyersTotal,
+            'buyers_repeat' => $buyersRepeat,
         ];
     }
 }

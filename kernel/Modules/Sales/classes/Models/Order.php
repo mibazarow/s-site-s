@@ -4,11 +4,9 @@ declare(strict_types=1);
 namespace Kernel\Modules\Sales\Models;
 
 use RuntimeException;
-use Throwable;
 
 use Kernel\Modules\Main\Auth\Auth;
 use Kernel\Modules\Main\Caching\Cache;
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
 use Kernel\Modules\Main\Settings\Settings;
 use Kernel\Modules\Catalog\Models\Product;
@@ -35,12 +33,9 @@ class Order extends Model
      */
     public static function placeOrder(array $data, array $items): int
     {
-        $pdo = Database::getConnection();
-        $pdo->beginTransaction();
-
-        try {
+        $lines = [];
+        $orderId = self::transaction(static function () use ($data, $items, &$lines): int {
             // один проход: фиксируем пары товар+количество и считаем сумму
-            $lines = [];
             $total = 0.0;
             foreach ($items as $item) {
                 $product = Product::getForUpdate((int)$item['product']['id']);
@@ -83,18 +78,15 @@ class Order extends Model
                 Product::changeStock((int)$product['id'], -$line['qty']);
             }
 
-            $pdo->commit();
-
-            // остатки списаны — кеш товаров и списков устарел
-            Cache::invalidateTags(
-                'catalog',
-                ...array_map(static fn(array $line): string => 'product:' . $line['product']['id'], $lines)
-            );
             return $orderId;
-        } catch (Throwable $ex) {
-            $pdo->rollBack();
-            throw $ex;
-        }
+        });
+
+        // остатки списаны — кеш товаров и списков устарел
+        Cache::invalidateTags(
+            'catalog',
+            ...array_map(static fn(array $line): string => 'product:' . $line['product']['id'], $lines)
+        );
+        return $orderId;
     }
 
     private static function formatNumber(int $orderId): string
@@ -117,7 +109,10 @@ class Order extends Model
      */
     public static function getCustomerOrders(int $customerId): array
     {
-        return self::findByConditions(['customer_id' => $customerId], 'id DESC');
+        return self::query()
+            ->where('customer_id', $customerId)
+            ->orderBy('id', 'DESC')
+            ->get();
     }
 
     /**
@@ -125,7 +120,10 @@ class Order extends Model
      */
     public static function isOwnedBy(int $orderId, int $customerId): bool
     {
-        return self::findByConditions(['id' => $orderId, 'customer_id' => $customerId], '', 1) !== [];
+        return self::query()
+            ->where('id', $orderId)
+            ->where('customer_id', $customerId)
+            ->exists();
     }
 
     /**
@@ -133,10 +131,15 @@ class Order extends Model
      */
     public static function listOrders(string $status, int $limit): array
     {
+        $query = self::query();
         if ($status !== '') {
-            return self::findByConditions(['status' => $status], 'id DESC', $limit);
+            $query->where('status', $status);
         }
-        return self::findAll('id DESC', $limit);
+        $query->orderBy('id', 'DESC');
+        if ($limit > 0) {
+            $query->limit($limit);
+        }
+        return $query->get();
     }
 
     /**
@@ -167,10 +170,8 @@ class Order extends Model
      */
     private static function lockStatus(int $id): ?string
     {
-        $stmt = Database::getConnection()->prepare('SELECT status FROM sales_orders WHERE id = ? FOR UPDATE');
-        $stmt->execute([$id]);
-        $status = $stmt->fetchColumn();
-        return $status === false ? null : (string)$status;
+        $status = self::query()->where('id', $id)->lockForUpdate()->value('status');
+        return $status === null ? null : (string)$status;
     }
 
     /**
@@ -180,9 +181,12 @@ class Order extends Model
      */
     public static function countsByCustomer(): array
     {
-        $rows = Database::getConnection()->query(
-            'SELECT customer_id, COUNT(*) AS cnt FROM sales_orders WHERE customer_id IS NOT NULL GROUP BY customer_id'
-        )->fetchAll();
+        $rows = self::query()
+            ->select(['customer_id'])
+            ->selectCount('cnt')
+            ->whereNotNull('customer_id')
+            ->groupBy('customer_id')
+            ->get();
         $counts = [];
         foreach ($rows as $row) {
             $counts[(int)$row['customer_id']] = (int)$row['cnt'];
@@ -195,9 +199,13 @@ class Order extends Model
      */
     public static function anonymizeCustomerContacts(int $customerId, string $anonEmail): void
     {
-        Database::getConnection()->prepare(
-            'UPDATE sales_orders SET customer_name = ?, phone = ?, email = ?, address = ?, comment = NULL WHERE customer_id = ?'
-        )->execute(['Аноним', '', $anonEmail, '', $customerId]);
+        self::query()->where('customer_id', $customerId)->update([
+            'customer_name' => 'Аноним',
+            'phone' => '',
+            'email' => $anonEmail,
+            'address' => '',
+            'comment' => null,
+        ]);
     }
 
     /**
@@ -206,22 +214,31 @@ class Order extends Model
      */
     public static function moveOrder(int $id, string $status, int $before, int $after): void
     {
-        $stmt = Database::getConnection()->prepare('SELECT id FROM sales_orders WHERE status = ? AND id != ? ORDER BY pos ASC, id DESC');
-        $stmt->execute([$status, $id]);
-        $ids = array_map('intval', array_column($stmt->fetchAll(), 'id'));
+        $ids = array_map('intval', self::query()
+            ->where('status', $status)
+            ->where('id', '<>', $id)
+            ->orderBy('pos', 'ASC')
+            ->orderBy('id', 'DESC')
+            ->pluck('id'));
 
         $at = false;
         if ($after > 0) {
             // призрак стоит ПОСЛЕ карточки after → вставляем за ней (индекс k+1)
             $k = array_search($after, $ids, true);
-            if ($k !== false) { $at = $k + 1; }
+            if ($k !== false) {
+                $at = $k + 1;
+            }
         }
         if ($at === false && $before > 0) {
             // призрак стоит ПЕРЕД карточкой before → вставляем перед ней (индекс k)
             $k = array_search($before, $ids, true);
-            if ($k !== false) { $at = $k; }
+            if ($k !== false) {
+                $at = $k;
+            }
         }
-        if ($at === false) { $at = count($ids); }
+        if ($at === false) {
+            $at = count($ids);
+        }
         array_splice($ids, $at, 0, $id);
 
         foreach ($ids as $i => $oid) {

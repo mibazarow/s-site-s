@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
 
 /**
@@ -24,9 +23,13 @@ class Category extends Model
      */
     public static function getTopLevel(): array
     {
-        return Database::getConnection()
-            ->query('SELECT name, slug FROM catalog_categories WHERE parent_id IS NULL AND is_active = 1 ORDER BY sort LIMIT ' . self::MENU_LIMIT)
-            ->fetchAll();
+        return self::query()
+            ->select(['name', 'slug'])
+            ->whereNull('parent_id')
+            ->where('is_active', 1)
+            ->orderBy('sort')
+            ->limit(self::MENU_LIMIT)
+            ->get();
     }
 
     /**
@@ -34,10 +37,10 @@ class Category extends Model
      */
     public static function getActiveSlugs(): array
     {
-        return array_column(
-            Database::getConnection()->query('SELECT slug FROM catalog_categories WHERE is_active = 1 ORDER BY sort')->fetchAll(),
-            'slug'
-        );
+        return self::query()
+            ->where('is_active', 1)
+            ->orderBy('sort')
+            ->pluck('slug');
     }
 
     /**
@@ -67,7 +70,7 @@ class Category extends Model
      */
     public static function getSubtreeIds(int $categoryId): array
     {
-        $all = Database::getConnection()->query('SELECT id, parent_id FROM catalog_categories WHERE is_active = 1')->fetchAll();
+        $all = self::query()->select(['id', 'parent_id'])->where('is_active', 1)->get();
         $children = [];
         foreach ($all as $row) {
             $children[(int)($row['parent_id'] ?? 0)][] = (int)$row['id'];
@@ -94,9 +97,11 @@ class Category extends Model
      */
     public static function getTreeRows(): array
     {
-        return Database::getConnection()
-            ->query('SELECT * FROM catalog_categories ORDER BY parent_id, sort, id')
-            ->fetchAll();
+        return self::query()
+            ->orderBy('parent_id')
+            ->orderBy('sort')
+            ->orderBy('id')
+            ->get();
     }
 
     /**
@@ -104,15 +109,20 @@ class Category extends Model
      */
     public static function getWithCovers(): array
     {
-        return Database::getConnection()->query(
-            'SELECT c.id, c.name, c.slug,
-                    (SELECT pi.path FROM catalog_product_images pi
-                       JOIN catalog_products p ON p.id = pi.product_id
-                      WHERE p.category_id = c.id AND p.is_active = 1
-                      ORDER BY pi.sort LIMIT 1) AS image
-               FROM catalog_categories c
-              WHERE c.parent_id IS NULL AND c.is_active = 1
-              ORDER BY c.sort'
-        )->fetchAll();
+        $categories = self::query()
+            ->select(['id', 'name', 'slug'])
+            ->whereNull('parent_id')
+            ->where('is_active', 1)
+            ->orderBy('sort')
+            ->get();
+        if ($categories === []) {
+            return [];
+        }
+        $covers = Product::getCoversByCategoryIds(array_map(static fn(array $c): int => (int)$c['id'], $categories));
+        foreach ($categories as &$category) {
+            $category['image'] = $covers[(int)$category['id']] ?? null;
+        }
+        unset($category);
+        return $categories;
     }
 }

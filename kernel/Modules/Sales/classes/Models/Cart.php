@@ -4,7 +4,8 @@ declare(strict_types=1);
 namespace Kernel\Modules\Sales\Models;
 
 use Kernel\Modules\Main\Auth\Auth;
-use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Database\Query;
 use Kernel\Modules\Catalog\Models\Product;
 
 /**
@@ -13,15 +14,15 @@ use Kernel\Modules\Catalog\Models\Product;
  * Данные товаров берёт из публичного API Catalog (Product::getByIds).
  * При входе гостевая корзина мигрирует в аккаунт (SPEC п.4.7).
  */
-class Cart
+class Cart extends Model
 {
+    protected static string $table = 'sales_cart_items';
+
     public static function getCount(): int
     {
         $cid = Auth::getCustomerId();
         if ($cid) {
-            $stmt = Database::getConnection()->prepare('SELECT COALESCE(SUM(qty), 0) FROM sales_cart_items WHERE customer_id = ?');
-            $stmt->execute([$cid]);
-            return (int)$stmt->fetchColumn();
+            return (int)array_sum(self::query()->where('customer_id', $cid)->pluck('qty'));
         }
         $token = GuestCart::tokenFromCookie();
         return $token !== null ? GuestCart::countItems($token) : 0;
@@ -31,9 +32,7 @@ class Cart
     {
         $cid = Auth::getCustomerId();
         if ($cid) {
-            $stmt = Database::getConnection()->prepare('SELECT product_id, qty FROM sales_cart_items WHERE customer_id = ?');
-            $stmt->execute([$cid]);
-            $rows = $stmt->fetchAll();
+            $rows = self::query()->select(['product_id', 'qty'])->where('customer_id', $cid)->get();
             $byId = [];
             foreach (Product::getByIds(array_column($rows, 'product_id')) as $p) {
                 $byId[(int)$p['id']] = $p;
@@ -66,10 +65,11 @@ class Cart
     {
         $cid = Auth::getCustomerId();
         if ($cid) {
-            Database::getConnection()->prepare(
-                'INSERT INTO sales_cart_items (customer_id, product_id, qty) VALUES (?, ?, ?)
-                 ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)'
-            )->execute([$cid, $productId, $qty]);
+            self::query()->insertOrIncrement([
+                'customer_id' => $cid,
+                'product_id' => $productId,
+                'qty' => $qty,
+            ], 'qty');
             return;
         }
         GuestCart::addItem(self::guestToken(), $productId, $qty);
@@ -83,7 +83,7 @@ class Cart
     {
         $cid = Auth::getCustomerId();
         if ($cid) {
-            Database::getConnection()->prepare('DELETE FROM sales_cart_items WHERE customer_id = ?')->execute([$cid]);
+            self::query()->where('customer_id', $cid)->delete();
             return;
         }
         $token = GuestCart::tokenFromCookie();
@@ -102,12 +102,13 @@ class Cart
         $cid = Auth::getCustomerId();
         if ($cid) {
             if ($qty <= 0) {
-                Database::getConnection()->prepare('DELETE FROM sales_cart_items WHERE customer_id = ? AND product_id = ?')
-                    ->execute([$cid, $productId]);
+                self::query()->where('customer_id', $cid)->where('product_id', $productId)->delete();
                 return;
             }
-            Database::getConnection()->prepare('UPDATE sales_cart_items SET qty = ? WHERE customer_id = ? AND product_id = ?')
-                ->execute([$qty, $cid, $productId]);
+            self::query()
+                ->where('customer_id', $cid)
+                ->where('product_id', $productId)
+                ->update(['qty' => $qty]);
             return;
         }
         GuestCart::setItemQty(self::guestToken(), $productId, $qty);
@@ -127,25 +128,17 @@ class Cart
         if ($token === null) {
             return;
         }
-        $pdo = Database::getConnection();
-        $pdo->beginTransaction();
-        try {
+        self::transaction(static function () use ($customerId, $token): void {
             $guest = GuestCart::takeForMigration($token);
-            if ($guest !== []) {
-                $stmt = $pdo->prepare(
-                    'INSERT INTO sales_cart_items (customer_id, product_id, qty) VALUES (?, ?, ?)
-                     ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)'
-                );
-                foreach ($guest as $productId => $qty) {
-                    $stmt->execute([$customerId, (int)$productId, (int)$qty]);
-                }
+            foreach ($guest as $productId => $qty) {
+                Query::table('sales_cart_items')->insertOrIncrement([
+                    'customer_id' => $customerId,
+                    'product_id' => (int)$productId,
+                    'qty' => (int)$qty,
+                ], 'qty');
             }
-            $pdo->commit();
-            GuestCart::clearCookie();
-        } catch (\Throwable $ex) {
-            $pdo->rollBack();
-            throw $ex;
-        }
+        });
+        GuestCart::clearCookie();
     }
 
     /**

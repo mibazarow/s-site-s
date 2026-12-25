@@ -3,23 +3,20 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Database\Query;
 
 /**
  * Клиенты для CRM (crm.md п.3.1): список с метриками заказов, карточка, очистка ПДн.
  * Аккаунты и заказы принадлежат модулям Customers и Sales — здесь только сквозные
  * выборки-отчёты для метрик и карточки клиента.
  */
-class Customer
+class Customer extends Model
 {
+    protected static string $table = 'customers_accounts';
+
     private const LIST_LIMIT = 2000; // жёсткий потолок выборки для фильтрации на PHP-стороне
     private const SHOW_LIMIT = 200;
-
-    private const METRICS_SUB = 'COUNT(o.id) AS orders_count,
-            COALESCE(SUM(CASE WHEN o.status <> \'cancelled\' THEN o.total END), 0) AS ltv,
-            SUM(CASE WHEN o.status <> \'cancelled\' THEN 1 ELSE 0 END) AS paid_orders,
-            MIN(o.created_at) AS first_order,
-            MAX(o.created_at) AS last_order';
 
     /**
      * Список клиентов с метриками: поиск по имени/email/телефону (SQL),
@@ -29,19 +26,15 @@ class Customer
      */
     public static function list(string $search, string $segment, int $tagId): array
     {
-        $sql = 'SELECT a.id, a.name, a.email, a.phone, a.created_at, ' . self::METRICS_SUB
-            . ' FROM customers_accounts a LEFT JOIN sales_orders o ON o.customer_id = a.id';
-        $params = [];
+        $query = self::baseQuery();
         if ($search !== '') {
-            $sql .= ' WHERE (a.name LIKE ? OR a.email LIKE ? OR a.phone LIKE ?)';
-            $like = '%' . $search . '%';
-            $params = [$like, $like, $like];
+            $query->whereAny(['a.name', 'a.email', 'a.phone'], 'LIKE', '%' . $search . '%');
         }
-        $sql .= ' GROUP BY a.id, a.name, a.email, a.phone, a.created_at ORDER BY a.id DESC LIMIT ' . self::LIST_LIMIT;
-
-        $stmt = Database::getConnection()->prepare($sql);
-        $stmt->execute($params);
-        $rows = $stmt->fetchAll();
+        $rows = $query
+            ->groupBy('a.id', 'a.name', 'a.email', 'a.phone', 'a.created_at')
+            ->orderBy('a.id', 'DESC')
+            ->limit(self::LIST_LIMIT)
+            ->get();
 
         [$newDays, $vipSum] = Segment::thresholds();
         $tagsByCustomer = Tag::mapForCustomers(array_map(static fn(array $r): int => (int)$r['id'], $rows));
@@ -80,14 +73,11 @@ class Customer
      */
     public static function getCard(int $id): ?array
     {
-        $sql = 'SELECT a.id, a.name, a.email, a.phone, a.created_at, ' . self::METRICS_SUB
-            . ' FROM customers_accounts a LEFT JOIN sales_orders o ON o.customer_id = a.id
-                WHERE a.id = ?
-                GROUP BY a.id, a.name, a.email, a.phone, a.created_at';
-        $stmt = Database::getConnection()->prepare($sql);
-        $stmt->execute([$id]);
-        $row = $stmt->fetch();
-        if ($row === false) {
+        $row = self::baseQuery()
+            ->where('a.id', $id)
+            ->groupBy('a.id', 'a.name', 'a.email', 'a.phone', 'a.created_at')
+            ->first();
+        if ($row === null) {
             return null;
         }
         [$newDays, $vipSum] = Segment::thresholds();
@@ -109,9 +99,23 @@ class Customer
      */
     public static function deletePersonalData(int $customerId): void
     {
-        $pdo = Database::getConnection();
         foreach (['crm_addresses', 'crm_notes', 'crm_tag_link', 'crm_tasks'] as $table) {
-            $pdo->prepare('DELETE FROM ' . $table . ' WHERE customer_id = ?')->execute([$customerId]);
+            Query::table($table)->where('customer_id', $customerId)->delete();
         }
+    }
+
+    /**
+     * Аккаунт клиента с метриками заказов (агрегаты через ORM).
+     */
+    private static function baseQuery(): Query
+    {
+        return Query::table('customers_accounts', 'a')
+            ->leftJoin('sales_orders', 'o', 'o.customer_id', 'a.id')
+            ->select(['a.id', 'a.name', 'a.email', 'a.phone', 'a.created_at'])
+            ->selectCount('orders_count', 'o.id')
+            ->selectSumWhere('o.total', ['o.status', '<>', 'cancelled'], 'ltv')
+            ->selectCountWhere(['o.status', '<>', 'cancelled'], 'paid_orders')
+            ->selectMin('o.created_at', 'first_order')
+            ->selectMax('o.created_at', 'last_order');
     }
 }

@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Sales\Models;
 
-use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Database\Query;
 
 /**
  * Гостевые корзины (crm.md п.3.5, SPEC решение 28): содержимое корзины гостя живёт в БД
@@ -11,8 +12,10 @@ use Kernel\Modules\Main\Database\Database;
  * список «брошенных» для CRM отдаёт модуль Crm через этот публичный API.
  * Авторизованные корзины остаются в sales_cart_items.
  */
-class GuestCart
+class GuestCart extends Model
 {
+    protected static string $table = 'sales_guest_carts';
+
     public const COOKIE = 'SSITE_CART';
     public const COOKIE_TTL = 2592000; // 30 дней
     public const ABANDONED_HOURS = 24; // корзина без заказа старше этого — «брошенная»
@@ -74,18 +77,10 @@ class GuestCart
      */
     public static function findByToken(string $token): ?array
     {
-        $stmt = Database::getConnection()->prepare('SELECT id, token, email, converted_order_id FROM sales_guest_carts WHERE token = ?');
-        $stmt->execute([$token]);
-        return $stmt->fetch() ?: null;
-    }
-
-    public static function insertRow(array $data): void
-    {
-        $cols = '`' . implode('`, `', array_keys($data)) . '`';
-        $ph = implode(', ', array_fill(0, count($data), '?'));
-        Database::getConnection()
-            ->prepare('INSERT INTO sales_guest_carts (' . $cols . ') VALUES (' . $ph . ')')
-            ->execute(array_values($data));
+        return self::query()
+            ->select(['id', 'token', 'email', 'converted_order_id'])
+            ->where('token', $token)
+            ->first();
     }
 
     /**
@@ -94,10 +89,11 @@ class GuestCart
     public static function addItem(string $token, int $productId, int $qty): void
     {
         $cart = self::requireCart($token);
-        Database::getConnection()->prepare(
-            'INSERT INTO sales_guest_cart_items (cart_id, product_id, qty) VALUES (?, ?, ?)
-             ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)'
-        )->execute([(int)$cart['id'], $productId, $qty]);
+        Query::table('sales_guest_cart_items')->insertOrIncrement([
+            'cart_id' => (int)$cart['id'],
+            'product_id' => $productId,
+            'qty' => $qty,
+        ], 'qty');
         self::touch((int)$cart['id']);
     }
 
@@ -108,13 +104,16 @@ class GuestCart
     {
         $cart = self::requireCart($token);
         if ($qty <= 0) {
-            Database::getConnection()->prepare('DELETE FROM sales_guest_cart_items WHERE cart_id = ? AND product_id = ?')
-                ->execute([(int)$cart['id'], $productId]);
+            Query::table('sales_guest_cart_items')
+                ->where('cart_id', (int)$cart['id'])
+                ->where('product_id', $productId)
+                ->delete();
         } else {
-            Database::getConnection()->prepare(
-                'INSERT INTO sales_guest_cart_items (cart_id, product_id, qty) VALUES (?, ?, ?)
-                 ON DUPLICATE KEY UPDATE qty = VALUES(qty)'
-            )->execute([(int)$cart['id'], $productId, $qty]);
+            Query::table('sales_guest_cart_items')->upsertValues([
+                'cart_id' => (int)$cart['id'],
+                'product_id' => $productId,
+                'qty' => $qty,
+            ], ['qty']);
         }
         self::touch((int)$cart['id']);
     }
@@ -128,12 +127,13 @@ class GuestCart
         if ($cart === null || $cart['converted_order_id'] !== null) {
             return [];
         }
-        $rows = Database::getConnection()->prepare(
-            'SELECT product_id, qty FROM sales_guest_cart_items WHERE cart_id = ? ORDER BY product_id'
-        );
-        $rows->execute([(int)$cart['id']]);
+        $rows = Query::table('sales_guest_cart_items')
+            ->select(['product_id', 'qty'])
+            ->where('cart_id', (int)$cart['id'])
+            ->orderBy('product_id')
+            ->get();
         $map = [];
-        foreach ($rows->fetchAll() as $row) {
+        foreach ($rows as $row) {
             $map[(int)$row['product_id']] = (int)$row['qty'];
         }
         return $map;
@@ -153,10 +153,11 @@ class GuestCart
         if ($cart === null) {
             return;
         }
-        Database::getConnection()->prepare(
-            'UPDATE sales_guest_carts SET converted_order_id = ?, updated_at = NOW() WHERE id = ?'
-        )->execute([$orderId, (int)$cart['id']]);
-        Database::getConnection()->prepare('DELETE FROM sales_guest_cart_items WHERE cart_id = ?')->execute([(int)$cart['id']]);
+        self::updateRow((int)$cart['id'], [
+            'converted_order_id' => $orderId,
+            'updated_at' => self::now(),
+        ]);
+        Query::table('sales_guest_cart_items')->where('cart_id', (int)$cart['id'])->delete();
         self::clearCookie();
     }
 
@@ -171,7 +172,7 @@ class GuestCart
         $items = self::items($token);
         $cart = self::findByToken($token);
         if ($cart !== null) {
-            Database::getConnection()->prepare('DELETE FROM sales_guest_carts WHERE id = ?')->execute([(int)$cart['id']]);
+            self::deleteRow((int)$cart['id']);
         }
         return $items;
     }
@@ -183,7 +184,7 @@ class GuestCart
     {
         $cart = self::findByToken($token);
         if ($cart !== null) {
-            Database::getConnection()->prepare('DELETE FROM sales_guest_cart_items WHERE cart_id = ?')->execute([(int)$cart['id']]);
+            Query::table('sales_guest_cart_items')->where('cart_id', (int)$cart['id'])->delete();
             self::touch((int)$cart['id']);
         }
     }
@@ -194,41 +195,43 @@ class GuestCart
      */
     public static function listAbandoned(string $state, int $limit = 200): array
     {
-        $where = match ($state) {
-            'converted' => 'c.converted_order_id IS NOT NULL',
-            'abandoned' => 'c.converted_order_id IS NULL AND c.updated_at < DATE_SUB(NOW(), INTERVAL ' . self::ABANDONED_HOURS . ' HOUR)',
-            default => '1',
-        };
-        $carts = Database::getConnection()->query(
-            "SELECT c.id, c.token, c.email, c.created_at, c.updated_at, c.converted_order_id,
-                    o.number AS order_number, a.id AS customer_id, a.name AS customer_name
-             FROM sales_guest_carts c
-             LEFT JOIN sales_orders o ON o.id = c.converted_order_id
-             LEFT JOIN customers_accounts a ON a.email = c.email
-             WHERE $where
-             ORDER BY c.updated_at DESC
-             LIMIT " . max(1, $limit)
-        )->fetchAll() ?: [];
+        $query = Query::table('sales_guest_carts', 'c')
+            ->leftJoin('sales_orders', 'o', 'o.id', 'c.converted_order_id')
+            ->leftJoin('customers_accounts', 'a', 'a.email', 'c.email')
+            ->select([
+                'c.id', 'c.token', 'c.email', 'c.created_at', 'c.updated_at', 'c.converted_order_id',
+                'order_number' => 'o.number',
+                'customer_id' => 'a.id',
+                'customer_name' => 'a.name',
+            ]);
+        if ($state === 'converted') {
+            $query->whereNotNull('c.converted_order_id');
+        } elseif ($state === 'abandoned') {
+            $query->whereNull('c.converted_order_id')
+                ->whereOlderThan('c.updated_at', self::ABANDONED_HOURS, 'HOUR');
+        }
+        $carts = $query
+            ->orderBy('c.updated_at', 'DESC')
+            ->limit(max(1, $limit))
+            ->get();
         if ($carts === []) {
             return [];
         }
 
         $ids = array_map(static fn(array $c): int => (int)$c['id'], $carts);
-        $ph = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = Database::getConnection()->prepare(
-            "SELECT i.cart_id, i.qty, p.name, p.price, p.is_active
-             FROM sales_guest_cart_items i
-             JOIN catalog_products p ON p.id = i.product_id
-             WHERE i.cart_id IN ($ph)"
-        );
-        $stmt->execute($ids);
+        $rows = Query::table('sales_guest_cart_items', 'i')
+            ->join('catalog_products', 'p', 'p.id', 'i.product_id')
+            ->select(['i.cart_id', 'i.qty', 'p.name', 'p.price', 'p.is_active'])
+            ->whereIn('i.cart_id', $ids)
+            ->get();
         $itemsByCart = [];
-        foreach ($stmt->fetchAll() as $row) {
+        foreach ($rows as $row) {
             $itemsByCart[(int)$row['cart_id']][] = $row;
         }
         foreach ($carts as &$cart) {
             $cart['items'] = $itemsByCart[(int)$cart['id']] ?? [];
         }
+        unset($cart);
         return $carts;
     }
 
@@ -252,6 +255,6 @@ class GuestCart
 
     private static function touch(int $cartId): void
     {
-        Database::getConnection()->prepare('UPDATE sales_guest_carts SET updated_at = NOW() WHERE id = ?')->execute([$cartId]);
+        self::updateRow($cartId, ['updated_at' => self::now()]);
     }
 }

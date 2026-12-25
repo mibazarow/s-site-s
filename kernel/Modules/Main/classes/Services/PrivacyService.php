@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Services;
 
-use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Model;
 use Kernel\Modules\Crm\Models\Customer as CrmCustomer;
 use Kernel\Modules\Customers\Models\Customer;
 use Kernel\Modules\Sales\Models\Order;
@@ -34,32 +34,20 @@ final class PrivacyService
     public static function anonymizeCustomer(int $customerId): void
     {
         $anonEmail = self::anonymousEmail($customerId);
-        $pdo = Database::getConnection();
-        $pdo->beginTransaction();
-        try {
+        Model::transaction(static function () use ($customerId, $anonEmail): void {
             Customer::anonymizeAccount($customerId, $anonEmail);
             Order::anonymizeCustomerContacts($customerId, $anonEmail);
             CrmCustomer::deletePersonalData($customerId);
-            $pdo->commit();
-        } catch (\Throwable $ex) {
-            $pdo->rollBack();
-            throw $ex;
-        }
+        });
     }
 
     public static function purgeCustomer(int $customerId): void
     {
         $anonEmail = self::anonymousEmail($customerId);
-        $pdo = Database::getConnection();
-        $pdo->beginTransaction();
-        try {
+        Model::transaction(static function () use ($customerId, $anonEmail): void {
             Order::anonymizeCustomerContacts($customerId, $anonEmail);
             Customer::purgeAccount($customerId);
-            $pdo->commit();
-        } catch (\Throwable $ex) {
-            $pdo->rollBack();
-            throw $ex;
-        }
+        });
     }
 
     private static function anonymousEmail(int $customerId): string

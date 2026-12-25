@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Database\Query;
 use Kernel\Modules\Main\Text\Slug;
 
 /**
@@ -20,7 +20,7 @@ class Tag extends Model
      */
     public static function all(): array
     {
-        return Database::getConnection()->query('SELECT id, name FROM crm_tags ORDER BY name')->fetchAll() ?: [];
+        return self::query()->select(['id', 'name'])->orderBy('name')->get();
     }
 
     /**
@@ -33,13 +33,12 @@ class Tag extends Model
         if ($customerIds === []) {
             return [];
         }
-        $ph = implode(',', array_fill(0, count($customerIds), '?'));
-        $stmt = Database::getConnection()->prepare(
-            "SELECT customer_id, tag_id FROM crm_tag_link WHERE customer_id IN ($ph)"
-        );
-        $stmt->execute(array_map('intval', $customerIds));
+        $rows = Query::table('crm_tag_link')
+            ->select(['customer_id', 'tag_id'])
+            ->whereIn('customer_id', array_map('intval', $customerIds))
+            ->get();
         $map = [];
-        foreach ($stmt->fetchAll() as $row) {
+        foreach ($rows as $row) {
             $map[(int)$row['customer_id']][] = (int)$row['tag_id'];
         }
         return $map;
@@ -50,13 +49,12 @@ class Tag extends Model
      */
     public static function forCustomer(int $customerId): array
     {
-        $stmt = Database::getConnection()->prepare(
-            'SELECT t.id, t.name FROM crm_tags t
-             JOIN crm_tag_link l ON l.tag_id = t.id
-             WHERE l.customer_id = ? ORDER BY t.name'
-        );
-        $stmt->execute([$customerId]);
-        return $stmt->fetchAll() ?: [];
+        return Query::table('crm_tags', 't')
+            ->join('crm_tag_link', 'l', 'l.tag_id', 't.id')
+            ->select(['t.id', 't.name'])
+            ->where('l.customer_id', $customerId)
+            ->orderBy('t.name')
+            ->get();
     }
 
     /**
@@ -65,7 +63,6 @@ class Tag extends Model
      */
     public static function setForCustomer(int $customerId, string $namesLine): void
     {
-        $pdo = Database::getConnection();
         $wanted = [];
         foreach (explode(',', $namesLine) as $name) {
             $name = trim($name);
@@ -73,35 +70,28 @@ class Tag extends Model
                 $wanted[$name] = true;
             }
         }
-        $pdo->beginTransaction();
-        try {
+        self::transaction(static function () use ($customerId, $wanted): void {
             $ids = [];
             foreach (array_keys($wanted) as $name) {
-                $ids[] = self::ensure($pdo, $name);
+                $ids[] = self::ensure((string)$name);
             }
-            $pdo->prepare('DELETE FROM crm_tag_link WHERE customer_id = ?')->execute([$customerId]);
-            $stmt = $pdo->prepare('INSERT IGNORE INTO crm_tag_link (customer_id, tag_id) VALUES (?, ?)');
+            Query::table('crm_tag_link')->where('customer_id', $customerId)->delete();
             foreach ($ids as $tagId) {
-                $stmt->execute([$customerId, $tagId]);
+                Query::table('crm_tag_link')->insertIgnore([
+                    'customer_id' => $customerId,
+                    'tag_id' => $tagId,
+                ]);
             }
-            $pdo->commit();
-        } catch (\Throwable $ex) {
-            $pdo->rollBack();
-            throw $ex;
-        }
+        });
     }
 
-    private static function ensure(\PDO $pdo, string $name): int
+    private static function ensure(string $name): int
     {
         $slug = Slug::make($name) ?: 'teg';
-
-        $stmt = $pdo->prepare('SELECT id FROM crm_tags WHERE slug = ?');
-        $stmt->execute([$slug]);
-        $id = $stmt->fetchColumn();
-        if ($id !== false) {
+        $id = self::query()->where('slug', $slug)->value('id');
+        if ($id !== null) {
             return (int)$id;
         }
-        $pdo->prepare('INSERT INTO crm_tags (name, slug) VALUES (?, ?)')->execute([$name, $slug]);
-        return (int)$pdo->lastInsertId();
+        return self::insertRow(['name' => $name, 'slug' => $slug]);
     }
 }

@@ -17,18 +17,25 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
 use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Query;
 
-$pdo = Database::getConnection();
-
-$pdo->exec(
+Database::executeSql(
     "ALTER TABLE catalog_properties_dict
      ADD COLUMN IF NOT EXISTS prop_type ENUM('string','number','checkbox') NOT NULL DEFAULT 'string' AFTER prop_key,
      ADD COLUMN IF NOT EXISTS options_json TEXT NULL AFTER prop_type"
 );
 
-$added = $pdo->exec(
-    'INSERT IGNORE INTO catalog_properties_dict (prop_key, prop_type)
-     SELECT DISTINCT prop_key, \'string\' FROM catalog_product_properties'
-);
+$keys = Query::table('catalog_product_properties')
+    ->distinct()
+    ->select(['prop_key'])
+    ->pluck('prop_key');
 
-echo "Миграция готова: справочник свойств расширен, добавлено ключей: " . (int)$added . "\n";
+$added = 0;
+foreach ($keys as $key) {
+    $added += Query::table('catalog_properties_dict')->insertIgnore([
+        'prop_key' => (string)$key,
+        'prop_type' => 'string',
+    ]);
+}
+
+echo "Миграция готова: справочник свойств расширен, добавлено ключей: " . $added . "\n";

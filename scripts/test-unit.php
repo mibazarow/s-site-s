@@ -145,6 +145,77 @@ $assert(array_column($menuByTitle['Контент']['children'] ?? [], 'title') 
 $assert(array_column($menuByTitle['Настройки']['children'] ?? [], 'title') === ['Основные настройки', 'SMTP', 'CRM', 'Модули'], 'Menu: состав Настройки');
 $assert(array_column($menuByTitle['Настройки']['children'] ?? [], 'url') === ['/admin/settings', '/admin/settings/smtp', '/admin/settings/crm', '/admin/modules'], 'Menu: адреса настроек');
 
+// Микро-ORM (Main\Database\Query): генерация SQL, плейсхолдеры и защита от инъекций.
+$query = \Kernel\Modules\Main\Database\Query::class;
+$listQuery = $query::table('content_articles', 'a')
+    ->select(['a.*'])
+    ->where('a.status', 'published')
+    ->whereInSubquery(
+        'a.id',
+        $query::table('content_article_tag_link')->select(['article_id'])->where('tag_id', 5)
+    )
+    ->orderBy('a.published_at', 'DESC')
+    ->limit(9)
+    ->offset(18);
+$assert(
+    $listQuery->toSql() === 'SELECT `a`.* FROM `content_articles` `a` WHERE `a`.`status` = ? AND `a`.`id` IN (SELECT `article_id` FROM `content_article_tag_link` WHERE `tag_id` = ?) ORDER BY `a`.`published_at` DESC LIMIT 9 OFFSET 18'
+    && $listQuery->bindings() === ['published', 5],
+    'ORM: select/where/подзапрос/сортировка/лимит'
+);
+$aggQuery = $query::table('sales_orders')
+    ->selectSumWhere('total', ['status', '<>', 'cancelled'], 'revenue')
+    ->selectCount('orders_cnt')
+    ->selectCountWhere(['status', '=', 'cancelled'], 'cancelled_cnt')
+    ->where('created_at', '>=', '2026-01-01');
+$aggSql = $aggQuery->toSql();
+$assert(
+    str_contains($aggSql, 'COALESCE(SUM(CASE WHEN `status` <> ? THEN `total` END), 0) AS `revenue`')
+    && str_contains($aggSql, 'COUNT(*) AS `orders_cnt`')
+    && str_contains($aggSql, 'COALESCE(SUM(CASE WHEN `status` = ? THEN 1 ELSE 0 END), 0) AS `cancelled_cnt`')
+    && $aggQuery->bindings() === ['cancelled', 'cancelled', '2026-01-01'],
+    'ORM: агрегаты с условиями и порядок плейсхолдеров'
+);
+$special = $query::table('crm_tasks', 't')
+    ->select(['t.id'])
+    ->whereAny(['t.text'], 'LIKE', '%x%')
+    ->whereOlderThan('t.due_at', 24, 'HOUR')
+    ->orderByNullsFirst('t.done_at')
+    ->orderByNullsLast('t.due_at');
+$assert(
+    str_contains($special->toSql(), '(`t`.`text` LIKE ?)')
+    && str_contains($special->toSql(), '`t`.`due_at` < DATE_SUB(NOW(), INTERVAL 24 HOUR)')
+    && str_contains($special->toSql(), '(`t`.`done_at` IS NULL) DESC')
+    && $special->bindings() === ['%x%'],
+    'ORM: whereAny / whereOlderThan / сортировка NULL'
+);
+$assert(\Kernel\Modules\Catalog\Models\Product::query()->toSql() === 'SELECT * FROM `catalog_products`', 'ORM: query() использует таблицу модели');
+$rejectedOperator = false;
+try {
+    $query::table('catalog_products')->where('id', 'DROP TABLE', 1);
+} catch (InvalidArgumentException) {
+    $rejectedOperator = true;
+}
+$assert($rejectedOperator, 'ORM: недопустимый оператор отклонён');
+$assert($query::table('catalog_products')->whereIn('id', [])->toSql() === 'SELECT * FROM `catalog_products` WHERE 1 = 0', 'ORM: пустой whereIn не ломает запрос');
+
+// Архитектура: прямой SQL/PDO только в Main\Database (и установщике до config.php).
+$sqlOffenders = [];
+$modulesRoot = APP_ROOT . '/kernel/Modules';
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($modulesRoot, FilesystemIterator::SKIP_DOTS)) as $file) {
+    if (!$file->isFile() || $file->getExtension() !== 'php') {
+        continue;
+    }
+    $path = $file->getPathname();
+    if (str_contains($path, '/Main/classes/Database/')) {
+        continue;
+    }
+    $source = (string)file_get_contents($path);
+    if (preg_match('/Database::getConnection|->(?:query|prepare|exec)\s*\(|\bPDO\b/', $source) === 1) {
+        $sqlOffenders[] = substr($path, strlen(APP_ROOT) + 1);
+    }
+}
+$assert($sqlOffenders === [], 'Архитектура: прямой SQL только в Main\\Database');
+
 // Архитектура: единый PSR-4 и namespace по назначениям.
 $assert(class_exists(\Kernel\Modules\Main\Http\Router::class), 'Автозагрузка: Main\\Http\\Router');
 $assert(class_exists(\Kernel\Modules\Main\Security\Csrf::class), 'Автозагрузка: Main\\Security\\Csrf');

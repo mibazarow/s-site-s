@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Database\Query;
 
 /**
  * Задачи менеджера (crm.md п.3.6): текст, дедлайн, привязка к клиенту и/или заказу.
@@ -19,33 +19,40 @@ class Task extends Model
      */
     public static function list(string $filter, int $limit = 200): array
     {
-        $where = match ($filter) {
-            'active' => 't.done_at IS NULL',
-            'overdue' => 't.done_at IS NULL AND t.due_at IS NOT NULL AND t.due_at < NOW()',
-            'done' => 't.done_at IS NOT NULL',
-            default => '1',
+        $query = Query::table('crm_tasks', 't')
+            ->leftJoin('customers_accounts', 'a', 'a.id', 't.customer_id')
+            ->leftJoin('sales_orders', 'o', 'o.id', 't.order_id')
+            ->leftJoin('main_users', 'u', 'u.id', 't.created_by')
+            ->select([
+                't.id', 't.text', 't.due_at', 't.done_at', 't.created_at', 't.customer_id', 't.order_id',
+                'customer_name' => 'a.name',
+                'customer_email' => 'a.email',
+                'order_number' => 'o.number',
+                'author' => 'u.login',
+            ]);
+        match ($filter) {
+            'active' => $query->whereNull('t.done_at'),
+            'overdue' => $query
+                ->whereNull('t.done_at')
+                ->whereNotNull('t.due_at')
+                ->where('t.due_at', '<', self::now()),
+            'done' => $query->whereNotNull('t.done_at'),
+            default => null,
         };
-        return Database::getConnection()->query(
-            "SELECT t.id, t.text, t.due_at, t.done_at, t.created_at, t.customer_id, t.order_id,
-                    a.name AS customer_name, a.email AS customer_email, o.number AS order_number,
-                    u.login AS author
-             FROM crm_tasks t
-             LEFT JOIN customers_accounts a ON a.id = t.customer_id
-             LEFT JOIN sales_orders o ON o.id = t.order_id
-             LEFT JOIN main_users u ON u.id = t.created_by
-             WHERE $where
-             ORDER BY t.id DESC
-             LIMIT " . max(1, $limit)
-        )->fetchAll() ?: [];
+        return $query
+            ->orderBy('t.id', 'DESC')
+            ->limit(max(1, $limit))
+            ->get();
     }
 
     public static function forCustomer(int $customerId): array
     {
-        $stmt = Database::getConnection()->prepare(
-            'SELECT * FROM crm_tasks WHERE customer_id = ? ORDER BY done_at IS NOT NULL, due_at IS NULL, id DESC'
-        );
-        $stmt->execute([$customerId]);
-        return $stmt->fetchAll() ?: [];
+        return self::query()
+            ->where('customer_id', $customerId)
+            ->orderByNullsFirst('done_at')
+            ->orderByNullsLast('due_at')
+            ->orderBy('id', 'DESC')
+            ->get();
     }
 
     /**
@@ -76,8 +83,12 @@ class Task extends Model
      */
     public static function toggleDone(int $id): void
     {
-        Database::getConnection()->prepare(
-            'UPDATE crm_tasks SET done_at = IF(done_at IS NULL, NOW(), NULL) WHERE id = ?'
-        )->execute([$id]);
+        self::transaction(static function () use ($id): void {
+            $task = self::query()->where('id', $id)->lockForUpdate()->first();
+            if ($task === null) {
+                return;
+            }
+            self::updateRow($id, ['done_at' => $task['done_at'] === null ? self::now() : null]);
+        });
     }
 }

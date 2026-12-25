@@ -41,8 +41,7 @@ $map = [
     'order_items'        => 'sales_order_items',
 ];
 
-$pdo = Database::getConnection();
-$existing = array_map('strval', $pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN));
+$existing = array_map('strval', Database::tableNames());
 
 $renamed = 0;
 foreach ($map as $old => $new) {
@@ -54,7 +53,7 @@ foreach ($map as $old => $new) {
         echo "skip (нет источника): $old\n";
         continue;
     }
-    $pdo->exec("RENAME TABLE `$old` TO `$new`");
+    Database::renameTable($old, $new);
     echo "ok: $old → $new\n";
     $renamed++;
 }
