@@ -16,7 +16,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                     data-parent="<?= (int)($item['parent_id'] ?? 0) ?>"><?= admin_icon('edit') ?></button>
             <form method="post" action="/admin/categories/delete" class="admin-tree-action-form"
                   onsubmit="return confirm('Удалить категорию «<?= e($item['name']) ?>» вместе с подразделами и товарами?')">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
                 <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
                 <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" title="Удалить" aria-label="Удалить категорию"><?= admin_icon('trash') ?></button>
             </form>
@@ -84,7 +84,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                                 <div class="crm-inline-actions justify-content-end">
                                     <button type="button" class="btn btn-outline-secondary btn-sm" data-prod-edit data-id="<?= (int)$product['id'] ?>">Изменить</button>
                                     <form method="post" action="/admin/products/delete" onsubmit="return confirm('Удалить товар?')">
-                                        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                                        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
                                         <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
                                         <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
                                     </form>
@@ -110,7 +110,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
                 <input type="hidden" name="id" id="cat-id" value="0">
                 <div class="mb-3">
                     <label class="form-label" for="cat-name">Название</label>
@@ -152,7 +152,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
                 <input type="hidden" name="id" id="p-id" value="0">
                 <input type="hidden" name="props_json" id="p-props-json" value="">
                 <div class="row g-3">

@@ -6,10 +6,10 @@
 $menuItems = $menu ?? [];
 $cats  = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/kategoriya/')));
 $pages = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/stranica/')));
-$siteName = \Kernel\Core\Settings::getSetting('site_name', 'Ёлочный дворик');
-$phone = \Kernel\Core\Settings::getSetting('phone', '');
-$email = \Kernel\Core\Settings::getSetting('site_email', '');
-$address = \Kernel\Core\Settings::getSetting('address', '');
+$siteName = \Kernel\Modules\Main\Core\Settings::getSetting('site_name', 'Ёлочный дворик');
+$phone = \Kernel\Modules\Main\Core\Settings::getSetting('phone', '');
+$email = \Kernel\Modules\Main\Core\Settings::getSetting('site_email', '');
+$address = \Kernel\Modules\Main\Core\Settings::getSetting('address', '');
 ?>
 <footer class="site-footer">
     <div class="container">
@@ -46,7 +46,7 @@ $address = \Kernel\Core\Settings::getSetting('address', '');
                     <?php foreach ($pages as $item): ?>
                         <li><a href="<?= e($item['url']) ?>"><?= e($item['title']) ?></a></li>
                     <?php endforeach; ?>
-                    <li><a href="<?= \Kernel\Core\Auth::isCustomer() ? '/account' : '/login' ?>">Личный кабинет</a></li>
+                    <li><a href="<?= \Kernel\Modules\Main\Core\Auth::isCustomer() ? '/account' : '/login' ?>">Личный кабинет</a></li>
                 </ul>
             </div>
 

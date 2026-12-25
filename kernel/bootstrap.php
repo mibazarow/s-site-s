@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Ядро: конфиг, автозагрузка, сессия, реестр модулей.
+ * Точка загрузки приложения: конфиг, автозагрузка PSR-4, сессия и логирование.
+ * Платформенные классы CMS живут в модуле Main (Kernel\Modules\Main\Core).
  */
 
 define('APP_ROOT', dirname(__DIR__));
@@ -33,22 +34,13 @@ if (is_file($logDir . '/php-error.log') && filesize($logDir . '/php-error.log') 
     @rename($logDir . '/php-error.log', $logDir . '/php-error.log.1');
 }
 
-// PSR-4, конвенция PascalCase (SPEC п.6.3, решение 19.12):
-//   Kernel\Core\X               → kernel/Core/X.php
-//   Kernel\Modules\<Module>\<…> → kernel/Modules/<Module>/classes/<…>.php
-// Сегмент модуля совпадает с именем каталога (регистр сохраняется), классы модуля — в classes/.
+// PSR-4, конвенция PascalCase: Kernel\Modules\<Module>\<Путь> → kernel/Modules/<Module>/classes/<Путь>.php.
+// Платформа Main подчиняется тому же правилу: Kernel\Modules\Main\Core\Router → classes/Core/Router.php.
 spl_autoload_register(function (string $class): void {
     if (str_starts_with($class, 'Kernel\\Modules\\')) {
         $parts = explode('\\', $class);            // [Kernel, Modules, <Module>, …]
         $file  = APP_ROOT . '/kernel/Modules/' . $parts[2] . '/classes/'
             . implode('/', array_slice($parts, 3)) . '.php';
-        if (is_file($file)) {
-            require $file;
-        }
-        return;
-    }
-    if (str_starts_with($class, 'Kernel\\')) {
-        $file = APP_ROOT . '/kernel/' . str_replace('\\', '/', substr($class, 7)) . '.php';
         if (is_file($file)) {
             require $file;
         }

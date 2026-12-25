@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Controllers\Admin;
 
-use Kernel\Core\Auth;
-use Kernel\Core\View;
+use Kernel\Modules\Main\Core\Auth;
+use Kernel\Modules\Main\Core\View;
 use Kernel\Modules\Crm\Models\Address;
 use Kernel\Modules\Crm\Models\Customer;
 use Kernel\Modules\Crm\Models\Note;

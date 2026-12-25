@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Controllers\Admin;
 
-use Kernel\Core\View;
+use Kernel\Modules\Main\Core\View;
 use Kernel\Modules\Sales\Models\GuestCart;
 
 /**

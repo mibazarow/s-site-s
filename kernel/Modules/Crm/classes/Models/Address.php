@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Core\Database;
-use Kernel\Core\Model;
+use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Core\Model;
 
 /**
  * Адресная книга клиента (crm.md п.3.1): несколько адресов доставки, один «по умолчанию».

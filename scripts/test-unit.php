@@ -15,27 +15,27 @@ $assert = static function (bool $cond, string $name) use (&$fail): void {
 };
 
 // Middleware-конвейер: короткое замыкание, POST-ограничение и CSRF.
-$request = new \Kernel\Core\Http\Request('POST', '/test', []);
-$fallback = new class implements \Kernel\Core\RequestHandlerInterface {
-    public function handle(\Kernel\Core\Http\Request $request): \Kernel\Core\Http\Response
+$request = new \Kernel\Modules\Main\Core\Http\Request('POST', '/test', []);
+$fallback = new class implements \Kernel\Modules\Main\Core\RequestHandlerInterface {
+    public function handle(\Kernel\Modules\Main\Core\Http\Request $request): \Kernel\Modules\Main\Core\Http\Response
     {
-        return \Kernel\Core\Http\Response::text('controller');
+        return \Kernel\Modules\Main\Core\Http\Response::text('controller');
     }
 };
-$block = new class implements \Kernel\Core\MiddlewareInterface {
-    public function process(\Kernel\Core\Http\Request $request, \Kernel\Core\RequestHandlerInterface $handler): \Kernel\Core\Http\Response
+$block = new class implements \Kernel\Modules\Main\Core\MiddlewareInterface {
+    public function process(\Kernel\Modules\Main\Core\Http\Request $request, \Kernel\Modules\Main\Core\RequestHandlerInterface $handler): \Kernel\Modules\Main\Core\Http\Response
     {
-        return \Kernel\Core\Http\Response::text('blocked', 403);
+        return \Kernel\Modules\Main\Core\Http\Response::text('blocked', 403);
     }
 };
 ob_start();
-(new \Kernel\Core\MiddlewarePipeline([$block], $fallback))->handle($request)->send();
+(new \Kernel\Modules\Main\Core\MiddlewarePipeline([$block], $fallback))->handle($request)->send();
 $blockedBody = (string)ob_get_clean();
 $blockedStatus = http_response_code();
 http_response_code(200);
 
-$postResponse = (new \Kernel\Core\Middleware\PostMiddleware())
-    ->process(new \Kernel\Core\Http\Request('GET', '/test', []), $fallback);
+$postResponse = (new \Kernel\Modules\Main\Core\Middleware\PostMiddleware())
+    ->process(new \Kernel\Modules\Main\Core\Http\Request('GET', '/test', []), $fallback);
 ob_start();
 $postResponse->send();
 $postBody = (string)ob_get_clean();
@@ -43,14 +43,14 @@ $postStatus = http_response_code();
 http_response_code(200);
 
 $_SESSION['csrf'] = str_repeat('a', 64);
-$csrfBad = (new \Kernel\Core\Middleware\CsrfMiddleware())
-    ->process(new \Kernel\Core\Http\Request('POST', '/test', ['csrf' => 'bad']), $fallback);
+$csrfBad = (new \Kernel\Modules\Main\Core\Middleware\CsrfMiddleware())
+    ->process(new \Kernel\Modules\Main\Core\Http\Request('POST', '/test', ['csrf' => 'bad']), $fallback);
 ob_start();
 $csrfBad->send();
 $csrfBadBody = (string)ob_get_clean();
 $csrfBadStatus = http_response_code();
-$csrfOk = (new \Kernel\Core\Middleware\CsrfMiddleware())
-    ->process(new \Kernel\Core\Http\Request('POST', '/test', ['csrf' => $_SESSION['csrf']]), $fallback);
+$csrfOk = (new \Kernel\Modules\Main\Core\Middleware\CsrfMiddleware())
+    ->process(new \Kernel\Modules\Main\Core\Http\Request('POST', '/test', ['csrf' => $_SESSION['csrf']]), $fallback);
 ob_start();
 $csrfOk->send();
 $csrfOkBody = (string)ob_get_clean();
@@ -115,7 +115,7 @@ $assert($gc::isValidToken(str_repeat('g', 32)) === false, 'GuestCart: не-hex �
 $assert($gc::isValidToken(null) === false, 'GuestCart: null отвергнут');
 
 // Меню админки: группы и порядок разделов (SPEC решения 30–31).
-$menu = \Kernel\Core\ModuleRegistry::getAdminMenu();
+$menu = \Kernel\Modules\Main\Core\ModuleRegistry::getAdminMenu();
 $menuByTitle = [];
 foreach ($menu as $item) {
     $menuByTitle[$item['title']] = $item;
@@ -125,5 +125,32 @@ $assert(array_column($menuByTitle['CRM']['children'] ?? [], 'title') === ['За�
 $assert(array_column($menuByTitle['Контент']['children'] ?? [], 'title') === ['Каталог', 'Страницы', 'Блог', 'Медиа'], 'Menu: состав Контент');
 $assert(array_column($menuByTitle['Настройки']['children'] ?? [], 'title') === ['Основные настройки', 'SMTP', 'CRM', 'Модули'], 'Menu: состав Настройки');
 $assert(array_column($menuByTitle['Настройки']['children'] ?? [], 'url') === ['/admin/settings', '/admin/settings/smtp', '/admin/settings/crm', '/admin/modules'], 'Menu: адреса настроек');
+
+// Архитектура: единый PSR-4 для модулей и платформы Main\Core.
+$assert(class_exists(\Kernel\Modules\Main\Core\Router::class), 'Автозагрузка: Main\\Core\\Router');
+$assert(class_exists(\Kernel\Modules\Main\Core\Http\Request::class), 'Автозагрузка: Main\\Core\\Http\\Request');
+$assert(!class_exists('Kernel\\Core\\Router'), 'Автозагрузка: старое пространство Kernel\\Core удалено');
+$psr4Issues = [];
+$modulesRoot = APP_ROOT . '/kernel/Modules';
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($modulesRoot, FilesystemIterator::SKIP_DOTS)) as $file) {
+    if (!$file->isFile() || $file->getExtension() !== 'php') {
+        continue;
+    }
+    $path = $file->getPathname();
+    $marker = '/classes/';
+    $pos = strpos($path, $marker);
+    if ($pos === false) {
+        continue; // module.php, routes.php, install-скрипты
+    }
+    $module = explode('/', substr($path, strlen($modulesRoot) + 1))[0];
+    $relative = substr($path, $pos + strlen($marker), -4);
+    $dir = str_replace('/', '\\', dirname($relative));
+    $expected = 'Kernel\\Modules\\' . $module . ($dir !== '.' ? '\\' . $dir : '');
+    $source = (string)file_get_contents($path);
+    if (!preg_match('/^namespace\s+([^;]+);/m', $source, $m) || $m[1] !== $expected) {
+        $psr4Issues[] = $path;
+    }
+}
+$assert($psr4Issues === [], 'PSR-4: namespace всех классов совпадает с путём');
 
 exit($fail);

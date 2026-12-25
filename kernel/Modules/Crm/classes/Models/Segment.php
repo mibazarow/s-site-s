@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Core\Settings;
+use Kernel\Modules\Main\Core\Settings;
 
 /**
  * Автосегментация клиентов по статистике заказов (crm.md п.3.3).

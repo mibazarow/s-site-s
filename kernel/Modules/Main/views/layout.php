@@ -4,9 +4,9 @@
  * Пункты и группы меню собираются из манифестов всех активных модулей.
  * Палитра и токены — в scss/admin.scss поверх bootstrap.min.css.
  */
-use Kernel\Core\ModuleRegistry;
-use Kernel\Core\Settings;
-use Kernel\Core\Csrf;
+use Kernel\Modules\Main\Core\ModuleRegistry;
+use Kernel\Modules\Main\Core\Settings;
+use Kernel\Modules\Main\Core\Csrf;
 
 $uri = (string)($_SERVER['REQUEST_URI'] ?? '/admin');
 $path = (string)(parse_url($uri, PHP_URL_PATH) ?: '/admin');

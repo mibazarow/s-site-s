@@ -72,7 +72,7 @@ $statusTitle = order_status($order['status']);
                 <p class="text-muted small mb-2">Заметок пока нет.</p>
             <?php endif; ?>
             <form method="post" action="/admin/customers/note" class="row g-2 mb-2">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
                 <input type="hidden" name="customer_id" value="<?= $custId ?>">
                 <input type="hidden" name="back" value="<?= e($backUrl) ?>">
                 <div class="col-md-9">
@@ -84,7 +84,7 @@ $statusTitle = order_status($order['status']);
                 </div>
             </form>
             <form method="post" action="/admin/tasks/add" class="row g-2">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
                 <input type="hidden" name="customer_id" value="<?= $custId ?>">
                 <input type="hidden" name="order_id" value="<?= (int)$order['id'] ?>">
                 <input type="hidden" name="back" value="<?= e($backUrl) ?>">
@@ -131,7 +131,7 @@ $statusTitle = order_status($order['status']);
 
 <form method="post" action="/admin/orders/save" class="card">
     <div class="card-body py-3">
-        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
         <input type="hidden" name="id" value="<?= (int)$order['id'] ?>">
         <input type="hidden" name="back" value="">
         <div class="row g-3">

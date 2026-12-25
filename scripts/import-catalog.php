@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
-use Kernel\Core\Database;
+use Kernel\Modules\Main\Core\Database;
 
 $manifestPath = $argv[1] ?? '';
 $manifest = json_decode((string)file_get_contents($manifestPath), true);

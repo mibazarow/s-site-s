@@ -2,7 +2,7 @@
 /**
  * Реестр модулей: список, версии, вкл/выкл, накатка install.sql.
  */
-use Kernel\Core\Csrf;
+use Kernel\Modules\Main\Core\Csrf;
 ?>
 <div class="admin-page-head">
     <div>

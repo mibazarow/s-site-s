@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Sales\Controllers\Admin;
 
-use Kernel\Core\Database;
-use Kernel\Core\Mailer;
-use Kernel\Core\View;
+use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Core\Mailer;
+use Kernel\Modules\Main\Core\View;
 use Kernel\Modules\Crm\Models\Note;
 use Kernel\Modules\Sales\Models\Order;
 

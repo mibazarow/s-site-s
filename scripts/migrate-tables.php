@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
-use Kernel\Core\Database;
+use Kernel\Modules\Main\Core\Database;
 
 $map = [
     // Catalog

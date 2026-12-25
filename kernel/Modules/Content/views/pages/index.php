@@ -53,7 +53,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
                 <input type="hidden" name="id" id="pg-id" value="0">
                 <div class="row g-3">
                     <div class="col-md-6">

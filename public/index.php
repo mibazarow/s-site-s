@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
-// Базовые security-заголовки (CSP не добавлен — требует проверки с TinyMCE)
+// Security-заголовки и CSP (TinyMCE и витрина проверены с этой политикой)
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -20,8 +20,8 @@ if (!APP_INSTALLED) {
     exit;
 }
 
-$router = new \Kernel\Core\Router();
-foreach (\Kernel\Core\ModuleRegistry::getActiveManifests() as $manifest) {
+$router = new \Kernel\Modules\Main\Core\Router();
+foreach (\Kernel\Modules\Main\Core\ModuleRegistry::getActiveManifests() as $manifest) {
     if (!empty($manifest['routes']) && is_array($manifest['routes'])) {
         $router->addRoute($manifest['routes']);
     }

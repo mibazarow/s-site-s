@@ -36,7 +36,7 @@ class Categories
         }
 
         // кеш: категория и меню (категории входят в меню)
-        \Kernel\Core\Cache::invalidateTags('category:' . $id, 'menu', 'catalog');
+        \Kernel\Modules\Main\Core\Cache::invalidateTags('category:' . $id, 'menu', 'catalog');
 
         header('Location: /admin/catalog');
         exit;
@@ -47,7 +47,7 @@ class Categories
         $id = (int)($_POST['id'] ?? 0);
         // CASCADE удалит поддерево и товары в нём
         Category::deleteRow($id);
-        \Kernel\Core\Cache::invalidateTags('category:' . $id, 'menu', 'catalog');
+        \Kernel\Modules\Main\Core\Cache::invalidateTags('category:' . $id, 'menu', 'catalog');
         header('Location: /admin/catalog');
         exit;
     }

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Core;
+namespace Kernel\Modules\Main\Core;
 
 /**
  * Реестр модулей (SPEC п.6.3): сканирует каталоги модулей и их манифесты module.php.

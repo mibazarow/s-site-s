@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Core;
+namespace Kernel\Modules\Main\Core;
 
 /**
  * Микро-ORM (SPEC п.6.4): базовый CRUD таблиц, свой, без зависимостей.

@@ -8,7 +8,7 @@
 use Kernel\Modules\Crm\Models\Task;
 
 $tabs = ['active' => 'Активные', 'overdue' => 'Просроченные', 'done' => 'Выполненные', '' => 'Все'];
-$csrf = \Kernel\Core\Csrf::getToken();
+$csrf = \Kernel\Modules\Main\Core\Csrf::getToken();
 ?>
 <div class="admin-page-head">
     <div>

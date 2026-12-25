@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Core\Http;
+namespace Kernel\Modules\Main\Core\Http;
 
 /**
  * Минимальный HTTP-запрос для middleware.

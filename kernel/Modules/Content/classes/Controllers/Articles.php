@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers;
 
-use Kernel\Core\Cache;
-use Kernel\Core\View;
+use Kernel\Modules\Main\Core\Cache;
+use Kernel\Modules\Main\Core\View;
 use Kernel\Modules\Content\Models\Article;
 use Kernel\Modules\Content\Models\ArticleCategory;
 use Kernel\Modules\Content\Models\ArticleTag;

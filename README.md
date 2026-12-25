@@ -102,7 +102,7 @@ CRM-канбан, персональные данные, SEO, бэкапы, за
 ## 🗺 Структура репозитория
 
 ```
-kernel/          ядро (Core) и бизнес-модули (Main, Catalog, Sales, Customers, Content)
+kernel/          bootstrap и модули: Main — ядро CMS (платформа Core + бэк-офис), Catalog, Sales, Customers, Content, Crm
 themes/default/  тема витрины: вьюхи, partials, исходники SCSS
 public/          вебрут: index.php, ассеты, vendored-библиотеки
 install/         установщик (схема, демо-данные, пример nginx-конфига)

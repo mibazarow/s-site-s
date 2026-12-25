@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Sales\Controllers;
 
-use Kernel\Core\Auth;
-use Kernel\Core\View;
+use Kernel\Modules\Main\Core\Auth;
+use Kernel\Modules\Main\Core\View;
 use Kernel\Modules\Sales\Models\Cart;
 use Kernel\Modules\Sales\Models\Order;
 

@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Core;
+namespace Kernel\Modules\Main\Core;
 
-use Kernel\Core\Http\Request;
+use Kernel\Modules\Main\Core\Http\Request;
 use RuntimeException;
 
 /**

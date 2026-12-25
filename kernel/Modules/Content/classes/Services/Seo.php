@@ -5,7 +5,7 @@ namespace Kernel\Modules\Content\Services;
 
 use RuntimeException;
 
-use Kernel\Core\Settings;
+use Kernel\Modules\Main\Core\Settings;
 use Kernel\Modules\Catalog\Models\Category;
 use Kernel\Modules\Catalog\Models\Product;
 use Kernel\Modules\Content\Models\Article;

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Controllers\Admin;
 
-use Kernel\Core\Upload;
+use Kernel\Modules\Main\Core\Upload;
 use Kernel\Modules\Catalog\Models\Product;
 use Kernel\Modules\Catalog\Models\Property;
 
@@ -93,7 +93,7 @@ class Products
             Product::setProperties($id, $entries);
 
             // кеш: товар, его категория и все списки устарели
-            \Kernel\Core\Cache::invalidateTags('product:' . $id, 'category:' . $data['category_id'], 'catalog');
+            \Kernel\Modules\Main\Core\Cache::invalidateTags('product:' . $id, 'category:' . $data['category_id'], 'catalog');
 
             header('Location: /admin/catalog?cat=' . $data['category_id']);
             exit;
@@ -107,7 +107,7 @@ class Products
         $id = (int)($_POST['id'] ?? 0);
         Product::deleteRow($id);
         // кеш: страница товара удалена, списки устарели
-        \Kernel\Core\Cache::invalidateTags('product:' . $id, 'catalog');
+        \Kernel\Modules\Main\Core\Cache::invalidateTags('product:' . $id, 'catalog');
         header('Location: /admin/catalog');
         exit;
     }

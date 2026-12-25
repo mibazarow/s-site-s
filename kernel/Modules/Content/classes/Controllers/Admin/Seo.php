@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers\Admin;
 
-use Kernel\Core\Settings;
+use Kernel\Modules\Main\Core\Settings;
 use Kernel\Modules\Content\Services\Seo as SeoService;
 
 /**

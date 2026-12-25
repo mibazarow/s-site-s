@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Core\Middleware;
+namespace Kernel\Modules\Main\Core\Middleware;
 
-use Kernel\Core\Csrf;
-use Kernel\Core\Http\Request;
-use Kernel\Core\Http\Response;
-use Kernel\Core\MiddlewareInterface;
-use Kernel\Core\RequestHandlerInterface;
+use Kernel\Modules\Main\Core\Csrf;
+use Kernel\Modules\Main\Core\Http\Request;
+use Kernel\Modules\Main\Core\Http\Response;
+use Kernel\Modules\Main\Core\MiddlewareInterface;
+use Kernel\Modules\Main\Core\RequestHandlerInterface;
 
 final class CsrfMiddleware implements MiddlewareInterface
 {

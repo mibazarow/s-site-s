@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Core;
+namespace Kernel\Modules\Main\Core;
 
 use RuntimeException;
 
@@ -180,11 +180,11 @@ class Mailer
     }
 
     /**
-     * Загружает HTML-шаблон из /kernel/Core/mail-templates/ и подставляет {плейсхолдеры} (SPEC п.4.9).
+     * Загружает HTML-шаблон из /kernel/Modules/Main/resources/mail-templates/ и подставляет {плейсхолдеры} (SPEC п.4.9).
      */
     private static function buildTemplate(string $name, array $vars): string
     {
-        $file = APP_ROOT . '/kernel/Core/mail-templates/' . $name . '.html';
+        $file = APP_ROOT . '/kernel/Modules/Main/resources/mail-templates/' . $name . '.html';
         $html = is_file($file) ? (string)file_get_contents($file) : '';
         if (trim($html) === '') {
             throw new RuntimeException('Шаблон письма не найден или пуст: ' . $name);

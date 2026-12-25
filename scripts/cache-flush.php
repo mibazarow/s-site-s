@@ -18,7 +18,7 @@ if (!APP_INSTALLED) {
     exit(1);
 }
 
-if (\Kernel\Core\Cache::flushCache()) {
+if (\Kernel\Modules\Main\Core\Cache::flushCache()) {
     echo "Кеш выключен (flush_all).\n";
 } else {
     echo "memcached недоступен — выключать нечего.\n";

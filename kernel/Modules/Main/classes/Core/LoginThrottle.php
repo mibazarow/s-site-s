@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Core;
+namespace Kernel\Modules\Main\Core;
 
 /**
  * Защита форм входа от перебора паролей: не более MAX неудачных попыток

@@ -31,7 +31,7 @@ $metaParts = array_filter([
 $subtitle = implode(' · ', $metaParts);
 $tagsLine = implode(', ', array_column($customerTags, 'name'));
 $cardUrl = '/admin/customers/view?id=' . $id;
-$csrf = \Kernel\Core\Csrf::getToken();
+$csrf = \Kernel\Modules\Main\Core\Csrf::getToken();
 $metricCards = [
     'Заказы' => (int)$customer['orders_count'] . ' (выкуп. ' . $paid . ')',
     'Средний чек' => $paid > 0 ? money($avg) : '—',

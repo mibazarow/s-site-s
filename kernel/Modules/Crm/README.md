@@ -60,10 +60,10 @@ Crm/
   Зависимость однонаправленная: Crm → Sales (см. «ацикличность», SPEC п.6.3).
 - **Sales\Orders**: карточка заказа показывает заметки клиента и даёт быстрые заметку/задачу.
 - **Customers**: обезличивание/удаление клиента чистит CRM-данные (`Customer::deletePersonalData`).
-- **Page cache**: обход по cookie гостевой корзины `SSITE_CART` (Kernel\Core\Cache).
+- **Page cache**: обход по cookie гостевой корзины `SSITE_CART` (Kernel\Modules\Main\Core\Cache).
 - **Пороги сегментов**: настройки `crm_new_days`, `crm_vip_sum` (админка → Настройки → CRM).
 - **Уведомления**: смена статуса заказа → `Mailer::notifyStatusChange` (молчит при Mailer::ENABLED = false, решение 22).
 
 ## Зависимости
 
-Sales, Customers, Catalog (только чтение через публичные API). Ядро — `Kernel\Core`.
+Sales, Customers, Catalog (только чтение через публичные API). Ядро — `Kernel\Modules\Main\Core`.

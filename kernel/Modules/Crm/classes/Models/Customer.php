@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Core\Database;
+use Kernel\Modules\Main\Core\Database;
 
 /**
  * Клиенты для CRM (crm.md п.3.1): список с метриками заказов, карточка, очистка ПДн.

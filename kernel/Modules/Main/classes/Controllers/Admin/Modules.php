@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Controllers\Admin;
 
-use Kernel\Core\ModuleRegistry;
-use Kernel\Core\Settings;
-use Kernel\Core\View;
+use Kernel\Modules\Main\Core\ModuleRegistry;
+use Kernel\Modules\Main\Core\Settings;
+use Kernel\Modules\Main\Core\View;
 
 /**
  * Админка Main: реестр модулей — список, версии, вкл/выкл, накатка install.sql.

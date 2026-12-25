@@ -6,11 +6,11 @@ namespace Kernel\Modules\Sales\Models;
 use RuntimeException;
 use Throwable;
 
-use Kernel\Core\Auth;
-use Kernel\Core\Cache;
-use Kernel\Core\Database;
-use Kernel\Core\Model;
-use Kernel\Core\Settings;
+use Kernel\Modules\Main\Core\Auth;
+use Kernel\Modules\Main\Core\Cache;
+use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Core\Model;
+use Kernel\Modules\Main\Core\Settings;
 use Kernel\Modules\Catalog\Models\Product;
 
 /**

@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Core\Database;
-use Kernel\Core\Model;
+use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Core\Model;
 
 /**
  * Заметки менеджера о клиенте (crm.md п.3.2): лента взаимодействий в карточке.

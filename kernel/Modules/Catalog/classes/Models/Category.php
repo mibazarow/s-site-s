@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Models;
 
-use Kernel\Core\Database;
-use Kernel\Core\Model;
+use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Core\Model;
 
 /**
  * Модель категорий (модуль Catalog): дерево, выборка по slug, хлебные крошки.

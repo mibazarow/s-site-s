@@ -28,7 +28,7 @@
                 — <strong><?= money($order['total']) ?></strong>
             </p>
             <form method="post" action="/account/reorder">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
                 <input type="hidden" name="order_id" value="<?= (int)$order['id'] ?>">
                 <button type="submit" class="btn btn--sm">Повторить заказ</button>
             </form>

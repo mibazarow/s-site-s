@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Kernel\Core;
+namespace Kernel\Modules\Main\Core;
 
 /**
  * Загрузка файлов (SPEC п.4.8): единая точка проверки и сохранения загруженного файла

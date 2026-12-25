@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers\Admin;
 
-use Kernel\Core\Html;
-use Kernel\Core\View;
+use Kernel\Modules\Main\Core\Html;
+use Kernel\Modules\Main\Core\View;
 use Kernel\Modules\Content\Models\Page as PageModel;
 
 /**
@@ -54,7 +54,7 @@ class Pages
         }
 
         // кеш: страница и меню (страницы входят в подвал)
-        \Kernel\Core\Cache::invalidateTags('page:' . $slug, 'menu');
+        \Kernel\Modules\Main\Core\Cache::invalidateTags('page:' . $slug, 'menu');
 
         header('Location: /admin/pages');
         exit;

@@ -13,7 +13,7 @@
 - PHP 8.5+, MariaDB 10+ (MySQL-совместимо). Без фреймворков.
 - **Никаких Composer, npm-зависимостей в рантайме.** Проект самодостаточен: всё лежит в репозитории. Сторонние библиотеки (TinyMCE, PHPMailer, Bootstrap, библиотека поиска по отпечаткам) — вручную в `/assets/vendor/<name>/` вместе с их лицензионными файлами.
 - Шаблонизатор — чистые PHP-вьюхи. Не вводить Twig/Blade/свой парсер.
-- Ядро в `/kernel`: платформа — `kernel/Core/` (namespace `Kernel\Core`: Router, Database (PDO), View, Model, Auth, Csrf, Settings, Mailer, Html, ModuleRegistry), бизнес-логика — в доменных модулях `kernel/Modules/<Name>/` (namespace `Kernel\Modules\<Name>\`, классы в `classes/`): Main, Catalog, Sales, Customers, Content, Crm. Простые файлы, без магии, без DI-контейнеров, без фреймворков (достаточно `spl_autoload_register`). Автозагрузка PSR-4 в PascalCase: `Kernel\Modules\<Name>\<Путь>` → `kernel/Modules/<Name>/classes/<Путь>.php`. Маршруты и меню админки — из манифестов `module.php` (SPEC п.6.3, решение 21).
+- Ядро CMS — модуль `Main` (`kernel/Modules/Main/`): платформа лежит в `classes/Core/` (namespace `Kernel\Modules\Main\Core`: Router, Database (PDO), View, Model, Auth, Csrf, Settings, Mailer, Html, ModuleRegistry, Cache, Upload, middleware), шаблоны писем — в `resources/mail-templates/`; там же оркестратор модулей и бэк-офис. Прикладные модули — `kernel/Modules/<Name>/` (namespace `Kernel\Modules\<Name>\`, классы в `classes/`): Catalog, Sales, Customers, Content, Crm. Точка загрузки — `kernel/bootstrap.php` (конфиг, autoloader, сессия, логирование), вне модулей. Простые файлы, без магии, без DI-контейнеров, без фреймворков. Единая автозагрузка PSR-4 в PascalCase: `Kernel\Modules\<Name>\<Путь>` → `kernel/Modules/<Name>/classes/<Путь>.php`. Маршруты и меню админки — из манифестов `module.php` (SPEC п.6.3, решение 21; перенос Core в Main — решение 35).
 - Тема — одна, `/themes/default/`, шаблоны должны быть читаемы владельцем проекта без погружения. Исходники визуала темы (`scss/`, `js/`) — внутри темы, админка — `kernel/Modules/Main/scss/`; компиляция (`scripts/build-assets.sh`) → `public/assets/css|js/`. Верх/низ страницы — `partials/header.php` / `partials/footer.php`, `layout.php` — тонкая сборка (меню и счётчик корзины собираются в layout централизованно).
 - Лицензия распространения — MIT; файл LICENSE в корне.
 
@@ -46,7 +46,7 @@
 ### Автодеплой (решение 17.12.2026)
 
 - Работа идёт в этом каталоге (VS Code/Kilo); изменения **автоматически** улетают на сервер — как auto-upload в PHPStorm.
-- Механика: фоновый процесс `fswatch` следит за каталогом проекта и при любом изменении запускает `./deploy.sh` (rsync по ssh в `/srv/www/s-site-s/` на сервере + права для php-fpm).
+- Механика: фоновый процесс `fswatch` следит за каталогом проекта и при любом изменении запускает `scripts/deploy.sh` (rsync по ssh в `/srv/www/s-site-s/` на сервере + права для php-fpm).
 - Вебрутов на сервере: симлинк `/var/www/sites.camouf.ru/public` → `/srv/www/s-site-s/public`.
 - Исключения rsync: `.git`, `storage/logs`, `storage/uploads`, `config/config.php` (секреты), `*.bak`, `stream_cover.png`.
 - Git остаётся для истории: коммиты делаются регулярно, но деплой от коммита не зависит. Remote `server` = `sites-camouf:/srv/git/s-site-s.git` (bare + post-receive хук) — запасной путь деплоя через push.
@@ -83,6 +83,7 @@
 - [x] Таблицы клиентов и персональных данных прокручиваются по горизонтали без переносов внутри ячеек (SPEC решение 32)
 - [x] Имя клиента в заказах, клиентах, задачах, персональных данных и корзинах открывает детальную карточку в модальном окне; с 25.12.2026 это настоящая Bootstrap-модалка без iframe: HTML-фрагмент, AJAX-формы, сохранение вкладки (SPEC решение 34)
 - [x] Проход по CRM и админке (25.12.2026, SPEC решение 34): исправлено редактирование чужого адреса по id, убраны дубли сегментов/просрочки, юнит-тесты `Task::isOverdue`; единые заголовки, фильтры, иконки, sticky-колонка действий в широких таблицах, обновлённые карточки метрик и модалки
+- [x] Платформа Core перенесена в ядро CMS — модуль Main (25.12.2026, SPEC решение 35): `Kernel\Modules\Main\Core\*`, `Main/resources/mail-templates/`, единая PSR-4 автозагрузка без ветки `Kernel\Core`, удалена пустая папка `kernel/Modules/admin`
 - [x] Демо-брошенные корзины: 3 за существующими демо-клиентами и 2 анонимные; генератор `scripts/seed-demo-carts.php`
 - [x] Файловая структура (18.12.2026): ядро в `/kernel` (Kernel\Core/Models/Controllers/Modules), все ассеты + исходники SCSS/JS в `public/assets/`, тестовые скриншоты убраны из корня; смена пароля админа — `/admin/password`
 - [x] Витрина: главная с «живой ёлкой», дерево категорий, карточка товара, фильтры (цена/теги/свойства), поиск FULLTEXT, пагинация, ЧПУ

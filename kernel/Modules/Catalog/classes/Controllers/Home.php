@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Controllers;
 
-use Kernel\Core\Settings;
-use Kernel\Core\View;
+use Kernel\Modules\Main\Core\Settings;
+use Kernel\Modules\Main\Core\View;
 use Kernel\Modules\Catalog\Models\Category;
 use Kernel\Modules\Catalog\Models\Product;
 use Kernel\Modules\Content\Models\Article;
@@ -17,10 +17,10 @@ class Home
 {
     public function showHome(array $params = []): void
     {
-        \Kernel\Core\Cache::addTag('catalog');
+        \Kernel\Modules\Main\Core\Cache::addTag('catalog');
         $newProducts = Product::getLatestProducts(8);
         foreach ($newProducts as $p) {
-            \Kernel\Core\Cache::addTag('product:' . $p['id']);
+            \Kernel\Modules\Main\Core\Cache::addTag('product:' . $p['id']);
         }
 
         // Корневые категории с превью-фото первого товара — для витрины категорий и hero
@@ -39,7 +39,7 @@ class Home
         unset($cat);
 
         // Журнал: последние три статьи с первым тегом для бейджа
-        \Kernel\Core\Cache::addTag('articles');
+        \Kernel\Modules\Main\Core\Cache::addTag('articles');
         $journal = [];
         foreach (Article::getLatestArticles(3) as $a) {
             $journal[] = ['article' => $a, 'tags' => Article::getTags((int)$a['id'])];

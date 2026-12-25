@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Customers\Models;
 
-use Kernel\Core\Database;
+use Kernel\Modules\Main\Core\Database;
 
 /**
  * Журнал согласий на обработку персональных данных (SPEC решение 23).

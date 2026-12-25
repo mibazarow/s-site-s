@@ -24,7 +24,7 @@
         <?php if (!empty($error)): ?>
             <div class="alert alert-danger py-2 px-3 small" role="alert"><?= e($error) ?></div>
         <?php endif; ?>
-        <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
         <div class="mb-3">
             <label class="form-label" for="login-input">Логин</label>
             <input type="text" class="form-control" id="login-input" name="login" required autofocus autocomplete="username">

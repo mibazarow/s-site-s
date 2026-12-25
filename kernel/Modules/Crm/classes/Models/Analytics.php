@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Core\Database;
+use Kernel\Modules\Main\Core\Database;
 
 /**
  * Аналитика CRM (crm.md п.3.4): агрегаты sales_orders за период — выручка, средний чек,

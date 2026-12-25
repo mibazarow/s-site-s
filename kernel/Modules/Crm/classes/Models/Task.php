@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Core\Database;
-use Kernel\Core\Model;
+use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Core\Model;
 
 /**
  * Задачи менеджера (crm.md п.3.6): текст, дедлайн, привязка к клиенту и/или заказу.

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Customers\Controllers\Admin;
 
-use Kernel\Core\View;
+use Kernel\Modules\Main\Core\View;
 use Kernel\Modules\Customers\Models\Consent;
 use Kernel\Modules\Customers\Models\Customer;
 

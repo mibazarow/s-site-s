@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers\Admin;
 
-use Kernel\Core\Cache;
-use Kernel\Core\Html;
-use Kernel\Core\Upload;
-use Kernel\Core\View;
+use Kernel\Modules\Main\Core\Cache;
+use Kernel\Modules\Main\Core\Html;
+use Kernel\Modules\Main\Core\Upload;
+use Kernel\Modules\Main\Core\View;
 use Kernel\Modules\Content\Models\Article;
 use Kernel\Modules\Content\Models\ArticleCategory;
 use Kernel\Modules\Content\Models\ArticleTag;

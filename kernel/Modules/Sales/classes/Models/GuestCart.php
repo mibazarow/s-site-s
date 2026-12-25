@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Sales\Models;
 
-use Kernel\Core\Database;
+use Kernel\Modules\Main\Core\Database;
 
 /**
  * Гостевые корзины (crm.md п.3.5, SPEC решение 28): содержимое корзины гостя живёт в БД

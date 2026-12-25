@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Sales\Controllers;
 
-use Kernel\Core\Auth;
-use Kernel\Core\Mailer;
-use Kernel\Core\Settings;
-use Kernel\Core\View;
+use Kernel\Modules\Main\Core\Auth;
+use Kernel\Modules\Main\Core\Mailer;
+use Kernel\Modules\Main\Core\Settings;
+use Kernel\Modules\Main\Core\View;
 use Kernel\Modules\Catalog\Models\Product;
 use Kernel\Modules\Customers\Models\Consent;
 use Kernel\Modules\Sales\Models\Cart as CartModel;

@@ -2,7 +2,7 @@
 /**
  * Админ-раздел «Персональные данные»: журнал согласий и операции по запросам субъектов.
  */
-$csrf = \Kernel\Core\Csrf::getToken();
+$csrf = \Kernel\Modules\Main\Core\Csrf::getToken();
 ?>
 <div class="admin-page-head">
     <div>
