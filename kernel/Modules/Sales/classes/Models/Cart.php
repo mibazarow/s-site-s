@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Sales\Models;
 
-use Kernel\Modules\Main\Core\Auth;
-use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Auth\Auth;
+use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Catalog\Models\Product;
 
 /**

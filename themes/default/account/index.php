@@ -23,7 +23,7 @@ $initial = !empty($customer['name']) ? mb_strtoupper(mb_substr($customer['name']
         <div class="account-card__actions">
             <a class="btn" href="/account/orders">Мои заказы</a>
             <form method="post" action="/logout" class="inline-form">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                 <button type="submit" class="btn btn--ghost">Выйти</button>
             </form>
         </div>

@@ -2,6 +2,8 @@
 /**
  * Вход в админку (без layout-сайдбара).
  */
+$adminCssFile = APP_ROOT . '/public/assets/css/admin.min.css';
+$adminCssUrl = '/assets/css/admin.min.css?v=' . (int)(is_file($adminCssFile) ? filemtime($adminCssFile) : 0);
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -11,7 +13,7 @@
     <title>Вход — Site-S</title>
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
     <link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
-    <link rel="stylesheet" href="/assets/css/admin.min.css?v=<?= (int)@filemtime(APP_ROOT . '/public/assets/css/admin.min.css') ?>">
+    <link rel="stylesheet" href="<?= e($adminCssUrl) ?>">
 </head>
 <body class="admin-login-page d-flex align-items-center justify-content-center min-vh-100">
 <form method="post" action="/admin/login/post" class="card login-card" aria-labelledby="login-title">
@@ -24,7 +26,7 @@
         <?php if (!empty($error)): ?>
             <div class="alert alert-danger py-2 px-3 small" role="alert"><?= e($error) ?></div>
         <?php endif; ?>
-        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
         <div class="mb-3">
             <label class="form-label" for="login-input">Логин</label>
             <input type="text" class="form-control" id="login-input" name="login" required autofocus autocomplete="username">

@@ -2,14 +2,13 @@
 declare(strict_types=1);
 
 /**
- * Маршруты модуля Catalog: витрина (главная, категория, товар, поиск) и админка каталога.
+ * Маршруты модуля Catalog: витрина (категория, товар, поиск) и админка каталога.
  */
 
 use Kernel\Modules\Catalog\Controllers;
 
 return [
     // Витрина
-    '/'                       => [Controllers\Home::class, 'showHome'],
     '/kategoriya/{slug}'      => [Controllers\Catalog::class, 'showCategory'],
     '/tovar/{slug}'           => [Controllers\Catalog::class, 'showProduct'],
     '/poisk'                  => [Controllers\Catalog::class, 'searchProducts'],

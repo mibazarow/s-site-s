@@ -3,13 +3,14 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Customers\Controllers;
 
-use Kernel\Modules\Main\Core\Auth;
-use Kernel\Modules\Main\Core\LoginThrottle;
-use Kernel\Modules\Main\Core\Mailer;
-use Kernel\Modules\Main\Core\Settings;
-use Kernel\Modules\Main\Core\View;
+use Kernel\Modules\Main\Auth\Auth;
+use Kernel\Modules\Main\Security\LoginThrottle;
+use Kernel\Modules\Main\Mail\Mailer;
+use Kernel\Modules\Main\Settings\Settings;
+use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Customers\Models\Consent;
 use Kernel\Modules\Customers\Models\Customer;
+use Kernel\Modules\Customers\Services\PasswordResetMailer;
 use Kernel\Modules\Sales\Models\Cart;
 
 /**
@@ -104,7 +105,7 @@ class Account
         if ($token !== null) {
             $customer = Customer::getByEmail($email);
             $link = rtrim(Settings::getSetting('site_url', ''), '/') . '/reset?token=' . $token;
-            Mailer::sendPasswordReset($email, (string)($customer['name'] ?? ''), $link);
+            PasswordResetMailer::send($email, (string)($customer['name'] ?? ''), $link);
         }
         // Не раскрываем, существует ли email — всегда «письмо отправлено» (анти-перебор)
         View::renderView('account/forgot', ['sent' => true, 'error' => '']);

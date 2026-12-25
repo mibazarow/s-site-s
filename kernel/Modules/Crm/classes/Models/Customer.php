@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Database\Database;
 
 /**
  * Клиенты для CRM (crm.md п.3.1): список с метриками заказов, карточка, очистка ПДн.
  * Аккаунты и заказы принадлежат модулям Customers и Sales — здесь только сквозные
- * выборки по образцу Customers\Customer::listWithOrders.
+ * выборки-отчёты для метрик и карточки клиента.
  */
 class Customer
 {

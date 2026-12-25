@@ -4,9 +4,9 @@
  * Пункты и группы меню собираются из манифестов всех активных модулей.
  * Палитра и токены — в scss/admin.scss поверх bootstrap.min.css.
  */
-use Kernel\Modules\Main\Core\ModuleRegistry;
-use Kernel\Modules\Main\Core\Settings;
-use Kernel\Modules\Main\Core\Csrf;
+use Kernel\Modules\Main\Modules\ModuleRegistry;
+use Kernel\Modules\Main\Settings\Settings;
+use Kernel\Modules\Main\Security\Csrf;
 
 $uri = (string)($_SERVER['REQUEST_URI'] ?? '/admin');
 $path = (string)(parse_url($uri, PHP_URL_PATH) ?: '/admin');
@@ -34,6 +34,8 @@ $isGroupActive = static function (array $item) use ($isActive): bool {
 };
 $favicon = Settings::getSetting('favicon_path', '') ?: '/assets/img/favicon.svg';
 $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($favicon, '.png') ? 'image/png' : 'image/x-icon');
+$adminCssFile = APP_ROOT . '/public/assets/css/admin.min.css';
+$adminCssUrl = '/assets/css/admin.min.css?v=' . (int)(is_file($adminCssFile) ? filemtime($adminCssFile) : 0);
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -44,7 +46,7 @@ $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($f
     <meta name="csrf" content="<?= Csrf::getToken() ?>">
     <link rel="icon" type="<?= $favType ?>" href="<?= e($favicon) ?>">
     <link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
-    <link rel="stylesheet" href="/assets/css/admin.min.css?v=<?= (int)@filemtime(APP_ROOT . '/public/assets/css/admin.min.css') ?>">
+    <link rel="stylesheet" href="<?= e($adminCssUrl) ?>">
 </head>
 <body class="admin-body">
 <a class="admin-skip-link" href="#admin-content">Перейти к содержанию</a>

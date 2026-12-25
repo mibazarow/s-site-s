@@ -2,6 +2,8 @@
 /**
  * CRM: заказы в двух режимах — таблица (с настройкой колонок) и канбан (колонки = статусы).
  */
+use Kernel\Modules\Sales\Support\OrderStatus;
+
 $view = ($_GET['view'] ?? '') === 'kanban' ? 'kanban' : 'table';
 $byStatus = [];
 foreach (($orders ?? []) as $order) {
@@ -15,7 +17,7 @@ if ($view === 'kanban') {
     }
     unset($list);
 }
-$csrf = \Kernel\Modules\Main\Core\Csrf::getToken();
+$csrf = \Kernel\Modules\Main\Security\Csrf::getToken();
 ?>
 <div class="admin-page-head">
     <div>
@@ -43,7 +45,7 @@ $csrf = \Kernel\Modules\Main\Core\Csrf::getToken();
         <div class="admin-filter-pills" role="group" aria-label="Фильтр по статусу">
             <a class="admin-pill-link <?= ($filter ?? '') === '' ? 'is-active' : '' ?>" href="/admin">Все</a>
             <?php foreach (($statuses ?? []) as $key): ?>
-                <a class="admin-pill-link <?= ($filter ?? '') === $key ? 'is-active' : '' ?>" href="/admin?status=<?= e($key) ?>" <?= ($filter ?? '') === $key ? 'aria-current="true"' : '' ?>><?= e(order_status($key)) ?></a>
+                <a class="admin-pill-link <?= ($filter ?? '') === $key ? 'is-active' : '' ?>" href="/admin?status=<?= e($key) ?>" <?= ($filter ?? '') === $key ? 'aria-current="true"' : '' ?>><?= e(OrderStatus::label($key)) ?></a>
             <?php endforeach; ?>
         </div>
     <?php else: ?>
@@ -107,7 +109,7 @@ $csrf = \Kernel\Modules\Main\Core\Csrf::getToken();
                         <td data-col="address"><?= e($order['address']) ?></td>
                         <td data-col="comment"><?= e($order['comment']) ?></td>
                         <td class="fw-semibold"><?= money($order['total']) ?></td>
-                        <td><span class="badge <?= \Kernel\Modules\Sales\Controllers\Admin\Orders::BADGES[$order['status']] ?? 'text-bg-secondary' ?>"><?= e(order_status($order['status'])) ?></span></td>
+                        <td><span class="badge <?= OrderStatus::badge($order['status']) ?>"><?= e(OrderStatus::label($order['status'])) ?></span></td>
                         <td class="text-end admin-col-actions"><a class="btn btn-outline-secondary btn-sm" href="/admin/orders/view?id=<?= (int)$order['id'] ?>">Открыть</a></td>
                     </tr>
                 <?php endforeach; ?>
@@ -123,7 +125,7 @@ $csrf = \Kernel\Modules\Main\Core\Csrf::getToken();
         <?php foreach (($statuses ?? []) as $key): ?>
             <div class="crm-col" data-status="<?= e($key) ?>">
                 <div class="crm-col-head">
-                    <span><?= e(order_status($key)) ?></span>
+                    <span><?= e(OrderStatus::label($key)) ?></span>
                     <span class="badge text-bg-light"><?= count($byStatus[$key] ?? []) ?></span>
                 </div>
                 <div class="crm-col-body">

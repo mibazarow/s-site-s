@@ -26,14 +26,14 @@ $leads = [
     <div class="alert alert-success py-2 px-3" role="status">Настройки сохранены.</div>
 <?php endif; ?>
 <?php if (($test ?? '') === 'ok'): ?>
-    <div class="alert alert-success py-2 px-3" role="status">Тестовое письмо отправлено — проверьте почту <?= e(\Kernel\Modules\Main\Core\Settings::getSetting('site_email', '')) ?>.</div>
+    <div class="alert alert-success py-2 px-3" role="status">Тестовое письмо отправлено — проверьте почту <?= e(\Kernel\Modules\Main\Settings\Settings::getSetting('site_email', '')) ?>.</div>
 <?php elseif (($test ?? '') === 'error'): ?>
     <div class="alert alert-danger py-2 px-3" role="alert">Почта не работает: <?= e($testMsg ?: 'неизвестная ошибка') ?>. Проверьте SMTP-настройки или логов.</div>
 <?php endif; ?>
 
 <div class="admin-form-wrap">
 <form method="post" action="/admin/settings/save" enctype="multipart/form-data">
-    <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+    <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
     <input type="hidden" name="section" value="<?= e($section) ?>">
 
     <div class="card admin-form-card mb-3">
@@ -82,8 +82,8 @@ $leads = [
         <div class="card-header fw-semibold">Тестовое письмо</div>
         <div class="card-body">
             <form method="post" action="/admin/settings/test-email">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
-                <p class="text-muted small">Отправит тестовое письмо на email продавца (<?= e(\Kernel\Modules\Main\Core\Settings::getSetting('site_email', '')) ?>). Сначала сохраните настройки.</p>
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
+                <p class="text-muted small">Отправит тестовое письмо на email продавца (<?= e(\Kernel\Modules\Main\Settings\Settings::getSetting('site_email', '')) ?>). Сначала сохраните настройки.</p>
                 <button type="submit" class="btn btn-outline-secondary">Отправить тестовое письмо</button>
             </form>
         </div>

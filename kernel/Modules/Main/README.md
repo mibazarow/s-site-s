@@ -1,17 +1,27 @@
 # Модуль Main — ядро CMS (платформа + оркестратор + бэк-офис)
 
 Центральный и единственный неудаляемый модуль системы. Main — это сама CMS: платформа,
-реестр модулей, админ-оболочка, настройки, бэкап и раздача загрузок.
+реестр модулей, оркестрация сквозных сценариев, админ-оболочка, настройки, заказы в бэк-офисе,
+персональные данные, бэкап и раздача загрузок.
 
-Три назначения:
+Платформенные классы разложены по назначениям, без общего `Core`:
 
-1. **Платформа (`classes/Core/`)** — роутер, HTTP и middleware, PDO/модель, view, сессия и
-   аутентификация, CSRF, настройки, кеш, загрузки, HTML-фильтр, почта, реестр модулей
-   (`Kernel\Modules\Main\Core\*`). Работает по тому же PSR-4 правилу, что и остальные модули.
-2. **Оркестратор** — реестр модулей (`Core\ModuleRegistry`), сборка маршрутов и админ-меню из
-   манифестов, страница «Модули» (вкл/выкл, накатка таблиц).
-3. **Бэк-офис** — оболочка админки (layout, вход, смена пароля), настройки сайта, бэкап,
-   системная раздача загруженных файлов.
+- **Http** — запрос/ответ, роутер, конвейер middleware, обработчик контроллера;
+- **Auth** — сессия и идентичность (админ/покупатель);
+- **Security** — CSRF и rate limiting входа;
+- **Text** — whitelist-фильтр HTML и транслитерация slug'ов;
+- **Mail** — транспорт писем (PHPMailer/fallback), без доменных текстов;
+- **Database** — PDO-подключение и микро-ORM;
+- **View** — рендер вьюх и layout;
+- **Caching** — тегированный кеш memcached и page-cache;
+- **Settings** — настройки сайта из `main_settings`;
+- **Storage** — проверка и сохранение загрузок;
+- **Modules** — реестр модулей;
+- **Ui** — inline-SVG иконки админки.
+
+Сквозные сценарии, которым нужны несколько модулей, живут в `Controllers`/`Services` Main:
+главная страница (Catalog + Content), оформление заказа (Sales + Customers + почта),
+админ-карточка заказа (Sales + Crm), персональные данные (Customers + Sales + Crm).
 
 Выключить нельзя: на странице «Модули» у Main статус «ядро».
 
@@ -20,51 +30,73 @@
 ```
 Main/
   module.php                    манифест (admin_menu_groups: CRM, Контент, Настройки)
-  routes.php                    маршруты: раздача загрузок + бэк-офис
+  routes.php                    маршруты: витрина (главная, оформление), загрузки, бэк-офис
   classes/
-    Core/                       платформа CMS (namespace Kernel\Modules\Main\Core)
+    Http/
+      Request.php, Response.php
       Router.php                маршруты → контроллер/действие, сборка middleware
       ControllerHandler.php     вызов контроллера внутри Cache::renderPage
       MiddlewarePipeline.php    конвейер middleware
       MiddlewareInterface.php   контракт middleware
       RequestHandlerInterface.php контракт обработчика
-      Http/Request.php          минимальный запрос конвейера
-      Http/Response.php         ответ middleware
-      Middleware/AdminAuth.php  редирект неавторизованного админа
-      Middleware/CustomerAuth.php редирект неавторизованного покупателя
-      Middleware/PostMiddleware.php запрет не-POST мутаций (405)
-      Middleware/CsrfMiddleware.php проверка CSRF (в т.ч. JSON-режим для AJAX)
+      Middleware/
+        AdminAuth.php           редирект неавторизованного админа
+        CustomerAuth.php        редирект неавторизованного покупателя
+        PostMiddleware.php      запрет не-POST мутаций (405)
+        CsrfMiddleware.php      проверка CSRF (в т.ч. JSON-режим для AJAX)
+    Auth/
+      Auth.php                  сессия и идентичность
+    Security/
+      Csrf.php                  CSRF-токен
+      LoginThrottle.php         rate limiting форм входа
+    Text/
+      HtmlSanitizer.php         whitelist-фильтр HTML из WYSIWYG
+      Slug.php                  транслитерация и slug'и
+    Mail/
+      Mailer.php                PHPMailer/fallback mail(), рендер HTML-шаблонов
+    Database/
       Database.php              PDO-подключение (singleton)
       Model.php                 микро-ORM: CRUD таблиц
+    View/
       View.php                  рендер вьюх и layout
-      Auth.php                  сессия и идентичность
-      Csrf.php                  CSRF-токен
-      Settings.php              настройки из main_settings + файловый кеш
+    Caching/
       Cache.php                 тегированный кеш memcached + page-cache
+    Settings/
+      Settings.php              настройки из main_settings + файловый кеш
+    Storage/
       Upload.php                единая проверка и сохранение загрузок
-      Html.php                  whitelist-фильтр HTML из WYSIWYG
-      Mailer.php                PHPMailer/fallback mail(), шаблоны писем
-      LoginThrottle.php         rate limiting форм входа
+    Modules/
       ModuleRegistry.php        скан манифестов, активность, меню, install.sql
-    Models/
-      AdminUser.php             администраторы: проверка логина/пароля, смена пароля
-    Services/
-      Backup.php                ZIP-бэкап: SQL-дамп всей БД + storage/uploads
+    Ui/
+      Icon.php                  inline-SVG иконки админки
     Controllers/
-      Uploads.php               раздача /uploads/{dir}/{file} из storage/uploads (path-traversal защита, ETag/304)
+      Home.php                  главная витрины: композиция Catalog + Content
+      Checkout.php              оформление заказа: Sales + Customers + почта
+      Uploads.php               раздача /uploads/{dir}/{file} из storage/uploads
       Admin/
         Auth.php                вход/выход/смена пароля
         Settings.php            настройки сайта (контакты, доставка, акцент, SMTP, логотип/favicon)
         Backup.php              выгрузка бэкапа
         Modules.php             реестр модулей: список, вкл/выкл, install.sql
+        Orders.php              карточка заказа, статус, правка контактов (Sales + Crm)
+        Privacy.php             персональные данные: согласия, обезличивание, удаление
+    Models/
+      AdminUser.php             администраторы: проверка логина/пароля, смена пароля
+    Services/
+      Backup.php                ZIP-бэкап: SQL-дамп всей БД + storage/uploads
+      PrivacyService.php        транзакционная оркестрация ПДн: Customers + Sales + Crm
   resources/
-    mail-templates/             HTML-шаблоны писем: layout, заказ продавцу/покупателю, сброс пароля
+    mail-templates/
+      mail-layout.html          общий HTML-layout писем
   views/
     layout.php                  оболочка админки (группы меню из манифестов модулей)
     login.php                   форма входа
     password.php                смена пароля
     settings/index.php          настройки
     modules/index.php           реестр модулей
+    orders/                     полная страница и фрагмент карточки заказа
+    privacy.php                 журнал согласий и операции ПДн
+    errors/404.php              404 админки
     partials/customer-modal.php общая модалка карточки клиента (фрагмент HTML, без iframe)
   scss/
     admin.scss                  стили админки (сборка → public/assets/css/admin.min.css)
@@ -72,18 +104,21 @@ Main/
 
 Точка загрузки приложения — `kernel/bootstrap.php` (конфиг, autoloader, сессия, логирование).
 Она лежит вне модулей, потому что должна зарегистрировать PSR-4 автозагрузку до первого класса.
-Отдельного `kernel/Core/` больше нет: платформа — часть Main.
+Отдельного `kernel/Core/` и вложенного `Main/classes/Core/` нет: платформа — часть Main,
+разложенная по namespace.
 
 ## Таблицы (владелец — Main)
 
-`main_users` (администраторы), `main_settings` (настройки сайта; читает `Core\Settings`).
+`main_users` (администраторы), `main_settings` (настройки сайта; читает `Settings\Settings`).
 
 ## Маршруты
 
 Системное: `/uploads/{dir}/{file}`.
+Витрина: `/` (главная), `/oformlenie` (оформление заказа).
 Бэк-офис: `/admin/login`, `/admin/login/post`, `/admin/logout`, `/admin/password`,
 `/admin/password/save`, `/admin/settings`, `/admin/settings/smtp`, `/admin/settings/crm`,
-`/admin/settings/save`, `/admin/settings/test-email`, `/admin/backup`, `/admin/modules`,
+`/admin/settings/save`, `/admin/settings/test-email`, `/admin/orders/{view,fragment,status,save}`,
+`/admin/privacy`, `/admin/privacy/{consent,anonymize,purge}`, `/admin/backup`, `/admin/modules`,
 `/admin/modules/install`, `/admin/modules/toggle`.
 
 ## Как добавляется новый модуль
@@ -96,7 +131,7 @@ return [
     'title'      => 'Новости',
     'version'    => '1.0.0',
     'description'=> 'Статьи и новости',
-    'requires'   => [],                     // зависимости, напр. ['Catalog']
+    'requires'   => [],                     // зависимости (порядок установки таблиц)
     'routes'     => require __DIR__ . '/routes.php',
     'admin_menu' => [['title' => 'Новости', 'url' => '/admin/news', 'sort' => 50, 'icon' => '<path .../>']],
     'install'    => __DIR__ . '/install.sql', // опционально: таблицы модуля
@@ -112,6 +147,7 @@ return [
   (или `php scripts/migrate-tables.php` для встроенных переименований).
 
 Витрина модуля может давать свои дефолтные шаблоны в `views/storefront/` — тема имеет приоритет.
+Если сценарию нужны несколько модулей, оркестрируйте его в `Main`, а не создавайте цикл между доменами.
 
 ## Витрина/раздача загрузок
 

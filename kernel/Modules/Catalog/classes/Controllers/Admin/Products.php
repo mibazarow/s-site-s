@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Controllers\Admin;
 
-use Kernel\Modules\Main\Core\Upload;
+use Kernel\Modules\Main\Storage\Upload;
 use Kernel\Modules\Catalog\Models\Product;
 use Kernel\Modules\Catalog\Models\Property;
 
@@ -43,7 +43,7 @@ class Products
         $data = [
             'category_id' => (int)($_POST['category_id'] ?? 0),
             'name' => $name,
-            'slug' => trim($_POST['slug'] ?? '') !== '' ? $this->buildSlug((string)($_POST['slug'] ?? '')) : $this->buildSlug(translit($name)),
+            'slug' => trim($_POST['slug'] ?? '') !== '' ? $this->buildSlug((string)($_POST['slug'] ?? '')) : $this->buildSlug(\Kernel\Modules\Main\Text\Slug::make($name)),
             'price' => (float)str_replace(',', '.', (string)($_POST['price'] ?? '0')),
             'quantity' => (int)($_POST['quantity'] ?? 0),
             'description_short' => trim($_POST['description_short'] ?? ''),
@@ -93,7 +93,7 @@ class Products
             Product::setProperties($id, $entries);
 
             // кеш: товар, его категория и все списки устарели
-            \Kernel\Modules\Main\Core\Cache::invalidateTags('product:' . $id, 'category:' . $data['category_id'], 'catalog');
+            \Kernel\Modules\Main\Caching\Cache::invalidateTags('product:' . $id, 'category:' . $data['category_id'], 'catalog');
 
             header('Location: /admin/catalog?cat=' . $data['category_id']);
             exit;
@@ -107,7 +107,7 @@ class Products
         $id = (int)($_POST['id'] ?? 0);
         Product::deleteRow($id);
         // кеш: страница товара удалена, списки устарели
-        \Kernel\Modules\Main\Core\Cache::invalidateTags('product:' . $id, 'catalog');
+        \Kernel\Modules\Main\Caching\Cache::invalidateTags('product:' . $id, 'catalog');
         header('Location: /admin/catalog');
         exit;
     }

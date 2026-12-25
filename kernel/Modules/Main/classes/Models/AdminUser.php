@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Models;
 
-use Kernel\Modules\Main\Core\Model;
+use Kernel\Modules\Main\Database\Model;
 
 /**
  * Администраторы сайта (модуль Main): учётные записи панели управления.

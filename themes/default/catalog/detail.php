@@ -46,7 +46,7 @@ $showFull = $full !== '' && $full !== $short && !str_starts_with($full, $short);
     </div>
 
     <div class="product-info">
-        <?php $badges = product_badges($product); ?>
+        <?php $badges = \Kernel\Modules\Catalog\Services\ProductBadges::forProduct($product); ?>
         <?php if ($badges): ?>
             <div class="product-badges">
                 <?php foreach ($badges as [$mod, $label]): ?>

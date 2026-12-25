@@ -1,24 +1,40 @@
 # Структура проекта (S-SITE-S)
 
 Карта файловой части: где что лежит и куда класть новое. Система модульная (модульный монолит,
-SPEC п.6.3): платформа и бэк-офис — в ядре CMS (модуль `Main`), прикладная бизнес-логика —
-в доменных модулях. Модули самодостаточны (свои маршруты, классы, вьюхи, scss, README внутри папки).
+SPEC п.6.3): ядро CMS — модуль `Main` (платформа по назначениям, оркестрация, бэк-офис),
+прикладная бизнес-логика — в доменных модулях. Модули самодостаточны (свои маршруты, классы,
+вьюхи, ресурсы, scss, README внутри папки).
 
 ```
 kernel/               загрузка приложения и модули CMS (PSR-4, PascalCase)
   bootstrap.php       константы, автозагрузка классов, сессия, логирование
-  helpers.php         глобальные хелперы: e, t, money, translit, admin_icon, order_status
+  helpers.php         общие шаблонные хелперы: e, t, money
   Modules/            модули; у каждого module.php, routes.php, classes/, views/, README.md
     Main/             ядро CMS — платформа + оркестратор + бэк-офис:
-      classes/Core/   Router, MiddlewarePipeline, Http, Middleware, Database, View, Model,
-                      Auth, Csrf, Settings, Mailer, Html, ModuleRegistry, Cache, Upload, LoginThrottle
-      resources/mail-templates/  HTML-шаблоны писем
-      classes/        Controllers/ (+ Admin/), Models/, Services/ (настройки, бэкап, раздача загрузок)
-      views/, scss/   оболочка админки, настройки, модули, общая модалка клиента
-    Catalog/          товары, категории, цены, остатки, фото, поиск
-    Sales/            корзина, оформление, заказы, статусы
-    Customers/        аккаунты покупателей, вход, сброс пароля, кабинет, персональные данные
-    Content/          страницы, блог, меню, медиа, SEO (sitemap)
+      classes/Http/   Request, Response, Router, ControllerHandler, MiddlewarePipeline,
+                      интерфейсы + Middleware/ (AdminAuth, CustomerAuth, PostMiddleware, CsrfMiddleware)
+      classes/Auth/   Auth (сессия и идентичность)
+      classes/Security/ Csrf, LoginThrottle
+      classes/Text/   HtmlSanitizer (whitelist HTML), Slug (транслитерация)
+      classes/Mail/   Mailer (транспорт писем PHPMailer/fallback, рендер шаблонов)
+      classes/Database/ Database (PDO), Model (микро-ORM)
+      classes/View/   View
+      classes/Caching/ Cache (тегированный memcached + page-cache)
+      classes/Settings/ Settings (main_settings + кеш)
+      classes/Storage/ Upload
+      classes/Modules/ ModuleRegistry
+      classes/Ui/     Icon (inline-SVG админки)
+      classes/Controllers/ Home, Checkout, Uploads, Admin/ (Auth, Settings, Backup, Modules, Orders, Privacy)
+      classes/Models/ AdminUser
+      classes/Services/ Backup, PrivacyService
+      resources/mail-templates/mail-layout.html
+      views/, scss/   оболочка админки, заказы, персональные данные, общая модалка клиента
+    Catalog/          товары, категории, цены, остатки, фото, свойства, поиск, Services/ProductBadges
+    Sales/            корзина, заказы и статусы, остатки, повтор, Services/OrderMailer,
+                      Support/OrderStatus, resources/mail-templates/order-*.html
+    Customers/        аккаунты, вход, сброс пароля, профиль, согласия, Services/PasswordResetMailer,
+                      resources/mail-templates/password-reset.html
+    Content/          страницы, блог, меню, медиа, SEO (sitemap), Services/ArticleCover
     Crm/              клиенты 360°, сегменты, теги, заметки, адреса, задачи, аналитика, корзины
 themes/default/       тема витрины: вьюхи по подпапкам-участкам + partials/, scss/, js/
   layout.php          сборка: верх + контент + низ (меню и корзина — централизованно)
@@ -37,12 +53,15 @@ stream_cover.png      обложка YouTube-роликов: живёт в ко�
 Правила размещения:
 
 - новый домен/фича → отдельный модуль `kernel/Modules/<Name>/` (манифест `module.php`, классы в
-  `classes/`, маршруты в `routes.php`, админ-вьюхи в `views/`, витринные — в теме или `views/storefront/`);
-- платформа CMS (`Router`, `Database`, `View`, `Model`, middleware, кеш, почта и т.п.) — только в
-  `Main/classes/Core/`; отдельного `kernel/Core/` нет (SPEC решение 35);
+  `classes/`, маршруты в `routes.php`, админ-вьюхи в `views/`, витринные — в теме или `views/storefront/`,
+  ресурсы — в `resources/`);
+- платформа CMS раскладывается по namespace в `Main/classes/<Назначение>/`: HTTP, Auth, Security,
+  Text, Mail, Database, View, Caching, Settings, Storage, Modules, Ui; отдельного `Core` нет;
+- сквозной сценарий с несколькими модулями (главная, оформление, админ-заказы, персональные данные)
+  живёт в `Main/classes/Controllers` или `Main/classes/Services`; доменные модули не зависят по кругу;
 - новая страница витрины → вьюха в `themes/default/<участок>/`, контроллер в модуле, роут в его `routes.php`;
-- новая админ-страница → контроллер `<Name>/classes/Controllers/Admin/`, вьюха в `<Name>/views/`,
-  пункт меню — в `admin_menu` манифеста модуля;
+- новая админ-страница → контроллер `<Name>/classes/Controllers/Admin/` или Main для сквозных
+  разделов, вьюха в `<Name>/views/`, пункт меню — в `admin_menu` манифеста модуля;
 - таблицы нового модуля — с префиксом `<name>_`; для сторонних модулей — `install.sql` в папке;
 - скомпилированные css/js живут в `public/assets/`, исходники — рядом с владельцем
   (тема: `themes/default/scss|js`, админка: `kernel/Modules/Main/scss`), сборка — `scripts/build-assets.sh`;

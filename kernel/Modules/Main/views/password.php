@@ -20,7 +20,7 @@
 <div class="admin-form-wrap">
     <form method="post" action="/admin/password/save" class="card admin-form-card">
         <div class="card-body">
-            <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+            <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
             <div class="mb-3">
                 <label class="form-label" for="cur-pass">Текущий пароль</label>
                 <input type="password" class="form-control" id="cur-pass" name="current" required autocomplete="current-password">

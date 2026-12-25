@@ -6,7 +6,7 @@
  * @var int $days
  * @var int[] $periods
  */
-use Kernel\Modules\Sales\Controllers\Admin\Orders as SalesOrders;
+use Kernel\Modules\Sales\Support\OrderStatus;
 
 $summary = $report['summary'];
 $repeatShare = $report['buyers_total'] > 0
@@ -92,7 +92,7 @@ $clientCards = [
                     <tbody>
                     <?php foreach ($report['statuses'] as $s): ?>
                         <tr>
-                            <td><span class="badge <?= SalesOrders::BADGES[$s['status']] ?? 'text-bg-secondary' ?>"><?= e(order_status($s['status'])) ?></span></td>
+                            <td><span class="badge <?= OrderStatus::badge($s['status']) ?>"><?= e(OrderStatus::label($s['status'])) ?></span></td>
                             <td><?= (int)$s['cnt'] ?></td>
                             <td><?= money($s['sum']) ?></td>
                         </tr>

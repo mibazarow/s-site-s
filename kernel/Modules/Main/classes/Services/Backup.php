@@ -10,7 +10,7 @@ use RecursiveIteratorIterator;
 use RuntimeException;
 use ZipArchive;
 
-use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Database\Database;
 
 /**
  * Бэкап (модуль Main): SQL-дамп всей БД своим кодом + ZIP с загрузки­ми (SPEC п.5).

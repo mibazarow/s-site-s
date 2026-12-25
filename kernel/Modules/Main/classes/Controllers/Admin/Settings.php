@@ -3,14 +3,14 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Controllers\Admin;
 
-use Kernel\Modules\Main\Core\Mailer;
-use Kernel\Modules\Main\Core\Settings as SettingsStore;
-use Kernel\Modules\Main\Core\Upload;
-use Kernel\Modules\Main\Core\View;
+use Kernel\Modules\Main\Mail\Mailer;
+use Kernel\Modules\Main\Settings\Settings as SettingsStore;
+use Kernel\Modules\Main\Storage\Upload;
+use Kernel\Modules\Main\View\View;
 
 /**
  * Админка Main: отдельные настройки сайта, SMTP и CRM.
- * Хранение — main_settings; чтение — Kernel\Modules\Main\Core\Settings (кеш в storage/cache).
+ * Хранение — main_settings; чтение — Kernel\Modules\Main\Settings\Settings (кеш в storage/cache).
  */
 class Settings
 {
@@ -98,7 +98,7 @@ class Settings
 
         SettingsStore::clearCache();
         // кеш: настройки видны во всех публичных страницах (шапка, подвал, мета)
-        \Kernel\Modules\Main\Core\Cache::invalidateTags('settings');
+        \Kernel\Modules\Main\Caching\Cache::invalidateTags('settings');
         $locations = [
             'site' => '/admin/settings',
             'smtp' => '/admin/settings/smtp',

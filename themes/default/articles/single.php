@@ -5,7 +5,7 @@
  * @var array $tags
  * @var array|null $category
  */
-$cover = $article['cover_path'] ?: article_cover($article['slug']);
+$cover = $article['cover_path'] ?: \Kernel\Modules\Content\Services\ArticleCover::forSlug($article['slug']);
 ?>
 <nav class="breadcrumbs">
     <a href="/">Главная</a> &rsaquo; <a href="/stati">Журнал</a>

@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers\Admin;
 
-use Kernel\Modules\Main\Core\Cache;
-use Kernel\Modules\Main\Core\Html;
-use Kernel\Modules\Main\Core\Upload;
-use Kernel\Modules\Main\Core\View;
+use Kernel\Modules\Main\Caching\Cache;
+use Kernel\Modules\Main\Text\HtmlSanitizer;
+use Kernel\Modules\Main\Storage\Upload;
+use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Content\Models\Article;
 use Kernel\Modules\Content\Models\ArticleCategory;
 use Kernel\Modules\Content\Models\ArticleTag;
@@ -75,9 +75,9 @@ class Articles
         $data = [
             'category_id' => (int)($_POST['category_id'] ?? 0) ?: null,
             'title' => $title,
-            'slug' => trim((string)($_POST['slug'] ?? '')) !== '' ? $this->buildSlug((string)($_POST['slug'] ?? '')) : $this->buildSlug(translit($title)),
+            'slug' => trim((string)($_POST['slug'] ?? '')) !== '' ? $this->buildSlug((string)($_POST['slug'] ?? '')) : $this->buildSlug(\Kernel\Modules\Main\Text\Slug::make($title)),
             'excerpt' => trim((string)($_POST['excerpt'] ?? '')),
-            'content_html' => Html::filterHtml((string)($_POST['content_html'] ?? '')),
+            'content_html' => HtmlSanitizer::sanitize((string)($_POST['content_html'] ?? '')),
             'meta_title' => trim((string)($_POST['meta_title'] ?? '')),
             'meta_description' => trim((string)($_POST['meta_description'] ?? '')),
             'status' => ($_POST['status'] ?? 'draft') === 'published' ? 'published' : 'draft',
@@ -135,7 +135,7 @@ class Articles
         $id = (int)($_POST['id'] ?? 0);
         $name = trim((string)($_POST['name'] ?? ''));
         $parentId = (int)($_POST['parent_id'] ?? 0) ?: null;
-        $slug = trim((string)($_POST['slug'] ?? '')) !== '' ? translit((string)($_POST['slug'] ?? '')) : translit($name);
+        $slug = trim((string)($_POST['slug'] ?? '')) !== '' ? \Kernel\Modules\Main\Text\Slug::make((string)($_POST['slug'] ?? '')) : \Kernel\Modules\Main\Text\Slug::make($name);
         $sort = (int)($_POST['sort'] ?? 0);
 
         if ($name === '') {

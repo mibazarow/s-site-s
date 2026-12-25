@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers\Admin;
 
-use Kernel\Modules\Main\Core\Upload;
-use Kernel\Modules\Main\Core\View;
+use Kernel\Modules\Main\Storage\Upload;
+use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Content\Models\Media as MediaModel;
 
 /**

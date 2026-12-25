@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Crm\Models;
 
-use Kernel\Modules\Main\Core\Database;
-use Kernel\Modules\Main\Core\Model;
+use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Model;
 
 /**
  * Ручные теги клиентов (crm.md п.3.3): справочник + привязка, по образцу тегов статей.
@@ -92,7 +92,7 @@ class Tag extends Model
 
     private static function ensure(\PDO $pdo, string $name): int
     {
-        $slug = translit($name);
+        $slug = \Kernel\Modules\Main\Text\Slug::make($name);
         $slug = preg_replace('/[^a-z0-9-]+/', '-', $slug) ?: 'teg';
         $slug = trim($slug, '-') ?: 'teg';
 

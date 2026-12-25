@@ -15,27 +15,27 @@ $assert = static function (bool $cond, string $name) use (&$fail): void {
 };
 
 // Middleware-конвейер: короткое замыкание, POST-ограничение и CSRF.
-$request = new \Kernel\Modules\Main\Core\Http\Request('POST', '/test', []);
-$fallback = new class implements \Kernel\Modules\Main\Core\RequestHandlerInterface {
-    public function handle(\Kernel\Modules\Main\Core\Http\Request $request): \Kernel\Modules\Main\Core\Http\Response
+$request = new \Kernel\Modules\Main\Http\Request('POST', '/test', []);
+$fallback = new class implements \Kernel\Modules\Main\Http\RequestHandlerInterface {
+    public function handle(\Kernel\Modules\Main\Http\Request $request): \Kernel\Modules\Main\Http\Response
     {
-        return \Kernel\Modules\Main\Core\Http\Response::text('controller');
+        return \Kernel\Modules\Main\Http\Response::text('controller');
     }
 };
-$block = new class implements \Kernel\Modules\Main\Core\MiddlewareInterface {
-    public function process(\Kernel\Modules\Main\Core\Http\Request $request, \Kernel\Modules\Main\Core\RequestHandlerInterface $handler): \Kernel\Modules\Main\Core\Http\Response
+$block = new class implements \Kernel\Modules\Main\Http\MiddlewareInterface {
+    public function process(\Kernel\Modules\Main\Http\Request $request, \Kernel\Modules\Main\Http\RequestHandlerInterface $handler): \Kernel\Modules\Main\Http\Response
     {
-        return \Kernel\Modules\Main\Core\Http\Response::text('blocked', 403);
+        return \Kernel\Modules\Main\Http\Response::text('blocked', 403);
     }
 };
 ob_start();
-(new \Kernel\Modules\Main\Core\MiddlewarePipeline([$block], $fallback))->handle($request)->send();
+(new \Kernel\Modules\Main\Http\MiddlewarePipeline([$block], $fallback))->handle($request)->send();
 $blockedBody = (string)ob_get_clean();
 $blockedStatus = http_response_code();
 http_response_code(200);
 
-$postResponse = (new \Kernel\Modules\Main\Core\Middleware\PostMiddleware())
-    ->process(new \Kernel\Modules\Main\Core\Http\Request('GET', '/test', []), $fallback);
+$postResponse = (new \Kernel\Modules\Main\Http\Middleware\PostMiddleware())
+    ->process(new \Kernel\Modules\Main\Http\Request('GET', '/test', []), $fallback);
 ob_start();
 $postResponse->send();
 $postBody = (string)ob_get_clean();
@@ -43,14 +43,14 @@ $postStatus = http_response_code();
 http_response_code(200);
 
 $_SESSION['csrf'] = str_repeat('a', 64);
-$csrfBad = (new \Kernel\Modules\Main\Core\Middleware\CsrfMiddleware())
-    ->process(new \Kernel\Modules\Main\Core\Http\Request('POST', '/test', ['csrf' => 'bad']), $fallback);
+$csrfBad = (new \Kernel\Modules\Main\Http\Middleware\CsrfMiddleware())
+    ->process(new \Kernel\Modules\Main\Http\Request('POST', '/test', ['csrf' => 'bad']), $fallback);
 ob_start();
 $csrfBad->send();
 $csrfBadBody = (string)ob_get_clean();
 $csrfBadStatus = http_response_code();
-$csrfOk = (new \Kernel\Modules\Main\Core\Middleware\CsrfMiddleware())
-    ->process(new \Kernel\Modules\Main\Core\Http\Request('POST', '/test', ['csrf' => $_SESSION['csrf']]), $fallback);
+$csrfOk = (new \Kernel\Modules\Main\Http\Middleware\CsrfMiddleware())
+    ->process(new \Kernel\Modules\Main\Http\Request('POST', '/test', ['csrf' => $_SESSION['csrf']]), $fallback);
 ob_start();
 $csrfOk->send();
 $csrfOkBody = (string)ob_get_clean();
@@ -63,13 +63,29 @@ $assert($csrfBadStatus === 403 && $csrfBadBody === 'Неверный CSRF-ток
 $assert($csrfOkStatus === 200 && $csrfOkBody === 'controller', 'middleware: CSRF пропускает верный токен');
 unset($_SESSION['csrf']);
 
-$assert(order_status('new') === 'Новый', 'order_status: new');
-$assert(order_status('cancelled') === 'Отменён', 'order_status: cancelled');
-$assert(order_status('zzz') === 'zzz', 'order_status: fallback к ключу');
-$assert(\Kernel\Modules\Sales\Models\Order::STATUSES === \Kernel\Modules\Sales\Controllers\Admin\Orders::STATUSES, 'STATUSES: модель и контроллер совпадают');
-$assert(count(\Kernel\Modules\Sales\Controllers\Admin\Orders::BADGES) === count(\Kernel\Modules\Sales\Models\Order::STATUSES), 'BADGES: по бейджу на статус');
-$assert(translit('Ёлка') === 'elka', 'translit: ё -> e');
+$orderStatus = \Kernel\Modules\Sales\Support\OrderStatus::class;
+$assert($orderStatus::label('new') === 'Новый', 'OrderStatus: new');
+$assert($orderStatus::label('cancelled') === 'Отменён', 'OrderStatus: cancelled');
+$assert($orderStatus::label('zzz') === 'zzz', 'OrderStatus: fallback к ключу');
+$assert(\Kernel\Modules\Sales\Models\Order::STATUSES === $orderStatus::ALL, 'OrderStatus: статусы заказа совпадают с моделью');
+$assert($orderStatus::badge('new') === 'text-bg-warning' && $orderStatus::badge('zzz') === 'text-bg-secondary', 'OrderStatus: бейджи статусов');
+$assert(\Kernel\Modules\Main\Text\Slug::make('Ёлка') === 'elka', 'Slug: translit ё -> e');
 $assert(str_contains(money(1234.5), '1'), 'money: форматирует');
+
+// Платформа Main: текст, иконки, шаблоны писем.
+$clean = \Kernel\Modules\Main\Text\HtmlSanitizer::sanitize('<p>Текст<script>alert(1)</script><a href="javascript:alert(1)">ссылка</a></p>');
+$assert(str_contains($clean, 'Текст') && !str_contains($clean, '<script') && !str_contains($clean, 'javascript:'), 'HtmlSanitizer: вырезает script и javascript:');
+$assert(str_contains(\Kernel\Modules\Main\Ui\Icon::render('plus'), '<svg'), 'Icon: возвращает inline-SVG');
+$mailer = \Kernel\Modules\Main\Mail\Mailer::class;
+$mailTpl = $mailer::render(APP_ROOT . '/kernel/Modules/Main/resources/mail-templates/mail-layout.html', ['{title}' => 'T', '{content}' => 'C', '{sitename}' => 'S']);
+$assert(str_contains($mailTpl, 'T') && str_contains($mailTpl, 'C'), 'Mailer: подставляет плейсхолдеры шаблона');
+$sellerTpl = $mailer::render(APP_ROOT . '/kernel/Modules/Sales/resources/mail-templates/order-seller.html', [
+    '{number}' => 'N1', '{customer}' => 'C', '{phone}' => 'P', '{email}' => 'E',
+    '{address}' => 'A', '{comment}' => '', '{items}' => 'I', '{total}' => 'T',
+]);
+$assert(str_contains($sellerTpl, 'N1') && str_contains($sellerTpl, 'I'), 'Mailer: шаблон заказа продавцу из Sales');
+$resetTpl = $mailer::render(APP_ROOT . '/kernel/Modules/Customers/resources/mail-templates/password-reset.html', ['{name}' => 'N', '{link}' => 'L']);
+$assert(str_contains($resetTpl, 'N') && str_contains($resetTpl, 'L'), 'Mailer: шаблон сброса пароля из Customers');
 
 // Типизированные свойства (SPEC решение 27): валидация значений по типу.
 $prop = \Kernel\Modules\Catalog\Models\Property::class;
@@ -115,7 +131,7 @@ $assert($gc::isValidToken(str_repeat('g', 32)) === false, 'GuestCart: не-hex �
 $assert($gc::isValidToken(null) === false, 'GuestCart: null отвергнут');
 
 // Меню админки: группы и порядок разделов (SPEC решения 30–31).
-$menu = \Kernel\Modules\Main\Core\ModuleRegistry::getAdminMenu();
+$menu = \Kernel\Modules\Main\Modules\ModuleRegistry::getAdminMenu();
 $menuByTitle = [];
 foreach ($menu as $item) {
     $menuByTitle[$item['title']] = $item;
@@ -126,10 +142,13 @@ $assert(array_column($menuByTitle['Контент']['children'] ?? [], 'title') 
 $assert(array_column($menuByTitle['Настройки']['children'] ?? [], 'title') === ['Основные настройки', 'SMTP', 'CRM', 'Модули'], 'Menu: состав Настройки');
 $assert(array_column($menuByTitle['Настройки']['children'] ?? [], 'url') === ['/admin/settings', '/admin/settings/smtp', '/admin/settings/crm', '/admin/modules'], 'Menu: адреса настроек');
 
-// Архитектура: единый PSR-4 для модулей и платформы Main\Core.
-$assert(class_exists(\Kernel\Modules\Main\Core\Router::class), 'Автозагрузка: Main\\Core\\Router');
-$assert(class_exists(\Kernel\Modules\Main\Core\Http\Request::class), 'Автозагрузка: Main\\Core\\Http\\Request');
+// Архитектура: единый PSR-4 и namespace по назначениям.
+$assert(class_exists(\Kernel\Modules\Main\Http\Router::class), 'Автозагрузка: Main\\Http\\Router');
+$assert(class_exists(\Kernel\Modules\Main\Security\Csrf::class), 'Автозагрузка: Main\\Security\\Csrf');
+$assert(class_exists(\Kernel\Modules\Main\Mail\Mailer::class), 'Автозагрузка: Main\\Mail\\Mailer');
+$assert(class_exists(\Kernel\Modules\Main\Text\HtmlSanitizer::class), 'Автозагрузка: Main\\Text\\HtmlSanitizer');
 $assert(!class_exists('Kernel\\Core\\Router'), 'Автозагрузка: старое пространство Kernel\\Core удалено');
+$assert(!is_dir(APP_ROOT . '/kernel/Modules/Main/classes/Core'), 'Архитектура: папка Main/classes/Core удалена');
 $psr4Issues = [];
 $modulesRoot = APP_ROOT . '/kernel/Modules';
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($modulesRoot, FilesystemIterator::SKIP_DOTS)) as $file) {
@@ -152,5 +171,30 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($modulesRo
     }
 }
 $assert($psr4Issues === [], 'PSR-4: namespace всех классов совпадает с путём');
+
+// Архитектура: прикладные модули зависят только вниз, граф без циклов (Main — ядро/оркестратор).
+$edges = [];
+foreach (glob($modulesRoot . '/*', GLOB_ONLYDIR) as $moduleDir) {
+    $module = basename($moduleDir);
+    if ($module === 'Main') {
+        continue;
+    }
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir, FilesystemIterator::SKIP_DOTS));
+    foreach ($files as $file) {
+        if (!$file->isFile() || $file->getExtension() !== 'php') {
+            continue;
+        }
+        preg_match_all('/Kernel\\\\Modules\\\\([A-Za-z]+)\\\\/', (string)file_get_contents($file->getPathname()), $matches);
+        foreach (array_unique($matches[1]) as $target) {
+            if ($target !== $module && $target !== 'Main') {
+                $edges[$module . '->' . $target] = true;
+            }
+        }
+    }
+}
+$foundEdges = array_keys($edges);
+sort($foundEdges);
+$expectedEdges = ['Content->Catalog', 'Crm->Sales', 'Customers->Sales', 'Sales->Catalog'];
+$assert($foundEdges === $expectedEdges, 'Архитектура: граф зависимостей модулей ацикличен и направлен вниз');
 
 exit($fail);

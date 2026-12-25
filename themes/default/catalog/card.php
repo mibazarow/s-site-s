@@ -7,7 +7,7 @@
 <article class="product-card">
     <a class="card-link" href="/tovar/<?= e($product['slug']) ?>">
         <div class="product-card__img">
-            <?php $badges = product_badges($product); ?>
+            <?php $badges = \Kernel\Modules\Catalog\Services\ProductBadges::forProduct($product); ?>
             <?php if ($badges): ?>
                 <div class="product-card__badges">
                     <?php foreach ($badges as [$mod, $label]): ?>

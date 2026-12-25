@@ -12,7 +12,7 @@
     <?php endif; ?>
 
     <form method="post" action="/register/post">
-        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
         <label>Имя <input type="text" name="name" required></label>
         <label>Email <input type="email" name="email" required></label>
         <label>Телефон <input type="tel" name="phone"></label>

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Models;
 
-use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Catalog\Models\Category;
 
 /**
@@ -17,7 +17,7 @@ class Menu
 
     public static function getItems(): array
     {
-        \Kernel\Modules\Main\Core\Cache::addTag('menu');
+        \Kernel\Modules\Main\Caching\Cache::addTag('menu');
         $menu = [];
         foreach (Category::getTopLevel() as $row) {
             $menu[] = ['title' => $row['name'], 'url' => '/kategoriya/' . $row['slug']];

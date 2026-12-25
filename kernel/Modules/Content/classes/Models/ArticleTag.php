@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Models;
 
-use Kernel\Modules\Main\Core\Model;
+use Kernel\Modules\Main\Database\Model;
 
 /**
  * Теги статей журнала (модуль Content): плоский список, как метки в WordPress.
@@ -35,7 +35,7 @@ class ArticleTag extends Model
      */
     public static function ensureTag(string $name, string $slug): int
     {
-        $pdo = \Kernel\Modules\Main\Core\Database::getConnection();
+        $pdo = \Kernel\Modules\Main\Database\Database::getConnection();
         $pdo->prepare('INSERT INTO content_article_tags (name, slug) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)')
             ->execute([$name, $slug]);
         return (int)$pdo->query('SELECT id FROM content_article_tags WHERE slug = ' . $pdo->quote($slug))->fetchColumn();

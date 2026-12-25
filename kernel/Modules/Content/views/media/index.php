@@ -13,7 +13,7 @@
 
 <form method="post" action="/admin/media/upload" class="card admin-form-card mb-3" enctype="multipart/form-data">
     <div class="card-body">
-        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
         <div class="row g-2 align-items-end">
             <div class="col-md-8">
                 <label class="form-label" for="media-file">Загрузить изображение (jpg/png/webp/gif, до 5 МБ)</label>
@@ -54,7 +54,7 @@
                         </td>
                         <td class="text-end admin-col-actions">
                             <form method="post" action="/admin/media/delete" onsubmit="return confirm('Удалить файл?')">
-                                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+                                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                                 <input type="hidden" name="id" value="<?= (int)$f['id'] ?>">
                                 <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
                             </form>

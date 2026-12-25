@@ -2,14 +2,14 @@
 declare(strict_types=1);
 
 /**
- * Манифест модуля «Main» — ядро CMS: платформа (Kernel\Modules\Main\Core),
- * оркестратор модулей и бэк-офис. Выключить нельзя.
+ * Манифест модуля «Main» — ядро CMS: платформа (Http, Auth, Security, Text, Mail, Database,
+ * View, Caching, Settings, Storage, Modules), оркестратор и бэк-офис. Выключить нельзя.
  */
 return [
     'name'        => 'Main',
     'title'       => 'Главный модуль',
-    'version'     => '1.1.0',
-    'description' => 'Ядро CMS: платформа (роутер, БД, представление, кеш, почта), реестр модулей, админ-оболочка, настройки, бэкап',
+    'version'     => '1.2.0',
+    'description' => 'Ядро CMS: платформа по назначениям, оркестрация модулей, админ-оболочка, настройки, заказы, персональные данные, бэкап',
     'requires'    => [],
     'routes'      => require __DIR__ . '/routes.php',
     'admin_menu_groups' => [
@@ -30,6 +30,13 @@ return [
         ],
     ],
     'admin_menu'  => [
+        [
+            'title' => 'Персональные данные',
+            'url'   => '/admin/privacy',
+            'group' => 'crm',
+            'sort'  => 40,
+            'icon'  => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>',
+        ],
         [
             'title' => 'Основные настройки',
             'url'   => '/admin/settings',

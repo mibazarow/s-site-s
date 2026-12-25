@@ -17,12 +17,12 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
             <button type="button" class="btn btn-icon btn-outline-secondary btn-sm" title="Изменить" aria-label="Изменить категорию"
                     data-cat-edit data-id="<?= (int)$item['id'] ?>" data-name="<?= e($item['name']) ?>"
                     data-slug="<?= e($item['slug']) ?>" data-sort="<?= (int)$item['sort'] ?>"
-                    data-parent="<?= (int)($item['parent_id'] ?? 0) ?>"><?= admin_icon('edit') ?></button>
+                    data-parent="<?= (int)($item['parent_id'] ?? 0) ?>"><?= \Kernel\Modules\Main\Ui\Icon::render('edit') ?></button>
             <form method="post" action="/admin/article-cats/delete" class="admin-tree-action-form"
                   onsubmit="return confirm('Удалить категорию «<?= e($item['name']) ?>»? Статьи останутся без категории.')">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                 <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
-                <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" title="Удалить" aria-label="Удалить категорию"><?= admin_icon('trash') ?></button>
+                <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" title="Удалить" aria-label="Удалить категорию"><?= \Kernel\Modules\Main\Ui\Icon::render('trash') ?></button>
             </form>
         </div>
     <?php
@@ -36,8 +36,8 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
         <p class="admin-page-lead">Статьи и их категории. Черновики не видны на сайте, опубликованные доступны в журнале.</p>
     </div>
     <div class="admin-page-actions">
-        <button type="button" class="btn btn-outline-secondary btn-sm" id="cat-new"><?= admin_icon('plus') ?>Категория</button>
-        <button type="button" class="btn btn-primary btn-sm art-new"><?= admin_icon('plus') ?>Статья</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="cat-new"><?= \Kernel\Modules\Main\Ui\Icon::render('plus') ?>Категория</button>
+        <button type="button" class="btn btn-primary btn-sm art-new"><?= \Kernel\Modules\Main\Ui\Icon::render('plus') ?>Статья</button>
     </div>
 </div>
 
@@ -61,7 +61,7 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
         <div class="card admin-table-card">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span class="fw-semibold">Статьи<?= $catName !== null ? ': ' . e($catName) : '' ?> <span class="badge text-bg-light"><?= count($articles ?? []) ?></span></span>
-                <button type="button" class="btn btn-outline-secondary btn-sm art-new"><?= admin_icon('plus') ?>Добавить статью</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm art-new"><?= \Kernel\Modules\Main\Ui\Icon::render('plus') ?>Добавить статью</button>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -88,7 +88,7 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
                                 <div class="crm-inline-actions justify-content-end">
                                     <button type="button" class="btn btn-outline-secondary btn-sm" data-art-edit data-id="<?= (int)$a['id'] ?>">Изменить</button>
                                     <form method="post" action="/admin/articles/delete" onsubmit="return confirm('Удалить статью «<?= e($a['title']) ?>»?')">
-                                        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+                                        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                                         <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
                                         <input type="hidden" name="cat" value="<?= (int)$a['category_id'] ?>">
                                         <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
@@ -115,7 +115,7 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                 <input type="hidden" name="id" id="cat-id" value="0">
                 <div class="mb-3">
                     <label class="form-label" for="cat-name">Название</label>
@@ -157,7 +157,7 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                 <input type="hidden" name="id" id="a-id" value="0">
                 <div class="row g-3">
                     <div class="col-md-8">

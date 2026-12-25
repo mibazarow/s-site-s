@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Controllers\Admin;
 
-use Kernel\Modules\Main\Core\LoginThrottle;
-use Kernel\Modules\Main\Core\View;
-use Kernel\Modules\Main\Core\Auth as AuthGuard;
+use Kernel\Modules\Main\Security\LoginThrottle;
+use Kernel\Modules\Main\View\View;
+use Kernel\Modules\Main\Auth\Auth as AuthGuard;
 use Kernel\Modules\Main\Models\AdminUser;
 
 /**

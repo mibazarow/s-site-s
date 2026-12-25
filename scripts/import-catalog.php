@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
-use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Database\Database;
 
 $manifestPath = $argv[1] ?? '';
 $manifest = json_decode((string)file_get_contents($manifestPath), true);
@@ -36,11 +36,11 @@ try {
     $nProd = 0;
     $nImg = 0;
     foreach ($manifest['sections'] as $section) {
-        $insCat->execute([$section['title'], translit($section['title']), ++$sortCat]);
+        $insCat->execute([$section['title'], \Kernel\Modules\Main\Text\Slug::make($section['title']), ++$sortCat]);
         $catId = (int)$pdo->lastInsertId();
 
         foreach ($section['products'] as $product) {
-            $base = translit($product['title']);
+            $base = \Kernel\Modules\Main\Text\Slug::make($product['title']);
             $slug = $base;
             $i = 2;
             while (isset($used[$slug])) {

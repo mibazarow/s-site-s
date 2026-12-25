@@ -16,7 +16,7 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
-use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Database\Database;
 
 $pdo = Database::getConnection();
 

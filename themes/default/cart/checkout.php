@@ -53,7 +53,7 @@ foreach (($items ?? []) as $it) {
         </div>
 
         <form class="checkout-form" method="post" action="/oformlenie">
-            <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+            <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
 
             <label>Имя <input type="text" name="customer_name" value="<?= e($form['customer_name'] ?? '') ?>" required></label>
             <label>Телефон <input type="tel" name="phone" value="<?= e($form['phone'] ?? '') ?>" required></label>

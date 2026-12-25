@@ -7,10 +7,10 @@
 $menuItems = $menu ?? [];
 $cats  = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/kategoriya/')));
 $pages = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/stranica/')));
-\Kernel\Modules\Main\Core\Cache::addTag('settings'); // шапка читает настройки: сброс по тегу settings
-$siteName = \Kernel\Modules\Main\Core\Settings::getSetting('site_name', 'Ёлочный дворик');
-$phone = \Kernel\Modules\Main\Core\Settings::getSetting('phone', '');
-$logoPath = \Kernel\Modules\Main\Core\Settings::getSetting('logo_path', '');
+\Kernel\Modules\Main\Caching\Cache::addTag('settings'); // шапка читает настройки: сброс по тегу settings
+$siteName = \Kernel\Modules\Main\Settings\Settings::getSetting('site_name', 'Ёлочный дворик');
+$phone = \Kernel\Modules\Main\Settings\Settings::getSetting('phone', '');
+$logoPath = \Kernel\Modules\Main\Settings\Settings::getSetting('logo_path', '');
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -28,11 +28,11 @@ $logoPath = \Kernel\Modules\Main\Core\Settings::getSetting('logo_path', '');
     }
     ?>
     <link rel="canonical" href="<?= e($canonicalUrl) ?>">
-    <meta name="csrf" content="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+    <meta name="csrf" content="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
     <?php
     // Акцентная тема (SPEC п.5): настройка accent_color применяется,
     // только если это hex-цвет. Некорректное значение игнорируется на выводе — CSS-инъекции нет.
-    $accent = \Kernel\Modules\Main\Core\Settings::getSetting('accent_color', '');
+    $accent = \Kernel\Modules\Main\Settings\Settings::getSetting('accent_color', '');
     if (preg_match('/^#([0-9a-fA-F]{6})$/', $accent, $m)) {
         $deep = sprintf('#%02x%02x%02x',
             (int)round(hexdec(substr($m[1], 0, 2)) * 0.82),
@@ -42,7 +42,7 @@ $logoPath = \Kernel\Modules\Main\Core\Settings::getSetting('logo_path', '');
     }
     ?>
     <?php
-    $favicon = \Kernel\Modules\Main\Core\Settings::getSetting('favicon_path', '') ?: '/assets/img/favicon.svg';
+    $favicon = \Kernel\Modules\Main\Settings\Settings::getSetting('favicon_path', '') ?: '/assets/img/favicon.svg';
     $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($favicon, '.png') ? 'image/png' : 'image/x-icon');
     ?>
     <link rel="icon" type="<?= $favType ?>" href="<?= e($favicon) ?>">
@@ -78,7 +78,7 @@ $logoPath = \Kernel\Modules\Main\Core\Settings::getSetting('logo_path', '');
                 <input type="text" name="q" placeholder="Поиск игрушек…" aria-label="Поиск">
                 <button type="submit" aria-label="Найти">⌕</button>
             </form>
-            <a class="icon-btn header-account" href="<?= \Kernel\Modules\Main\Core\Auth::isCustomer() ? '/account' : '/login' ?>" aria-label="Кабинет" title="Кабинет">☺</a>
+            <a class="icon-btn header-account" href="<?= \Kernel\Modules\Main\Auth\Auth::isCustomer() ? '/account' : '/login' ?>" aria-label="Кабинет" title="Кабинет">☺</a>
             <a class="btn btn-cart" href="/korzina" aria-label="Корзина">
                 <span class="btn-cart__ico" aria-hidden="true">🛒</span><span class="btn-cart__text">Корзина</span><?php if (!empty($cart_count)): ?><span class="count"><?= (int)$cart_count ?></span><?php endif; ?>
             </a>

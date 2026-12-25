@@ -13,7 +13,7 @@
     <?php endif; ?>
 
     <form method="post" action="/reset/post">
-        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
         <input type="hidden" name="token" value="<?= e($token) ?>">
         <label>Новый пароль <input type="password" name="password" required></label>
         <label>Повторите пароль <input type="password" name="password2" required></label>

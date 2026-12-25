@@ -19,6 +19,8 @@ class Backup
         header('Content-Length: ' . filesize($path));
         header('Cache-Control: no-store');
         readfile($path);
-        @unlink($path);
+        if (is_file($path) && !unlink($path)) {
+            error_log('[Backup] не удалось удалить временный архив: ' . $path);
+        }
     }
 }

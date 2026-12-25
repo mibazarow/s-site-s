@@ -39,7 +39,7 @@ foreach (($items ?? []) as $it) {
                 <td><?= money($item['price']) ?></td>
                 <td>
                     <form method="post" action="/korzina/update" class="inline-form">
-                        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+                        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                         <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
                         <input type="number" name="qty" value="<?= (int)$item['qty'] ?>" min="0" max="99" class="qty-input" aria-label="Количество">
                         <button type="submit" class="btn-small-link">Обновить</button>
@@ -48,7 +48,7 @@ foreach (($items ?? []) as $it) {
                 <td><?= money((float)$item['price'] * (int)$item['qty']) ?></td>
                 <td>
                     <form method="post" action="/korzina/remove" class="inline-form">
-                        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+                        <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                         <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
                         <button type="submit" class="btn-remove" title="Убрать">✕</button>
                     </form>

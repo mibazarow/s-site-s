@@ -8,7 +8,7 @@
 use Kernel\Modules\Crm\Models\Task;
 
 $tabs = ['active' => 'Активные', 'overdue' => 'Просроченные', 'done' => 'Выполненные', '' => 'Все'];
-$csrf = \Kernel\Modules\Main\Core\Csrf::getToken();
+$csrf = \Kernel\Modules\Main\Security\Csrf::getToken();
 ?>
 <div class="admin-page-head">
     <div>
@@ -74,7 +74,7 @@ $csrf = \Kernel\Modules\Main\Core\Csrf::getToken();
                                 <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                 <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
                                 <input type="hidden" name="back" value="<?= e($backUrl) ?>">
-                                <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" aria-label="Удалить задачу" title="Удалить"><?= admin_icon('trash') ?></button>
+                                <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" aria-label="Удалить задачу" title="Удалить"><?= \Kernel\Modules\Main\Ui\Icon::render('trash') ?></button>
                             </form>
                         </div>
                     </td>

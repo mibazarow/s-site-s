@@ -24,11 +24,11 @@
             <p>
                 <strong>Заказ <?= e($order['number']) ?></strong>
                 от <?= e(date('d.m.Y', strtotime($order['created_at']))) ?>
-                — <span class="status status--<?= e($order['status']) ?>"><?= e(order_status($order['status'])) ?></span>
+                — <span class="status status--<?= e($order['status']) ?>"><?= e(\Kernel\Modules\Sales\Support\OrderStatus::label($order['status'])) ?></span>
                 — <strong><?= money($order['total']) ?></strong>
             </p>
             <form method="post" action="/account/reorder">
-                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Core\Csrf::getToken() ?>">
+                <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                 <input type="hidden" name="order_id" value="<?= (int)$order['id'] ?>">
                 <button type="submit" class="btn btn--sm">Повторить заказ</button>
             </form>

@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Models;
 
-use Kernel\Modules\Main\Core\Database;
-use Kernel\Modules\Main\Core\Model;
+use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Model;
 
 /**
  * Модель статичных страниц (модуль Content).
@@ -44,7 +44,7 @@ class Page extends Model
     public static function getVisibleSlugs(): array
     {
         return array_column(
-            \Kernel\Modules\Main\Core\Database::getConnection()->query('SELECT slug FROM content_pages WHERE is_visible = 1 ORDER BY sort')->fetchAll(),
+            \Kernel\Modules\Main\Database\Database::getConnection()->query('SELECT slug FROM content_pages WHERE is_visible = 1 ORDER BY sort')->fetchAll(),
             'slug'
         );
     }

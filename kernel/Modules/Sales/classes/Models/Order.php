@@ -6,12 +6,13 @@ namespace Kernel\Modules\Sales\Models;
 use RuntimeException;
 use Throwable;
 
-use Kernel\Modules\Main\Core\Auth;
-use Kernel\Modules\Main\Core\Cache;
-use Kernel\Modules\Main\Core\Database;
-use Kernel\Modules\Main\Core\Model;
-use Kernel\Modules\Main\Core\Settings;
+use Kernel\Modules\Main\Auth\Auth;
+use Kernel\Modules\Main\Caching\Cache;
+use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Settings\Settings;
 use Kernel\Modules\Catalog\Models\Product;
+use Kernel\Modules\Sales\Support\OrderStatus;
 
 /**
  * Модель заказов (модуль Sales): создание в транзакции со списанием остатков (SPEC п.4.7, Q12-a).
@@ -19,7 +20,7 @@ use Kernel\Modules\Catalog\Models\Product;
  */
 class Order extends Model
 {
-    public const STATUSES = ['new', 'collecting', 'shipped', 'delivered', 'cancelled'];
+    public const STATUSES = OrderStatus::ALL;
     private const NUMBER_WIDTH = 6; // номер ЕЛ-XXXXXX: ширина числовой части
 
     protected static string $table = 'sales_orders';
@@ -170,6 +171,33 @@ class Order extends Model
         $stmt->execute([$id]);
         $status = $stmt->fetchColumn();
         return $status === false ? null : (string)$status;
+    }
+
+    /**
+     * Число заказов по клиентам: [customer_id => count].
+     *
+     * @return array<int, int>
+     */
+    public static function countsByCustomer(): array
+    {
+        $rows = Database::getConnection()->query(
+            'SELECT customer_id, COUNT(*) AS cnt FROM sales_orders WHERE customer_id IS NOT NULL GROUP BY customer_id'
+        )->fetchAll();
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int)$row['customer_id']] = (int)$row['cnt'];
+        }
+        return $counts;
+    }
+
+    /**
+     * Обезличить контакты клиента в его заказах (хоззапись остаётся).
+     */
+    public static function anonymizeCustomerContacts(int $customerId, string $anonEmail): void
+    {
+        Database::getConnection()->prepare(
+            'UPDATE sales_orders SET customer_name = ?, phone = ?, email = ?, address = ?, comment = NULL WHERE customer_id = ?'
+        )->execute(['Аноним', '', $anonEmail, '', $customerId]);
     }
 
     /**

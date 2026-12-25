@@ -20,8 +20,8 @@ if (!APP_INSTALLED) {
     exit;
 }
 
-$router = new \Kernel\Modules\Main\Core\Router();
-foreach (\Kernel\Modules\Main\Core\ModuleRegistry::getActiveManifests() as $manifest) {
+$router = new \Kernel\Modules\Main\Http\Router();
+foreach (\Kernel\Modules\Main\Modules\ModuleRegistry::getActiveManifests() as $manifest) {
     if (!empty($manifest['routes']) && is_array($manifest['routes'])) {
         $router->addRoute($manifest['routes']);
     }

@@ -16,7 +16,7 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
-use Kernel\Modules\Main\Core\Database;
+use Kernel\Modules\Main\Database\Database;
 
 $pdo = Database::getConnection();
 
@@ -158,5 +158,5 @@ foreach ($migrate as $m) {
 echo "миграция статей завершена\n";
 
 // контент главной и списки страниц изменились — сбрасываем соответствующие теги кеша
-\Kernel\Modules\Main\Core\Cache::invalidateTags('catalog', 'articles', 'menu', 'settings');
+\Kernel\Modules\Main\Caching\Cache::invalidateTags('catalog', 'articles', 'menu', 'settings');
 echo "кеш сброшен по тегам\n";

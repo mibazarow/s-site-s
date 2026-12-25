@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Models;
 
-use Kernel\Modules\Main\Core\Database;
-use Kernel\Modules\Main\Core\Model;
+use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Database\Model;
 
 /**
  * Справочник свойств товаров (модуль Catalog): типизированные ключи

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Controllers\Admin;
 
-use Kernel\Modules\Main\Core\View;
+use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Catalog\Models\Category;
 use Kernel\Modules\Catalog\Models\Product;
 use Kernel\Modules\Catalog\Models\Property;

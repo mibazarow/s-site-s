@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 /**
  * Точка загрузки приложения: конфиг, автозагрузка PSR-4, сессия и логирование.
- * Платформенные классы CMS живут в модуле Main (Kernel\Modules\Main\Core).
+ * Платформенные классы CMS живут в модуле Main и разложены по назначениям:
+ * Http, Auth, Security, Text, Mail, Database, View, Caching, Settings, Storage, Modules, Ui.
  */
 
 define('APP_ROOT', dirname(__DIR__));
@@ -25,17 +26,19 @@ header('Referrer-Policy: strict-origin-when-cross-origin');
 
 // Логирование в /storage/logs/ (вне public) + простая ротация по размеру (SPEC п.4.12)
 $logDir = APP_ROOT . '/storage/logs';
-if (!is_dir($logDir)) {
-    @mkdir($logDir, 0775, true);
+if (!is_dir($logDir) && !mkdir($logDir, 0775, true) && !is_dir($logDir)) {
+    error_log('Не удалось создать каталог логов: ' . $logDir);
 }
-@ini_set('error_log', $logDir . '/php-error.log');
-@ini_set('log_errors', '1');
+ini_set('error_log', $logDir . '/php-error.log');
+ini_set('log_errors', '1');
 if (is_file($logDir . '/php-error.log') && filesize($logDir . '/php-error.log') > 5 * 1024 * 1024) {
-    @rename($logDir . '/php-error.log', $logDir . '/php-error.log.1');
+    if (!rename($logDir . '/php-error.log', $logDir . '/php-error.log.1')) {
+        error_log('Не удалось ротировать php-error.log');
+    }
 }
 
-// PSR-4, конвенция PascalCase: Kernel\Modules\<Module>\<Путь> → kernel/Modules/<Module>/classes/<Путь>.php.
-// Платформа Main подчиняется тому же правилу: Kernel\Modules\Main\Core\Router → classes/Core/Router.php.
+// Единая PSR-4 автозагрузка: Kernel\Modules\<Module>\<Путь> → kernel/Modules/<Module>/classes/<Путь>.php.
+// Платформа Main подчиняется тому же правилу: Kernel\Modules\Main\Http\Router → classes/Http/Router.php.
 spl_autoload_register(function (string $class): void {
     if (str_starts_with($class, 'Kernel\\Modules\\')) {
         $parts = explode('\\', $class);            // [Kernel, Modules, <Module>, …]

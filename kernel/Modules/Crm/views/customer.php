@@ -14,7 +14,7 @@
  */
 use Kernel\Modules\Crm\Models\Segment;
 use Kernel\Modules\Crm\Models\Task;
-use Kernel\Modules\Sales\Controllers\Admin\Orders as SalesOrders;
+use Kernel\Modules\Sales\Support\OrderStatus;
 
 $id = (int)$customer['id'];
 $isModal = !empty($isModal);
@@ -31,7 +31,7 @@ $metaParts = array_filter([
 $subtitle = implode(' · ', $metaParts);
 $tagsLine = implode(', ', array_column($customerTags, 'name'));
 $cardUrl = '/admin/customers/view?id=' . $id;
-$csrf = \Kernel\Modules\Main\Core\Csrf::getToken();
+$csrf = \Kernel\Modules\Main\Security\Csrf::getToken();
 $metricCards = [
     'Заказы' => (int)$customer['orders_count'] . ' (выкуп. ' . $paid . ')',
     'Средний чек' => $paid > 0 ? money($avg) : '—',
@@ -46,7 +46,7 @@ $metricCards = [
     <?php if (!$isModal): ?>
         <div class="admin-page-head">
             <div>
-                <a class="admin-back-link" href="/admin/customers"><?= admin_icon('chevron-left') ?>К списку клиентов</a>
+                <a class="admin-back-link" href="/admin/customers"><?= \Kernel\Modules\Main\Ui\Icon::render('chevron-left') ?>К списку клиентов</a>
                 <h1 class="h3 mb-0">
                     <?= e($displayName) ?>
                     <span class="badge <?= $segBadge ?>"><?= e($segTitle) ?></span>
@@ -121,7 +121,7 @@ $metricCards = [
                                 <td><a href="/admin/orders/view?id=<?= (int)$o['id'] ?>"><?= e($o['number']) ?></a></td>
                                 <td class="small text-muted"><?= e(date('d.m.Y H:i', strtotime((string)$o['created_at']))) ?></td>
                                 <td class="fw-semibold"><?= money($o['total']) ?></td>
-                                <td><span class="badge <?= SalesOrders::BADGES[$o['status']] ?? 'text-bg-secondary' ?>"><?= e(order_status($o['status'])) ?></span></td>
+                                <td><span class="badge <?= OrderStatus::badge($o['status']) ?>"><?= e(OrderStatus::label($o['status'])) ?></span></td>
                                 <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="/admin/orders/view?id=<?= (int)$o['id'] ?>">Открыть</a></td>
                             </tr>
                         <?php endforeach; ?>
@@ -158,7 +158,7 @@ $metricCards = [
                                         <span class="badge text-bg-light">Заказ</span>
                                         <a href="/admin/orders/view?id=<?= (int)$o['id'] ?>"><?= e($o['number']) ?></a>
                                         <span class="fw-semibold"><?= money($o['total']) ?></span>
-                                        <span class="badge <?= SalesOrders::BADGES[$o['status']] ?? 'text-bg-secondary' ?>"><?= e(order_status($o['status'])) ?></span>
+                                        <span class="badge <?= OrderStatus::badge($o['status']) ?>"><?= e(OrderStatus::label($o['status'])) ?></span>
                                     </div>
                                 </div>
                                 <time class="crm-feed-date" datetime="<?= e($item['ts']) ?>"><?= e(date('d.m.Y H:i', strtotime($item['ts']))) ?></time>
@@ -178,7 +178,7 @@ $metricCards = [
                                         <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                         <input type="hidden" name="customer_id" value="<?= $id ?>">
                                         <input type="hidden" name="id" value="<?= (int)$n['id'] ?>">
-                                        <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" title="Удалить заметку" aria-label="Удалить заметку"><?= admin_icon('trash') ?></button>
+                                        <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" title="Удалить заметку" aria-label="Удалить заметку"><?= \Kernel\Modules\Main\Ui\Icon::render('trash') ?></button>
                                     </form>
                                 </div>
                             </li>
@@ -259,12 +259,12 @@ $metricCards = [
                                             data-city="<?= e($a['city']) ?>"
                                             data-street="<?= e($a['street']) ?>"
                                             data-postal="<?= e((string)$a['postal_code']) ?>"
-                                            data-default="<?= (int)$a['is_default'] ?>" aria-label="Изменить адрес" title="Изменить"><?= admin_icon('edit') ?></button>
+                                            data-default="<?= (int)$a['is_default'] ?>" aria-label="Изменить адрес" title="Изменить"><?= \Kernel\Modules\Main\Ui\Icon::render('edit') ?></button>
                                     <form method="post" action="/admin/customers/address-del" onsubmit="return confirm('Удалить адрес?')">
                                         <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                         <input type="hidden" name="customer_id" value="<?= $id ?>">
                                         <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
-                                        <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" aria-label="Удалить адрес" title="Удалить"><?= admin_icon('trash') ?></button>
+                                        <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" aria-label="Удалить адрес" title="Удалить"><?= \Kernel\Modules\Main\Ui\Icon::render('trash') ?></button>
                                     </form>
                                 </div>
                             </div>
@@ -328,7 +328,7 @@ $metricCards = [
                                     <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                     <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
                                     <input type="hidden" name="back" value="<?= e($cardUrl) ?>">
-                                    <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" aria-label="Удалить задачу" title="Удалить"><?= admin_icon('trash') ?></button>
+                                    <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" aria-label="Удалить задачу" title="Удалить"><?= \Kernel\Modules\Main\Ui\Icon::render('trash') ?></button>
                                 </form>
                             </div>
                         </li>

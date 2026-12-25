@@ -2,12 +2,18 @@
 declare(strict_types=1);
 
 /**
- * Маршруты модуля Main: системная раздача загрузок и бэк-офис (auth, настройки, бэкап, модули).
+ * Маршруты Main: витрина (главная, оформление), раздача загрузок и бэк-офис
+ * (auth, настройки, заказы, персональные данные, бэкап, модули).
  */
 
 use Kernel\Modules\Main\Controllers;
 
 return [
+    // Витрина: главная страница — композиция Catalog + Content (оркестрация в Main)
+    '/' => [Controllers\Home::class, 'showHome'],
+    // Витрина: оформление заказа — оркестрация Sales + Customers + уведомлений
+    '/oformlenie' => [Controllers\Checkout::class, 'processCheckout', ['csrf']],
+
     // Системное: раздача загруженных файлов из storage/uploads
     '/uploads/{dir}/{file}' => [Controllers\Uploads::class, 'showFile'],
 
@@ -24,6 +30,18 @@ return [
     '/admin/settings/crm'       => [Controllers\Admin\Settings::class, 'showCrmSettings', ['admin']],
     '/admin/settings/save'      => [Controllers\Admin\Settings::class, 'saveSettings', ['admin', 'post', 'csrf']],
     '/admin/settings/test-email'=> [Controllers\Admin\Settings::class, 'sendTestEmail', ['admin', 'post', 'csrf']],
+
+    // Бэк-офис: персональные данные (Customers + Sales + Crm — оркестрация в Main)
+    '/admin/privacy'           => [Controllers\Admin\Privacy::class, 'showPrivacy', ['admin']],
+    '/admin/privacy/consent'   => [Controllers\Admin\Privacy::class, 'deleteConsent', ['admin', 'post', 'csrf']],
+    '/admin/privacy/anonymize' => [Controllers\Admin\Privacy::class, 'anonymizeCustomer', ['admin', 'post', 'csrf']],
+    '/admin/privacy/purge'     => [Controllers\Admin\Privacy::class, 'purgeCustomer', ['admin', 'post', 'csrf']],
+
+    // Бэк-офис: заказы (Sales + Crm — оркестрация в Main)
+    '/admin/orders/view'     => [Controllers\Admin\Orders::class, 'showOrder', ['admin']],
+    '/admin/orders/fragment' => [Controllers\Admin\Orders::class, 'showFragment', ['admin']],
+    '/admin/orders/status'   => [Controllers\Admin\Orders::class, 'updateOrderStatus', ['admin', 'post', 'csrf']],
+    '/admin/orders/save'     => [Controllers\Admin\Orders::class, 'saveOrder', ['admin', 'post', 'csrf']],
 
     // Бэк-офис: бэкап и модули
     '/admin/backup'          => [Controllers\Admin\Backup::class, 'downloadBackup', ['admin', 'post', 'csrf']],

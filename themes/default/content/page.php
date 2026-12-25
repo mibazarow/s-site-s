@@ -7,7 +7,7 @@
 <nav class="breadcrumbs"><a href="/">Главная</a> &rsaquo; <span><?= e($page['title']) ?></span></nav>
 
 <article class="page page--narrow">
-    <?php $cover = article_cover($page['slug']); ?>
+    <?php $cover = \Kernel\Modules\Content\Services\ArticleCover::forSlug($page['slug']); ?>
     <?php if ($cover): ?>
         <img class="page-cover" src="<?= e($cover) ?>" alt="" loading="lazy">
     <?php endif; ?>

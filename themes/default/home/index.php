@@ -221,7 +221,7 @@ $aboutImage = '/assets/img/catalog/3740_0.webp'; // ёлочные игрушк�
             <?php foreach (($journal ?? []) as $j): $a = $j['article']; ?>
                 <a class="article-card" href="/stati/<?= e($a['slug']) ?>">
                     <span class="article-card__cover">
-                        <?php $cover = $a['cover_path'] ?: article_cover($a['slug']); ?>
+                        <?php $cover = $a['cover_path'] ?: \Kernel\Modules\Content\Services\ArticleCover::forSlug($a['slug']); ?>
                         <?php if ($cover): ?>
                             <img src="<?= e($cover) ?>" alt="" loading="lazy">
                         <?php endif; ?>
