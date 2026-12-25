@@ -13,10 +13,13 @@ class Seo
 {
     public function regenerateSitemap(array $params = []): void
     {
-        if (!empty($_SERVER['HTTP_HOST'])) {
-            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            Settings::saveValue('site_url', $scheme . '://' . $_SERVER['HTTP_HOST']);
-            Settings::clearCache();
+        if (Settings::getSetting('site_url', '') === '') {
+            $host = SeoService::hostFromRequest();
+            if ($host !== '') {
+                $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+                Settings::saveValue('site_url', $scheme . '://' . $host);
+                Settings::clearCache();
+            }
         }
 
         SeoService::generateSitemap();

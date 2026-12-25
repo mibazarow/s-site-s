@@ -5,6 +5,7 @@ namespace Kernel\Modules\Main\Controllers\Admin;
 
 use Kernel\Modules\Main\Caching\Cache;
 use Kernel\Modules\Main\Mail\Mailer;
+use Kernel\Modules\Main\Security\Secret;
 use Kernel\Modules\Main\Settings\Settings as SettingsStore;
 use Kernel\Modules\Main\Storage\Upload;
 use Kernel\Modules\Main\View\View;
@@ -83,9 +84,17 @@ class Settings
         $pairs = [];
         $allKeys = array_merge(self::keysFor('site'), self::keysFor('smtp'), self::keysFor('crm'));
         foreach (array_keys($allKeys) as $key) {
-            if (isset($_POST[$key])) {
-                $pairs[$key] = trim((string)$_POST[$key]);
+            if (!isset($_POST[$key]) || !is_string($_POST[$key])) {
+                continue;
             }
+            $value = trim($_POST[$key]);
+            if ($key === 'smtp_pass') {
+                if ($value === '') {
+                    continue; // пустое поле означает «не менять сохранённый пароль»
+                }
+                $value = Secret::encrypt($value);
+            }
+            $pairs[$key] = $value;
         }
         SettingsStore::saveAll($pairs);
 

@@ -19,7 +19,7 @@ class Pages
         $pages = PageModel::getAllPages();
         View::renderWithLayout('pages/index', [
             'pages' => $pages,
-            'cerr' => (string)($_GET['cerr'] ?? ''),
+            'cerr' => is_string($_GET['cerr'] ?? null) ? $_GET['cerr'] : '',
         ], 'kernel/Modules/Content/views', 'kernel/Modules/Main/views');
     }
 

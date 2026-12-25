@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Kernel\Modules\Customers\Models;
 
 use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Security\Password;
 
 /**
  * Модель покупателей (модуль Customers): регистрация, вход, профиль, сброс пароля.
@@ -23,7 +24,7 @@ class Customer extends Model
     {
         return self::insertRow([
             'email' => $email,
-            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            'password_hash' => Password::hash($password),
             'name' => $name,
             'phone' => $phone,
         ]);
@@ -52,13 +53,16 @@ class Customer extends Model
      */
     public static function anonymizeAccount(int $id, string $anonEmail): void
     {
+        $customer = self::findById($id);
+        $version = (int)($customer['auth_version'] ?? 1) + 1;
         self::updateRow($id, [
             'name' => 'Аноним',
             'email' => $anonEmail,
             'phone' => '',
-            'password_hash' => password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT),
+            'password_hash' => Password::hash(bin2hex(random_bytes(16))),
             'reset_token' => null,
             'reset_expires' => null,
+            'auth_version' => $version,
         ]);
         Consent::query()->where('customer_id', $id)->update([
             'customer_id' => null,
@@ -83,15 +87,18 @@ class Customer extends Model
     public static function verifyPassword(string $email, string $password): ?array
     {
         $customer = self::getByEmail($email);
-        if ($customer && password_verify($password, $customer['password_hash'])) {
+        if ($customer && Password::verify($password, (string)$customer['password_hash'])) {
             return $customer;
+        }
+        if ($customer === null) {
+            Password::dummyVerify($password);
         }
         return null;
     }
 
     /**
      * Создаёт токен сброса пароля (если email зарегистрирован) и возвращает его; иначе null.
-     * Токен живёт 1 час (SPEC п.4.7).
+     * В БД хранится только SHA-256 хеш токена. Токен живёт 1 час (SPEC п.4.7).
      */
     public static function createPasswordReset(string $email): ?string
     {
@@ -101,10 +108,15 @@ class Customer extends Model
         }
         $token = bin2hex(random_bytes(32));
         self::updateRow((int)$customer['id'], [
-            'reset_token' => $token,
+            'reset_token' => self::hashResetToken($token),
             'reset_expires' => date('Y-m-d H:i:s', time() + self::RESET_TTL),
         ]);
         return $token;
+    }
+
+    public static function hashResetToken(string $token): string
+    {
+        return hash('sha256', $token);
     }
 
     /**
@@ -115,7 +127,7 @@ class Customer extends Model
         if ($token === '') {
             return null;
         }
-        $customer = self::findFirst(['reset_token' => $token]);
+        $customer = self::findFirst(['reset_token' => self::hashResetToken($token)]);
         if ($customer === null || empty($customer['reset_expires'])) {
             return null;
         }
@@ -125,12 +137,20 @@ class Customer extends Model
         return $customer;
     }
 
-    public static function updatePassword(int $id, string $password): bool
+    /**
+     * Сменить пароль, сбросить токен и увеличить auth_version (остальные сессии завершатся).
+     * Возвращает новую версию сессии.
+     */
+    public static function updatePassword(int $id, string $password): int
     {
-        return self::updateRow($id, [
-            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+        $customer = self::findById($id);
+        $version = (int)($customer['auth_version'] ?? 1) + 1;
+        self::updateRow($id, [
+            'password_hash' => Password::hash($password),
             'reset_token' => null,
             'reset_expires' => null,
+            'auth_version' => $version,
         ]);
+        return $version;
     }
 }

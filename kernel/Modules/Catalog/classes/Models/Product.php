@@ -87,7 +87,7 @@ class Product extends Model
             $propQuery = Query::table('catalog_product_properties')->select(['product_id']);
             $hasCondition = false;
             foreach ((array)$f['props'] as $key => $value) {
-                if ($value !== '') {
+                if (is_string($value) && $value !== '') {
                     $propQuery->where('prop_key', (string)$key)->where('prop_value', $value);
                     $hasCondition = true;
                 }

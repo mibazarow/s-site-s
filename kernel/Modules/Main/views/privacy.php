@@ -55,13 +55,13 @@ $csrf = \Kernel\Modules\Main\Security\Csrf::getToken();
                     <td class="text-end admin-col-actions">
                         <div class="crm-inline-actions justify-content-end">
                             <form method="post" action="/admin/privacy/anonymize"
-                                  onsubmit="return confirm('Обезличить клиента #<?= (int)$c['id'] ?>? Контакты и идентификаторы будут сняты, аккаунт заблокирован.')">
+                                  data-confirm="Обезличить клиента #<?= (int)$c['id'] ?>? Контакты и идентификаторы будут сняты, аккаунт заблокирован.">
                                 <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                 <input type="hidden" name="id" value="<?= (int)$c['id'] ?>">
                                 <button type="submit" class="btn btn-outline-warning btn-sm" aria-label="Обезличить: <?= e($clientLabel) ?>">Обезличить</button>
                             </form>
                             <form method="post" action="/admin/privacy/purge"
-                                  onsubmit="return confirm('Удалить аккаунт #<?= (int)$c['id'] ?> и журнал его согласий? Заказы останутся, но без контактов. Это необратимо.')">
+                                  data-confirm="Удалить аккаунт #<?= (int)$c['id'] ?> и журнал его согласий? Заказы останутся, но без контактов. Это необратимо.">
                                 <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                 <input type="hidden" name="id" value="<?= (int)$c['id'] ?>">
                                 <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Удалить: <?= e($clientLabel) ?>">Удалить</button>
@@ -132,7 +132,7 @@ $csrf = \Kernel\Modules\Main\Security\Csrf::getToken();
                     <td class="text-muted small" title="<?= e($ua) ?>"><?= e($uaShort) !== '' ? e($uaShort) : '—' ?></td>
                     <td class="text-end admin-col-actions">
                         <form method="post" action="/admin/privacy/consent"
-                              onsubmit="return confirm('Удалить запись согласия #<?= (int)$s['id'] ?>?')">
+                              data-confirm="Удалить запись согласия #<?= (int)$s['id'] ?>?">
                             <input type="hidden" name="csrf" value="<?= $csrf ?>">
                             <input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
                             <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Удалить запись согласия №<?= (int)$s['id'] ?>">Удалить</button>

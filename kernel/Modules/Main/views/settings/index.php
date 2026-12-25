@@ -43,7 +43,7 @@ $leads = [
                 <?php foreach (($labels ?? []) as $key => $label): ?>
                     <div class="col-md-6">
                         <label class="form-label" for="set-<?= e($key) ?>"><?= e($label) ?></label>
-                        <input type="<?= $key === 'smtp_pass' ? 'password' : 'text' ?>" class="form-control" id="set-<?= e($key) ?>" name="<?= e($key) ?>" value="<?= e($values[$key] ?? '') ?>" autocomplete="off">
+                        <input type="<?= $key === 'smtp_pass' ? 'password' : 'text' ?>" class="form-control" id="set-<?= e($key) ?>" name="<?= e($key) ?>" value="<?= $key === 'smtp_pass' ? '' : e($values[$key] ?? '') ?>"<?= $key === 'smtp_pass' ? ' placeholder="оставьте пустым, чтобы не менять"' : '' ?> autocomplete="off">
                     </div>
                 <?php endforeach; ?>
             </div>

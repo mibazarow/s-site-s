@@ -114,15 +114,31 @@ class HtmlSanitizer
                 $el->removeAttribute($name);
             }
         }
+        if ($tag === 'a') {
+            $target = strtolower(trim($el->getAttribute('target')));
+            if ($target !== '_blank') {
+                $el->removeAttribute('target');
+            } else {
+                $rel = strtolower($el->getAttribute('rel'));
+                $tokens = preg_split('/\s+/', trim($rel)) ?: [];
+                foreach (['noopener', 'noreferrer'] as $need) {
+                    if (!in_array($need, $tokens, true)) {
+                        $tokens[] = $need;
+                    }
+                }
+                $el->setAttribute('rel', trim(implode(' ', array_filter($tokens))));
+            }
+        }
     }
 
     private static function isUnsafeUrl(string $url): bool
     {
         $clean = strtolower(preg_replace('/[\s\x00-\x1F]+/', '', $url) ?? '');
-        foreach (['javascript:', 'vbscript:', 'data:'] as $scheme) {
-            if (str_starts_with($clean, $scheme)) {
-                return true;
-            }
+        if ($clean === '' || str_starts_with($clean, '//') || str_starts_with($clean, '\\\\')) {
+            return true;
+        }
+        if (preg_match('/^([a-z][a-z0-9+.\-]*):/', $clean, $m) === 1) {
+            return !in_array($m[1], ['http', 'https', 'mailto'], true);
         }
         return false;
     }

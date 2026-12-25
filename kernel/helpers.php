@@ -6,9 +6,9 @@ declare(strict_types=1);
  * Доменные операции живут в своих модулях.
  */
 
-function e(?string $value): string
+function e(mixed $value): string
 {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+    return is_scalar($value) ? htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8') : '';
 }
 
 function t(string $key): string

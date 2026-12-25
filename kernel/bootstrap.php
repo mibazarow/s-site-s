@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
 define('APP_THEME', 'default');
+if (!defined('CSP_NONCE')) {
+    define('CSP_NONCE', bin2hex(random_bytes(16)));
+}
 
 if (is_file(APP_ROOT . '/config/config.php')) {
     $config = require APP_ROOT . '/config/config.php';
@@ -61,6 +64,8 @@ spl_autoload_register(function (string $class): void {
 require __DIR__ . '/helpers.php';
 
 if (APP_INSTALLED) {
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
     session_name('SSITE');
     session_set_cookie_params([
         'httponly' => true,

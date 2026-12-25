@@ -13,6 +13,7 @@ rsync -az --delete \
   --exclude 'storage/cache' \
   --exclude 'storage/rate_limit' \
   --exclude 'config/config.php' \
+  --exclude 'install/lock' \
   --exclude 'public/install' \
   --exclude 'public/sitemap.xml' \
   --exclude 'public/robots.txt' \

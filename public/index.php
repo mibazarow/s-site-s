@@ -8,11 +8,19 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
-// Security-заголовки и CSP (TinyMCE и витрина проверены с этой политикой)
+// Security-заголовки и CSP (Editor42 и витрина проверены с этой политикой)
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'");
+header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+header(
+    "Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-" . CSP_NONCE . "'; "
+    . "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
+    . "frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+);
+if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+    header('Strict-Transport-Security: max-age=31536000');
+}
 
 if (!APP_INSTALLED) {
     http_response_code(503);

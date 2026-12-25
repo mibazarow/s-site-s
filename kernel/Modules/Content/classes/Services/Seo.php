@@ -23,11 +23,23 @@ class Seo
     public static function getBaseUrl(): string
     {
         $url = Settings::getSetting('site_url', '');
-        if ($url === '' && isset($_SERVER['HTTP_HOST'])) {
-            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            $url = $scheme . '://' . $_SERVER['HTTP_HOST'];
+        if ($url === '') {
+            $host = self::hostFromRequest();
+            if ($host !== '') {
+                $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+                $url = $scheme . '://' . $host;
+            }
         }
         return rtrim($url, '/');
+    }
+
+    /**
+     * Безопасный Host из запроса (без переводов строк и посторонних символов).
+     */
+    public static function hostFromRequest(): string
+    {
+        $host = (string)($_SERVER['HTTP_HOST'] ?? '');
+        return preg_match('/^[A-Za-z0-9.\-]+(?::\d{1,5})?$/', $host) === 1 ? strtolower($host) : '';
     }
 
     /**

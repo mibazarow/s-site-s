@@ -120,6 +120,18 @@ $adminCssUrl = '/assets/css/admin.min.css?v=' . (int)(is_file($adminCssFile) ? f
         <?php require __DIR__ . '/partials/customer-modal.php'; ?>
     </div>
 </div>
+<script nonce="<?= e(CSP_NONCE) ?>">
+document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (form && form.dataset && form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+        e.preventDefault();
+    }
+}, true);
+document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-select-on-click]') : null;
+    if (el) { el.select(); }
+}, true);
+</script>
 <script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
 </body>
 </html>

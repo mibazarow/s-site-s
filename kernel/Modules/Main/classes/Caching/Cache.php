@@ -55,7 +55,7 @@ class Cache
      */
     public static function addTag(string $tag): void
     {
-        if (self::$collecting) {
+        if (self::$collecting && strlen($tag) <= 200) {
             self::$renderTags[] = $tag;
         }
     }
@@ -103,6 +103,7 @@ class Cache
             || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET'
             || str_starts_with($path, '/admin')
             || str_starts_with($path, '/uploads')
+            || str_starts_with($path, '/reset') // страница с токеном сброса не должна попадать в общий кеш
             || !empty($_SESSION['admin_id'])
             || !empty($_SESSION['customer_id'])
             || !empty($_COOKIE['SSITE_CART'])) { // cookie гостевой корзины (Sales\GuestCart): счётчик корзины персонален
@@ -110,7 +111,8 @@ class Cache
             return;
         }
 
-        $key = 'page:' . md5($uri);
+        $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+        $key = 'page:' . md5($host . '|' . $uri);
         $entry = self::readMany(['c:' . $key])['c:' . $key] ?? null;
         if (is_string($entry)) {
             $data = self::quiet(static fn() => unserialize($entry, ['allowed_classes' => false]));

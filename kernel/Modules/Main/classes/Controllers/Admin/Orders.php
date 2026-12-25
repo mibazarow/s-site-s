@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Kernel\Modules\Main\Controllers\Admin;
 
 use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Text\Input;
 use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Crm\Models\Note;
 use Kernel\Modules\Sales\Models\Order;
@@ -72,13 +73,26 @@ class Orders
         }
 
         $order = Order::findById($id);
-        $statusChanged = $order !== null && $order['status'] !== $status;
+        if ($order === null) {
+            header('Location: /admin');
+            exit;
+        }
+        $statusChanged = $order['status'] !== $status;
 
-        Model::transaction(static function () use ($id, $status): void {
-            Order::applyStatus($id, $status);
-            // ручный порядок в колонке: карточка встаёт между before и after (или в конец)
-            Order::moveOrder($id, $status, (int)($_POST['before'] ?? 0), (int)($_POST['after'] ?? 0));
-        });
+        try {
+            Model::transaction(static function () use ($id, $status): void {
+                Order::applyStatus($id, $status);
+                // ручный порядок в колонке: карточка встаёт между before и after (или в конец)
+                Order::moveOrder($id, $status, (int)($_POST['before'] ?? 0), (int)($_POST['after'] ?? 0));
+            });
+        } catch (\PDOException $ex) {
+            error_log('[Orders] ошибка смены статуса: ' . $ex->getMessage());
+            header('Location: /admin/orders/view?id=' . $id . '&err=' . rawurlencode('Не удалось изменить статус заказа'));
+            exit;
+        } catch (\RuntimeException $ex) {
+            header('Location: /admin/orders/view?id=' . $id . '&err=' . rawurlencode($ex->getMessage()));
+            exit;
+        }
 
         // письмо о смене статуса — после commit, ошибки почты статус не меняют (crm.md п.3.7)
         if ($statusChanged && $order !== null) {
@@ -99,20 +113,43 @@ class Orders
         }
 
         $fields = [
-            'customer_name' => trim((string)($_POST['customer_name'] ?? '')),
-            'phone' => trim((string)($_POST['phone'] ?? '')),
-            'email' => trim((string)($_POST['email'] ?? '')),
-            'address' => trim((string)($_POST['address'] ?? '')),
-            'comment' => trim((string)($_POST['comment'] ?? '')),
+            'customer_name' => Input::str($_POST['customer_name'] ?? '', 255),
+            'phone' => Input::str($_POST['phone'] ?? '', 50),
+            'email' => Input::str($_POST['email'] ?? '', 255),
+            'address' => Input::str($_POST['address'] ?? '', 500),
+            'comment' => Input::str($_POST['comment'] ?? '', 5000),
         ];
+        $invalid = $fields['customer_name'] === null || $fields['customer_name'] === ''
+            || $fields['phone'] === null || $fields['phone'] === ''
+            || $fields['email'] === null || $fields['email'] === ''
+            || !filter_var($fields['email'], FILTER_VALIDATE_EMAIL)
+            || $fields['address'] === null || $fields['address'] === ''
+            || $fields['comment'] === null;
+        if ($invalid) {
+            header('Location: /admin/orders/view?id=' . $id . '&err=' . rawurlencode('Проверьте заполнение контактов и длину полей'));
+            exit;
+        }
 
         $order = Order::findById($id);
-        $statusChanged = $order !== null && $order['status'] !== $status;
+        if ($order === null) {
+            header('Location: /admin');
+            exit;
+        }
+        $statusChanged = $order['status'] !== $status;
 
-        Model::transaction(static function () use ($id, $status, $fields): void {
-            Order::applyStatus($id, $status);
-            Order::updateRow($id, $fields);
-        });
+        try {
+            Model::transaction(static function () use ($id, $status, $fields): void {
+                Order::applyStatus($id, $status);
+                Order::updateRow($id, $fields);
+            });
+        } catch (\PDOException $ex) {
+            error_log('[Orders] ошибка сохранения заказа: ' . $ex->getMessage());
+            header('Location: /admin/orders/view?id=' . $id . '&err=' . rawurlencode('Не удалось сохранить заказ'));
+            exit;
+        } catch (\RuntimeException $ex) {
+            header('Location: /admin/orders/view?id=' . $id . '&err=' . rawurlencode($ex->getMessage()));
+            exit;
+        }
 
         // письмо о смене статуса — с уже обновлёнными контактами (crm.md п.3.7)
         if ($statusChanged && $order !== null) {

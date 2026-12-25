@@ -19,7 +19,7 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
                     data-slug="<?= e($item['slug']) ?>" data-sort="<?= (int)$item['sort'] ?>"
                     data-parent="<?= (int)($item['parent_id'] ?? 0) ?>"><?= \Kernel\Modules\Main\Ui\Icon::render('edit') ?></button>
             <form method="post" action="/admin/article-cats/delete" class="admin-tree-action-form"
-                  onsubmit="return confirm('Удалить категорию «<?= e($item['name']) ?>»? Статьи останутся без категории.')">
+                  data-confirm="Удалить категорию «<?= e($item['name']) ?>»? Статьи останутся без категории.">
                 <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                 <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
                 <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" title="Удалить" aria-label="Удалить категорию"><?= \Kernel\Modules\Main\Ui\Icon::render('trash') ?></button>
@@ -87,7 +87,7 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
                             <td class="text-end admin-col-actions">
                                 <div class="crm-inline-actions justify-content-end">
                                     <button type="button" class="btn btn-outline-secondary btn-sm" data-art-edit data-id="<?= (int)$a['id'] ?>">Изменить</button>
-                                    <form method="post" action="/admin/articles/delete" onsubmit="return confirm('Удалить статью «<?= e($a['title']) ?>»?')">
+                                    <form method="post" action="/admin/articles/delete" data-confirm="Удалить статью «<?= e($a['title']) ?>»?">
                                         <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                                         <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
                                         <input type="hidden" name="cat" value="<?= (int)$a['category_id'] ?>">
@@ -219,8 +219,8 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
     </div>
 </div>
 
-<script src="/assets/vendor/tinymce/tinymce.min.js"></script>
-<script>
+<script src="/assets/vendor/editor42/editor42.min.js"></script>
+<script nonce="<?= e(CSP_NONCE) ?>">
 document.addEventListener('DOMContentLoaded', function () {
     // ---- модалка категории ----
     var catModal = new bootstrap.Modal(document.getElementById('catModal'));
@@ -346,9 +346,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     artMetaDirty.title = (a.meta_title || '') !== '';
                     artMetaDirty.desc = (a.meta_description || '') !== '';
                     updateArtMeta();
-                    af.coverPrev.innerHTML = a.cover_path
-                        ? '<img src="' + a.cover_path + '" alt="" class="admin-img-80">'
-                        : '';
+                    af.coverPrev.innerHTML = '';
+                    if (a.cover_path) {
+                        var coverImg = document.createElement('img');
+                        coverImg.src = a.cover_path;
+                        coverImg.alt = '';
+                        coverImg.className = 'admin-img-80';
+                        af.coverPrev.appendChild(coverImg);
+                    }
                     af.cover.value = '';
                     artTitle.textContent = 'Редактирование статьи';
                     artModal.show();

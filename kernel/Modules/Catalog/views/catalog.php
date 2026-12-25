@@ -15,7 +15,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                     data-slug="<?= e($item['slug']) ?>" data-sort="<?= (int)$item['sort'] ?>"
                     data-parent="<?= (int)($item['parent_id'] ?? 0) ?>"><?= \Kernel\Modules\Main\Ui\Icon::render('edit') ?></button>
             <form method="post" action="/admin/categories/delete" class="admin-tree-action-form"
-                  onsubmit="return confirm('Удалить категорию «<?= e($item['name']) ?>» вместе с подразделами и товарами?')">
+                  data-confirm="Удалить категорию «<?= e($item['name']) ?>» вместе с подразделами и товарами?">
                 <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                 <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
                 <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" title="Удалить" aria-label="Удалить категорию"><?= \Kernel\Modules\Main\Ui\Icon::render('trash') ?></button>
@@ -83,7 +83,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                             <td class="text-end text-nowrap admin-col-actions">
                                 <div class="crm-inline-actions justify-content-end">
                                     <button type="button" class="btn btn-outline-secondary btn-sm" data-prod-edit data-id="<?= (int)$product['id'] ?>">Изменить</button>
-                                    <form method="post" action="/admin/products/delete" onsubmit="return confirm('Удалить товар?')">
+                                    <form method="post" action="/admin/products/delete" data-confirm="Удалить товар?">
                                         <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
                                         <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
                                         <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
@@ -244,7 +244,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
     </div>
 </div>
 
-<script>
+<script nonce="<?= e(CSP_NONCE) ?>">
 document.addEventListener('DOMContentLoaded', function () {
     var modalEl = document.getElementById('catModal');
     var modal = new bootstrap.Modal(modalEl);
@@ -257,7 +257,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     var title = document.getElementById('catModalTitle');
     var currentCat = <?= (int)$cat ?>;
-    var currentCatName = <?= json_encode((string)($catName ?? ''), JSON_UNESCAPED_UNICODE) ?>;
+    var currentCatName = <?= json_encode((string)($catName ?? ''), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 
     document.querySelectorAll('[data-cat-edit]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -296,7 +296,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var ptitle = document.getElementById('prodModalTitle');
 
     // ---- Свойства: селект из справочника, значения по типу, создание на месте ----
-    var PROPS = <?= json_encode($propsDict ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    var PROPS = <?= json_encode($propsDict ?? [], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
     var ICON_TRASH = <?= json_encode(\Kernel\Modules\Main\Ui\Icon::render('trash'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
     var csrfToken = document.querySelector('#prodModal input[name="csrf"]').value;
 

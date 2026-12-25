@@ -94,7 +94,7 @@ require dirname(__DIR__, 2) . '/kernel/bootstrap.php';
 
 ## Добавить миграцию
 
-1. Имя `scripts/migrate-<название>.php`, CLI-защита.
+1. Имя `scripts/migrate-<название>.php`, CLI-защита; образец идемпотентной миграции безопасности: `scripts/migrate-security.php`.
 2. Идемпотентность: проверяйте существование таблицы/колонки/записи; повторный запуск не меняет данные дважды.
 3. DDL через `Database::executeSql()`, данные через `Query` и модели.
 4. Для переименования таблиц используйте `Database::renameTable()`.

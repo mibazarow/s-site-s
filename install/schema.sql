@@ -159,6 +159,7 @@ CREATE TABLE main_users (
     login VARCHAR(100) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(50) NOT NULL DEFAULT 'admin',
+    auth_version INT UNSIGNED NOT NULL DEFAULT 1,
     UNIQUE KEY uq_login (login)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -168,8 +169,9 @@ CREATE TABLE customers_accounts (
     password_hash VARCHAR(255) NOT NULL,
     name VARCHAR(255) NULL,
     phone VARCHAR(50) NULL,
-    reset_token VARCHAR(64) NULL,
+    reset_token VARCHAR(64) NULL, -- SHA-256 хеш токена сброса, сам токен не хранится
     reset_expires DATETIME NULL,
+    auth_version INT UNSIGNED NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -198,7 +200,9 @@ CREATE TABLE sales_orders (
     total DECIMAL(10,2) NOT NULL DEFAULT 0,
     status ENUM('new','collecting','shipped','delivered','cancelled') NOT NULL DEFAULT 'new',
     pos INT NOT NULL DEFAULT 0, -- ручной порядок в колонке канбана (перетаскивание менеджера)
+    checkout_token VARCHAR(64) NULL, -- idempotency-ключ формы оформления
     UNIQUE KEY uq_number (number),
+    UNIQUE KEY uq_checkout_token (checkout_token),
     KEY idx_status (status),
     KEY idx_customer (customer_id),
     CONSTRAINT fk_sales_ord_cust FOREIGN KEY (customer_id) REFERENCES customers_accounts (id) ON DELETE SET NULL

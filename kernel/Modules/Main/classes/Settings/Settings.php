@@ -65,8 +65,8 @@ class Settings
             error_log('[Settings] не удалось обновить кеш настроек: ' . $file);
             return;
         }
-        // group-write: кеш обновляют и web (www-data), и CLI (si-te-s)
-        if (!chmod($file, 0664)) {
+        // group-write без доступа остальным: кеш обновляют web (www-data) и CLI (si-te-s)
+        if (!chmod($file, 0660)) {
             error_log('[Settings] не удалось выставить права на кеш настроек: ' . $file);
         }
     }

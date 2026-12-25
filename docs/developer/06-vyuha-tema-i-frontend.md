@@ -172,7 +172,7 @@ bash scripts/build-assets.sh
 
 ```text
 default-src 'self';
-script-src 'self' 'unsafe-inline';
+script-src 'self' 'nonce-<CSP_NONCE>';
 style-src 'self' 'unsafe-inline';
 img-src 'self' data:;
 font-src 'self' data:;
@@ -180,15 +180,19 @@ connect-src 'self';
 frame-src 'self' blob: data:;
 object-src 'none';
 base-uri 'self';
-form-action 'self'
+form-action 'self';
+frame-ancestors 'self'
 ```
+
+`CSP_NONCE` генерируется на каждый запрос в `kernel/bootstrap.php`. Inline-теги `<script>` в админ-вьюхах обязаны иметь `nonce="<?= e(CSP_NONCE) ?>"`; inline-обработчики (`onsubmit`, `onclick`) запрещены, вместо них используются `data-confirm` и `data-select-on-click` в `Main/views/layout.php`. Скрипты `editor42.min.js`, `bootstrap.bundle.min.js` и витрины подключаются как обычные внешние файлы с того же домена.
 
 Практические следствия:
 
 - нельзя подключать скрипты, стили, шрифты и картинки с чужих доменов;
-- inline-скрипты и inline-стили разрешены, ими пользуются существующие вьюхи;
-- загрузки отдаются только с собственного домена через `/uploads/...`;
-- SVG-файлы не принимаются в загрузках, чтобы не протащить скрипт в картинке.
+- inline-скрипты без nonce не исполняются; inline-стили разрешены для темы и редактора;
+- загрузки отдаются только с собственного домена через `/uploads/...`, только растровые MIME/ico и с `CSP sandbox`;
+- SVG-файлы не принимаются в загрузках, чтобы не протащить скрипт в картинке;
+- при HTTPS отправляется `Strict-Transport-Security`, также действуют `Permissions-Policy`, `X-Frame-Options`, `X-Content-Type-Options` и `Referrer-Policy`.
 
 ## Полезные мелочи
 

@@ -47,7 +47,7 @@ class Catalog
             'catName' => $catName,
             'products' => $products,
             'propsDict' => Property::listAll(),
-            'cerr' => (string)($_GET['cerr'] ?? ''),
+            'cerr' => is_string($_GET['cerr'] ?? null) ? $_GET['cerr'] : '',
         ], 'kernel/Modules/Catalog/views', 'kernel/Modules/Main/views');
     }
 }

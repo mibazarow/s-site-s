@@ -79,11 +79,14 @@ class Cart extends Model
      * Очистка корзины. Для гостя с $orderId — корзина считается конвертированной
      * (связь с заказом, crm.md п.3.5); без заказа — просто удаляет позиции.
      */
-    public static function clearCart(?int $orderId = null): void
+    public static function clearCart(?int $orderId = null, bool $clearCookie = true, int $expectedCount = 0): void
     {
         $cid = Auth::getCustomerId();
         if ($cid) {
-            self::query()->where('customer_id', $cid)->delete();
+            $deleted = self::query()->where('customer_id', $cid)->delete();
+            if ($expectedCount > 0 && $deleted < $expectedCount) {
+                throw new \RuntimeException('Корзина уже изменена. Обновите страницу.');
+            }
             return;
         }
         $token = GuestCart::tokenFromCookie();
@@ -91,7 +94,7 @@ class Cart extends Model
             return;
         }
         if ($orderId !== null) {
-            GuestCart::markConverted($token, $orderId);
+            GuestCart::markConverted($token, $orderId, $clearCookie);
         } else {
             GuestCart::clearItems($token);
         }

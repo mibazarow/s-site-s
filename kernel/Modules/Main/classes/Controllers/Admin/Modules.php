@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Controllers\Admin;
 
+use Kernel\Modules\Main\Caching\Cache;
 use Kernel\Modules\Main\Modules\ModuleRegistry;
 use Kernel\Modules\Main\Settings\Settings;
 use Kernel\Modules\Main\View\View;
@@ -39,6 +40,7 @@ class Modules
         $m = ModuleRegistry::getManifest((string)($_POST['module'] ?? ''));
         if ($m !== null && ModuleRegistry::installSql((string)($_POST['module'] ?? ''))) {
             Settings::clearCache();
+            Cache::invalidateTags('menu', 'settings');
         }
 
         header('Location: /admin/modules');
@@ -60,6 +62,7 @@ class Modules
         $new = Settings::getSetting($key, '1') === '0' ? '1' : '0';
         Settings::saveValue($key, $new);
         Settings::clearCache();
+        Cache::invalidateTags('menu', 'settings');
 
         header('Location: /admin/modules');
         exit;

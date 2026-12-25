@@ -18,7 +18,7 @@ class Privacy
         View::renderWithLayout('privacy', [
             'consents' => Consent::journal(),
             'customers' => PrivacyService::listCustomersWithOrderCounts(),
-            'notice' => (string)($_GET['msg'] ?? ''),
+            'notice' => is_string($_GET['msg'] ?? null) ? $_GET['msg'] : '',
         ], 'kernel/Modules/Main/views', 'kernel/Modules/Main/views');
     }
 

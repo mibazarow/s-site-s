@@ -10,6 +10,7 @@
 use Kernel\Modules\Sales\Support\OrderStatus;
 
 $isFragment = !empty($isFragment);
+$error = $isFragment ? '' : (is_string($_GET['err'] ?? null) ? (string)$_GET['err'] : '');
 $createdAt = date('d.m.Y H:i', strtotime($order['created_at']));
 $statusBadge = OrderStatus::badge($order['status']);
 $statusTitle = OrderStatus::label($order['status']);
@@ -17,6 +18,9 @@ $statusTitle = OrderStatus::label($order['status']);
 <div class="order-card"
      data-order-title="Заказ <?= e($order['number']) ?>"
      data-order-subtitle="<?= e('Создан ' . $createdAt . ' · ' . $statusTitle) ?>">
+    <?php if (!$isFragment && $error !== ''): ?>
+        <div class="alert alert-danger py-2 px-3" role="alert"><?= e($error) ?></div>
+    <?php endif; ?>
     <?php if (!$isFragment): ?>
         <div class="admin-page-head">
             <div>

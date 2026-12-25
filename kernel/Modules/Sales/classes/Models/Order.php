@@ -31,62 +31,113 @@ class Order extends Model
      * @return int id заказа
      * @throws RuntimeException если не хватает остатков
      */
-    public static function placeOrder(array $data, array $items): int
-    {
+    public static function placeOrder(
+        array $data,
+        array $items,
+        ?callable $withinTransaction = null,
+        string $checkoutToken = ''
+    ): int {
         $lines = [];
-        $orderId = self::transaction(static function () use ($data, $items, &$lines): int {
-            // один проход: фиксируем пары товар+количество и считаем сумму
-            $total = 0.0;
-            foreach ($items as $item) {
-                $product = Product::getForUpdate((int)$item['product']['id']);
-                if (!$product || (int)$product['quantity'] < $item['qty']) {
-                    throw new RuntimeException('Недостаточно остатков: ' . ($product['name'] ?? 'товар №' . $item['product']['id']));
+        $created = false;
+        try {
+            $orderId = self::transaction(static function () use ($data, $items, &$lines, &$created, $withinTransaction, $checkoutToken): int {
+                if ($checkoutToken !== '') {
+                    $existing = self::findFirst(['checkout_token' => $checkoutToken]);
+                    if ($existing !== null) {
+                        return (int)$existing['id']; // повторная отправка той же формы
+                    }
                 }
-                $lines[] = ['product' => $product, 'qty' => (int)$item['qty']];
-                $total += (float)$product['price'] * (int)$item['qty'];
+
+                // один проход: фиксируем пары товар+количество и считаем сумму
+                $total = 0.0;
+                foreach ($items as $item) {
+                    $product = Product::getForUpdate((int)$item['product']['id']);
+                    if (!$product || (int)$product['quantity'] < $item['qty']) {
+                        throw new RuntimeException('Недостаточно остатков: ' . ($product['name'] ?? 'товар №' . $item['product']['id']));
+                    }
+                    $lines[] = ['product' => $product, 'qty' => (int)$item['qty']];
+                    $total += (float)$product['price'] * (int)$item['qty'];
+                }
+
+                $deliveryPrice = (float)Settings::getSetting('delivery_price', '0');
+                $total += $deliveryPrice;
+
+                $orderData = [
+                    'number' => '', // номер = ЕЛ-<id>, проставим после вставки
+                    // привязка к аккаунту, если заказ оформлен вошедшим (иначе NULL — гость)
+                    'customer_id' => Auth::getCustomerId(),
+                    'customer_name' => $data['customer_name'],
+                    'phone' => $data['phone'],
+                    'email' => $data['email'],
+                    'address' => $data['address'],
+                    'delivery_method' => 'courier',
+                    'delivery_price' => $deliveryPrice,
+                    'comment' => $data['comment'] ?? '',
+                    'total' => $total,
+                    'status' => 'new',
+                ];
+                if ($checkoutToken !== '') {
+                    $orderData['checkout_token'] = $checkoutToken;
+                }
+                $orderId = self::insertRow($orderData);
+
+                self::updateRow($orderId, ['number' => self::formatNumber($orderId)]);
+
+                foreach ($lines as $line) {
+                    $product = $line['product'];
+                    OrderItem::insertRow([
+                        'order_id' => $orderId,
+                        'product_id' => $product['id'],
+                        'name_snapshot' => $product['name'],
+                        'price_snapshot' => $product['price'],
+                        'qty' => $line['qty'],
+                    ]);
+                    Product::changeStock((int)$product['id'], -$line['qty']);
+                }
+
+                if ($withinTransaction !== null) {
+                    $withinTransaction($orderId);
+                }
+                $created = true;
+                return $orderId;
+            });
+        } catch (\PDOException $ex) {
+            // гонка двух одинаковых отправок: вторая упирается в уникальный checkout_token
+            if ($checkoutToken !== '') {
+                $existing = self::findFirst(['checkout_token' => $checkoutToken]);
+                if ($existing !== null) {
+                    return (int)$existing['id'];
+                }
             }
+            throw $ex;
+        }
 
-            $deliveryPrice = (float)Settings::getSetting('delivery_price', '0');
-            $total += $deliveryPrice;
-
-            $orderId = self::insertRow([
-                'number' => '', // номер = ЕЛ-<id>, проставим после вставки
-                // привязка к аккаунту, если заказ оформлен вошедшим (иначе NULL — гость)
-                'customer_id' => Auth::getCustomerId(),
-                'customer_name' => $data['customer_name'],
-                'phone' => $data['phone'],
-                'email' => $data['email'],
-                'address' => $data['address'],
-                'delivery_method' => 'courier',
-                'delivery_price' => $deliveryPrice,
-                'comment' => $data['comment'] ?? '',
-                'total' => $total,
-                'status' => 'new',
-            ]);
-
-            self::updateRow($orderId, ['number' => self::formatNumber($orderId)]);
-
-            foreach ($lines as $line) {
-                $product = $line['product'];
-                OrderItem::insertRow([
-                    'order_id' => $orderId,
-                    'product_id' => $product['id'],
-                    'name_snapshot' => $product['name'],
-                    'price_snapshot' => $product['price'],
-                    'qty' => $line['qty'],
-                ]);
-                Product::changeStock((int)$product['id'], -$line['qty']);
-            }
-
-            return $orderId;
-        });
-
-        // остатки списаны — кеш товаров и списков устарел
-        Cache::invalidateTags(
-            'catalog',
-            ...array_map(static fn(array $line): string => 'product:' . $line['product']['id'], $lines)
-        );
+        if ($created) {
+            // остатки списаны — кеш товаров и списков устарел
+            Cache::invalidateTags(
+                'catalog',
+                ...array_map(static fn(array $line): string => 'product:' . $line['product']['id'], $lines)
+            );
+        }
         return $orderId;
+    }
+
+    /**
+     * Изменение остатка при переходе статуса: отмена возвращает товар (+qty),
+     * возврат из отмены снова резервирует его (-qty), прочие переходы остаток не меняют.
+     */
+    public static function stockDeltaForTransition(?string $from, string $to, int $qty): int
+    {
+        if ($from === null || $from === $to) {
+            return 0;
+        }
+        if ($from === 'cancelled' && $to !== 'cancelled') {
+            return -$qty;
+        }
+        if ($from !== 'cancelled' && $to === 'cancelled') {
+            return $qty;
+        }
+        return 0;
     }
 
     private static function formatNumber(int $orderId): string
@@ -149,17 +200,34 @@ class Order extends Model
     public static function applyStatus(int $id, string $status): void
     {
         $old = self::lockStatus($id);
+        if ($old === null) {
+            return;
+        }
+        if ($old === $status) {
+            return;
+        }
 
-        if ($status === 'cancelled' && $old !== 'cancelled') {
-            $restored = [];
-            foreach (OrderItem::getByOrderId($id) as $item) {
-                if ($item['product_id']) {
-                    Product::changeStock((int)$item['product_id'], (int)$item['qty']);
-                    $restored[] = 'product:' . $item['product_id'];
+        $changed = [];
+        foreach (OrderItem::getByOrderId($id) as $item) {
+            if (!$item['product_id']) {
+                continue;
+            }
+            $delta = self::stockDeltaForTransition($old, $status, (int)$item['qty']);
+            if ($delta === 0) {
+                continue;
+            }
+            if ($delta < 0) {
+                $product = Product::getForUpdate((int)$item['product_id']);
+                if (!$product || (int)$product['quantity'] < -$delta) {
+                    throw new RuntimeException('Недостаточно остатков: ' . ($product['name'] ?? 'товар №' . $item['product_id']));
                 }
             }
-            // остатки вернулись — кеш товаров и списков устарел
-            Cache::invalidateTags('catalog', ...$restored);
+            Product::changeStock((int)$item['product_id'], $delta);
+            $changed[] = 'product:' . $item['product_id'];
+        }
+        if ($changed !== []) {
+            // остатки изменились — кеш товаров и списков устарел
+            Cache::invalidateTags('catalog', ...array_values(array_unique($changed)));
         }
 
         self::updateRow($id, ['status' => $status]);

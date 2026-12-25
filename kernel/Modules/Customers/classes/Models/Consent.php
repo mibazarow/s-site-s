@@ -22,7 +22,7 @@ class Consent extends Model
             'order_id' => $orderId,
             'kind' => $kind,
             'ip' => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
-            'user_agent' => substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
+            'user_agent' => mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255, 'UTF-8'),
         ]);
     }
 

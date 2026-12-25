@@ -78,6 +78,37 @@ $assert(str_contains(money(1234.5), '1'), 'money: форматирует');
 // Платформа Main: текст, иконки, шаблоны писем.
 $clean = \Kernel\Modules\Main\Text\HtmlSanitizer::sanitize('<p>Текст<script>alert(1)</script><a href="javascript:alert(1)">ссылка</a></p>');
 $assert(str_contains($clean, 'Текст') && !str_contains($clean, '<script') && !str_contains($clean, 'javascript:'), 'HtmlSanitizer: вырезает script и javascript:');
+$external = \Kernel\Modules\Main\Text\HtmlSanitizer::sanitize('<a href="//evil.example" target="_blank">x</a>');
+$assert(!str_contains($external, '//evil.example'), 'HtmlSanitizer: protocol-relative URL отклоняется');
+$blank = \Kernel\Modules\Main\Text\HtmlSanitizer::sanitize('<a href="https://example.com" target="_blank">x</a>');
+$assert(str_contains($blank, 'rel="noopener noreferrer"'), 'HtmlSanitizer: target=_blank получает noopener noreferrer');
+
+// Вспомогательные классы безопасности и ввода.
+$password = \Kernel\Modules\Main\Security\Password::class;
+$assert($password::validate('123456789') !== null && $password::validate('1234567890') === null, 'Password: минимальная длина 10');
+$assert($password::validate(str_repeat('x', 73)) !== null, 'Password: верхний лимит 72 байта');
+$hash = $password::hash('correct horse battery');
+$assert($password::verify('correct horse battery', $hash) && !$password::verify('wrong', $hash), 'Password: hash/verify');
+$secret = \Kernel\Modules\Main\Security\Secret::class;
+$rawKey = str_repeat('k', 32);
+$enc = $secret::encrypt('smtp-secret', $rawKey);
+$assert($secret::isEncrypted($enc) && $secret::decrypt($enc, $rawKey) === 'smtp-secret' && !str_contains($enc, 'smtp-secret'), 'Secret: шифрование и расшифровка');
+$assert($secret::decrypt('plain', $rawKey) === 'plain', 'Secret: старое открытое значение читается');
+$assert(\Kernel\Modules\Customers\Models\Customer::hashResetToken('abc') === hash('sha256', 'abc'), 'Customer: токен сброса хранится как SHA-256');
+$input = \Kernel\Modules\Main\Text\Input::class;
+$assert($input::str(['x'], 10) === null && $input::str('  ok  ', 10) === 'ok' && $input::str(str_repeat('x', 11), 10) === null, 'Input: строки, массивы и лимит длины');
+$assert($input::int(['x']) === 0 && $input::int('42') === 42, 'Input: безопасное целое');
+$orderClass = \Kernel\Modules\Sales\Models\Order::class;
+$assert($orderClass::stockDeltaForTransition('new', 'cancelled', 3) === 3, 'Order: отмена возвращает остаток');
+$assert($orderClass::stockDeltaForTransition('cancelled', 'new', 3) === -3, 'Order: возврат из отмены резервирует остаток');
+$assert($orderClass::stockDeltaForTransition('new', 'shipped', 3) === 0, 'Order: обычная смена статуса не меняет остаток');
+$limiter = \Kernel\Modules\Main\Security\RateLimiter::class;
+$limiter::clear('test', 'unit');
+$assert(!$limiter::isLimited('test', 'unit', 2, 60), 'RateLimiter: изначально не заблокирован');
+$limiter::hit('test', 'unit', 60);
+$limiter::hit('test', 'unit', 60);
+$assert($limiter::isLimited('test', 'unit', 2, 60), 'RateLimiter: лимит срабатывает');
+$limiter::clear('test', 'unit');
 $assert(str_contains(\Kernel\Modules\Main\Ui\Icon::render('plus'), '<svg'), 'Icon: возвращает inline-SVG');
 $mailer = \Kernel\Modules\Main\Mail\Mailer::class;
 $mailTpl = $mailer::render(APP_ROOT . '/kernel/Modules/Main/resources/mail-templates/mail-layout.html', ['{title}' => 'T', '{content}' => 'C', '{sitename}' => 'S']);

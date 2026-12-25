@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace Kernel\Modules\Catalog\Controllers;
 
 use Kernel\Modules\Main\Caching\Cache;
+use Kernel\Modules\Main\Security\RateLimiter;
+use Kernel\Modules\Main\Text\Input;
 use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Catalog\Models\Category;
 use Kernel\Modules\Catalog\Models\Product;
@@ -26,12 +28,12 @@ class Catalog
         Cache::addTag('category:' . $category['id']);
 
         $perPage = self::PER_PAGE;
-        $page = max(1, (int)($_GET['page'] ?? 1));
-        $sort = (string)($_GET['sort'] ?? '');
+        $page = max(1, Input::int($_GET['page'] ?? 1));
+        $sort = Input::str($_GET['sort'] ?? '', 20) ?? '';
         $filters = [
-            'price_min' => trim((string)($_GET['price_min'] ?? '')),
-            'price_max' => trim((string)($_GET['price_max'] ?? '')),
-            'tags' => isset($_GET['tag']) ? (array)$_GET['tag'] : [],
+            'price_min' => Input::str($_GET['price_min'] ?? '', 20) ?? '',
+            'price_max' => Input::str($_GET['price_max'] ?? '', 20) ?? '',
+            'tags' => isset($_GET['tag']) && is_array($_GET['tag']) ? $_GET['tag'] : [],
             'props' => (isset($_GET['prop']) && is_array($_GET['prop'])) ? $_GET['prop'] : [],
         ];
 
@@ -84,7 +86,16 @@ class Catalog
 
     public function searchProducts(array $params): void
     {
-        $query = trim((string)($_GET['q'] ?? ''));
+        $query = Input::str($_GET['q'] ?? '', 100) ?? '';
+        if ($query !== '') {
+            $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+            if (RateLimiter::isLimited('search', $ip, 120, 60)) {
+                http_response_code(429);
+                View::renderView('catalog/search', ['query' => $query, 'products' => []]);
+                return;
+            }
+            RateLimiter::hit('search', $ip, 60);
+        }
         $products = $query !== '' ? Product::searchProducts($query) : [];
         Cache::addTag('catalog');
         foreach ($products as $p) {

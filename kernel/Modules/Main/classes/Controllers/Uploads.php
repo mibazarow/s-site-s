@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Controllers;
 
+use Kernel\Modules\Main\Storage\Upload;
+
 /**
  * Раздача загруженных файлов (медиа-библиотека, фото товаров, логотип/favicon).
  *
@@ -30,12 +32,19 @@ class Uploads
             return;
         }
 
+        $mime = (string)(mime_content_type($file) ?: '');
+        if (!isset(Upload::SERVABLE_MIMES[$mime])) {
+            $this->renderNotFound();
+            return;
+        }
+
         $size = (int)filesize($file);
         $mtime = (int)filemtime($file);
         $etag = '"' . md5($file . '|' . $mtime . '|' . $size) . '"';
 
         header('Cache-Control: public, max-age=' . self::CACHE_MAX_AGE);
         header('X-Content-Type-Options: nosniff');
+        header('Content-Security-Policy: default-src \'none\'; sandbox');
         header('ETag: ' . $etag);
         header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
 
@@ -49,7 +58,7 @@ class Uploads
             return;
         }
 
-        header('Content-Type: ' . (mime_content_type($file) ?: 'application/octet-stream'));
+        header('Content-Type: ' . $mime);
         header('Content-Length: ' . $size);
         readfile($file);
     }

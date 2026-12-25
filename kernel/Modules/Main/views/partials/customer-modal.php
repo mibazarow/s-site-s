@@ -23,7 +23,7 @@
         </div>
     </div>
 </div>
-<script>
+<script nonce="<?= e(CSP_NONCE) ?>">
 document.addEventListener('DOMContentLoaded', function () {
     var modalEl = document.getElementById('customerModal');
     var bodyEl = document.getElementById('customerModalBody');

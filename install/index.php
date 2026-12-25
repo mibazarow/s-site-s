@@ -8,6 +8,9 @@ declare(strict_types=1);
  * После установки блокируется lock-файлом.
  */
 
+$secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => $secure]);
+ini_set('session.use_strict_mode', '1');
 session_start();
 
 $installDir = dirname(realpath(__FILE__));
@@ -20,9 +23,45 @@ function e($v): string
     return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 }
 
+function installer_csrf(): string
+{
+    if (empty($_SESSION['install_csrf']) || !is_string($_SESSION['install_csrf'])) {
+        $_SESSION['install_csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['install_csrf'];
+}
+
+function installer_post_string(string $key, int $max = 255): string
+{
+    $value = $_POST[$key] ?? '';
+    if (!is_string($value)) {
+        return '';
+    }
+    return mb_substr(trim($value), 0, $max);
+}
+
+function installer_host(): string
+{
+    $host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
+    return preg_match('/^[A-Za-z0-9.\-]+(?::\d{1,5})?$/', $host) === 1 ? strtolower($host) : 'localhost';
+}
+
+function installer_csrf_ok(): bool
+{
+    $token = $_POST['csrf'] ?? '';
+    return is_string($token) && !empty($_SESSION['install_csrf']) && hash_equals($_SESSION['install_csrf'], $token);
+}
+
 if (is_file($lockFile) || is_file($configFile)) {
     http_response_code(403);
     exit('Система уже установлена. Для переустановки удалите install/lock и config/config.php.');
+}
+
+// Опасная конфигурация webroot на корень проекта открывает config/ и storage/ наружу.
+$docRoot = isset($_SERVER['DOCUMENT_ROOT']) ? realpath((string)$_SERVER['DOCUMENT_ROOT']) : false;
+if ($docRoot !== false && $docRoot === realpath($root)) {
+    http_response_code(403);
+    exit('Некорректный webroot: направьте корень сайта на каталог public/.');
 }
 
 $step = (int)($_REQUEST['step'] ?? 1);
@@ -31,21 +70,36 @@ $info = '';
 
 // ---- Шаг 2: подключение к БД + применение схемы ----
 if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $host = trim($_POST['db_host'] ?? 'localhost');
-    $name = trim($_POST['db_name'] ?? '');
-    $user = trim($_POST['db_user'] ?? '');
-    $pass = (string)($_POST['db_pass'] ?? '');
+    $host = installer_post_string('db_host', 255);
+    $name = installer_post_string('db_name', 64);
+    $user = installer_post_string('db_user', 100);
+    $pass = is_string($_POST['db_pass'] ?? null) ? (string)$_POST['db_pass'] : '';
 
-    try {
-        $pdo = new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4", $user, $pass, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        ]);
-        $pdo->exec(file_get_contents($installDir . '/schema.sql'));
-        $_SESSION['install_db'] = compact('host', 'name', 'user', 'pass');
-        header('Location: ?step=3');
-        exit;
-    } catch (PDOException $ex) {
-        $errors[] = 'Не удалось подключиться или применить схему: ' . $ex->getMessage();
+    if (!installer_csrf_ok()) {
+        $errors[] = 'Сессия установки устарела. Обновите страницу и повторите.';
+    }
+    if ($host === '' || preg_match('/^[A-Za-z0-9._:\-\[\]]{1,255}$/', $host) !== 1) {
+        $errors[] = 'Некорректный адрес сервера БД.';
+    }
+    if ($name === '' || preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $name) !== 1) {
+        $errors[] = 'Некорректное имя базы данных.';
+    }
+    if ($user === '') {
+        $errors[] = 'Укажите пользователя БД.';
+    }
+
+    if (!$errors) {
+        try {
+            $pdo = new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4", $user, $pass, [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            ]);
+            $pdo->exec(file_get_contents($installDir . '/schema.sql'));
+            $_SESSION['install_db'] = compact('host', 'name', 'user', 'pass');
+            header('Location: ?step=3');
+            exit;
+        } catch (PDOException $ex) {
+            $errors[] = 'Не удалось подключиться или применить схему: ' . $ex->getMessage();
+        }
     }
 }
 
@@ -57,13 +111,16 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $login = trim($_POST['admin_login'] ?? '');
-    $pass = (string)($_POST['admin_pass'] ?? '');
-    $siteName = trim($_POST['site_name'] ?? 'Ёлочный дворик');
-    $email = trim($_POST['site_email'] ?? '');
+    $login = installer_post_string('admin_login', 100);
+    $pass = is_string($_POST['admin_pass'] ?? null) ? (string)$_POST['admin_pass'] : '';
+    $siteName = installer_post_string('site_name', 255) ?: 'Ёлочный дворик';
+    $email = installer_post_string('site_email', 255);
 
-    if ($login === '' || strlen($pass) < 6) {
-        $errors[] = 'Логин обязателен, пароль — минимум 6 символов.';
+    if (!installer_csrf_ok()) {
+        $errors[] = 'Сессия установки устарела. Обновите страницу и повторите.';
+    }
+    if ($login === '' || strlen($pass) < 10) {
+        $errors[] = 'Логин обязателен, пароль — минимум 10 символов.';
     }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'Укажите корректный email продавца.';
@@ -77,7 +134,7 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Конфиг (секреты — только здесь, вне git)
             if (!is_dir($root . '/config')) {
-                mkdir($root . '/config', 0775, true);
+                mkdir($root . '/config', 0770, true);
             }
             $cfg = var_export([
                 'db' => $db,
@@ -91,14 +148,17 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
             if (file_put_contents($configFile, "<?php\nreturn $cfg;\n") === false) {
                 throw new RuntimeException('Не удалось записать config/config.php — проверьте права на запись в каталог config/');
             }
+            if (!chmod($configFile, 0640)) {
+                error_log('[install] не удалось ограничить права на config/config.php');
+            }
 
             // Админ
             $stmt = $pdo->prepare('INSERT INTO main_users (login, password_hash, role) VALUES (?, ?, "admin")');
             $stmt->execute([$login, password_hash($pass, PASSWORD_DEFAULT)]);
 
             // Настройки сайта
-            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            $hostHeader = $_SERVER['HTTP_HOST'] ?? 'localhost';
+            $scheme = $secure ? 'https' : 'http';
+            $hostHeader = installer_host();
             $settings = [
                 'site_name' => $siteName,
                 'site_email' => $email,
@@ -120,8 +180,6 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             // robots.txt с доменом (не критично — не блокируем установку)
-            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            $hostHeader = $_SERVER['HTTP_HOST'] ?? 'localhost';
             $robots = "User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: $scheme://$hostHeader/sitemap.xml\n";
             if (file_put_contents($root . '/public/robots.txt', $robots) === false) {
                 error_log('[install] не удалось записать public/robots.txt');
@@ -132,6 +190,7 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Не удалось записать install/lock — проверьте права на запись в каталог install/');
             }
 
+            session_regenerate_id(true);
             $info = 'Установка завершена.';
             $step = 4;
         } catch (Throwable $ex) {
@@ -200,6 +259,7 @@ $requirementsOk = !in_array(false, $checks, true);
 <?php elseif ($step === 2): ?>
     <h2>Шаг 2. База данных</h2>
     <form method="post" action="?step=2">
+        <input type="hidden" name="csrf" value="<?= e(installer_csrf()) ?>">
         <label>Хост <input type="text" name="db_host" value="localhost" required></label>
         <label>Имя базы <input type="text" name="db_name" required></label>
         <label>Пользователь <input type="text" name="db_user" required></label>
@@ -210,10 +270,11 @@ $requirementsOk = !in_array(false, $checks, true);
 <?php elseif ($step === 3): ?>
     <h2>Шаг 3. Администратор и сайт</h2>
     <form method="post" action="?step=3">
+        <input type="hidden" name="csrf" value="<?= e(installer_csrf()) ?>">
         <label>Название сайта <input type="text" name="site_name" value="Ёлочный дворик" required></label>
         <label>Email продавца <input type="email" name="site_email" required></label>
         <label>Логин админа <input type="text" name="admin_login" value="admin" required></label>
-        <label>Пароль админа (мин. 6) <input type="password" name="admin_pass" required></label>
+        <label>Пароль админа (мин. 10) <input type="password" name="admin_pass" required></label>
         <label><input type="checkbox" name="load_demo" value="1" checked> Загрузить демо-ёлку (30 игрушек)</label>
         <button type="submit">Установить</button>
     </form>
@@ -221,7 +282,7 @@ $requirementsOk = !in_array(false, $checks, true);
 <?php elseif ($step === 4): ?>
     <h2 class="ok">Готово!</h2>
     <p>Система установлена. <a href="/">Перейти на сайт</a></p>
-    <p>Папка установщика заблокирована. Админка: <code>/admin</code> (появится со следующим этапом разработки).</p>
+    <p>Папка установщика заблокирована. Админка: <code>/admin</code>.</p>
 <?php endif; ?>
 
 </body>

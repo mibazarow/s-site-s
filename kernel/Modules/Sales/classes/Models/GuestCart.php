@@ -147,18 +147,27 @@ class GuestCart extends Model
     /**
      * Отметить корзину оформленным заказом: связь с заказом, позиции удаляются, cookie гасится.
      */
-    public static function markConverted(string $token, int $orderId): void
+    public static function markConverted(string $token, int $orderId, bool $clearCookie = true): void
     {
-        $cart = self::findByToken($token);
+        $cart = self::query()
+            ->select(['id', 'converted_order_id'])
+            ->where('token', $token)
+            ->lockForUpdate()
+            ->first();
         if ($cart === null) {
             return;
+        }
+        if ($cart['converted_order_id'] !== null) {
+            throw new \RuntimeException('Корзина уже оформлена.');
         }
         self::updateRow((int)$cart['id'], [
             'converted_order_id' => $orderId,
             'updated_at' => self::now(),
         ]);
         Query::table('sales_guest_cart_items')->where('cart_id', (int)$cart['id'])->delete();
-        self::clearCookie();
+        if ($clearCookie) {
+            self::clearCookie();
+        }
     }
 
     /**

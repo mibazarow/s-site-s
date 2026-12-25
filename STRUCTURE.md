@@ -13,9 +13,9 @@ kernel/               загрузка приложения и модули CMS 
     Main/             ядро CMS — платформа + оркестратор + бэк-офис:
       classes/Http/   Request, Response, Router, ControllerHandler, MiddlewarePipeline,
                       интерфейсы + Middleware/ (AdminAuth, CustomerAuth, PostMiddleware, CsrfMiddleware)
-      classes/Auth/   Auth (сессия и идентичность)
-      classes/Security/ Csrf, LoginThrottle
-      classes/Text/   HtmlSanitizer (whitelist HTML), Slug (транслитерация), Markdown (GFM-рендер документации)
+      classes/Auth/   Auth (сессия, версия сессии, idle-timeout)
+      classes/Security/ Csrf, LoginThrottle, RateLimiter, Password, Secret (шифрование настроек)
+      classes/Text/   HtmlSanitizer (whitelist HTML), Slug (транслитерация), Markdown (GFM-рендер документации), Input
       classes/Mail/   Mailer (транспорт писем PHPMailer/fallback, рендер шаблонов)
       classes/Database/ Database (PDO/транзакции/дамп), Model (микро-ORM), Query (построитель запросов)
       classes/View/   View
@@ -39,11 +39,11 @@ kernel/               загрузка приложения и модули CMS 
 themes/default/       тема витрины: вьюхи по подпапкам-участкам + partials/, scss/, js/
   layout.php          сборка: верх + контент + низ (меню и корзина — централизованно)
   home/ catalog/ cart/ account/ content/ errors/ partials/
-public/               веб-рут: index.php (единая точка входа), assets/ (css, js, img, vendor)
+public/               веб-рут: index.php (единая точка входа), assets/ (css, js, img, vendor: Editor42, Bootstrap)
 install/              установщик: index.php, schema.sql, demo-data.sql, nginx.conf.example
 docs/                 встроенная документация в Markdown: user/ (8 глав для пользователей), developer/ (9 глав для разработчиков)
 scripts/              инструменты: deploy.sh, build-assets.sh, smoke.sh, test-unit.php,
-                      import-catalog.php, migrate-tables.php, cron/sitemap.php
+                      import-catalog.php, migrate-tables.php, migrate-security.php, cron/sitemap.php
 storage/              logs/, uploads/, backups/ — вне git
 config/               config.php — генерит установщик, вне git
 vendor/               сторонние библиотеки без Composer (PHPMailer)

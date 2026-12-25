@@ -25,7 +25,7 @@ class Backup
         if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
             throw new RuntimeException('Не удалось создать каталог для бэкапов: ' . $dir);
         }
-        $name = 'backup-' . date('Ymd-His') . '.zip';
+        $name = 'backup-' . date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.zip';
         $path = $dir . '/' . $name;
 
         $zip = new ZipArchive();
@@ -49,6 +49,9 @@ class Backup
         }
 
         $zip->close();
+        if (!chmod($path, 0600)) {
+            error_log('[Backup] не удалось ограничить права на архив: ' . $path);
+        }
         return $path;
     }
 }

@@ -6,7 +6,7 @@
 <div class="admin-page-head">
     <div>
         <h1 class="h3 mb-0">Смена пароля</h1>
-        <p class="admin-page-lead">Новый пароль должен содержать не менее 6 символов.</p>
+        <p class="admin-page-lead">Новый пароль должен содержать не менее 10 символов.</p>
     </div>
 </div>
 
@@ -26,7 +26,7 @@
                 <input type="password" class="form-control" id="cur-pass" name="current" required autocomplete="current-password">
             </div>
             <div class="mb-3">
-                <label class="form-label" for="new-pass">Новый пароль (минимум 6 символов)</label>
+                <label class="form-label" for="new-pass">Новый пароль (минимум 10 символов)</label>
                 <input type="password" class="form-control" id="new-pass" name="password" required autocomplete="new-password">
             </div>
             <div class="mb-3">

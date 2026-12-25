@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace Kernel\Modules\Main\Controllers\Admin;
 
 use Kernel\Modules\Main\Security\LoginThrottle;
+use Kernel\Modules\Main\Security\Password;
+use Kernel\Modules\Main\Text\Input;
 use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Main\Auth\Auth as AuthGuard;
 use Kernel\Modules\Main\Models\AdminUser;
@@ -13,8 +15,6 @@ use Kernel\Modules\Main\Models\AdminUser;
  */
 class Auth
 {
-    private const MIN_PASSWORD = 6;
-
     public function showLoginForm(array $params = []): void
     {
         if (AuthGuard::isAdmin()) {
@@ -27,20 +27,25 @@ class Auth
     public function loginAdmin(array $params = []): void
     {
         $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
-        if (LoginThrottle::isBlocked('admin', $ip)) {
+        $login = Input::str($_POST['login'] ?? '', 100) ?? '';
+        $password = is_string($_POST['password'] ?? null) ? (string)$_POST['password'] : '';
+        if (LoginThrottle::isBlocked('admin', $ip, $login)) {
             View::renderView('login', ['error' => 'Слишком много неудачных попыток входа. Попробуйте через 15 минут.'], 'kernel/Modules/Main/views', false);
             return;
         }
 
-        $user = AdminUser::verifyPassword(trim($_POST['login'] ?? ''), (string)($_POST['password'] ?? ''));
+        $user = $login !== '' ? AdminUser::verifyPassword($login, $password) : null;
+        if ($user === null && $login === '') {
+            Password::dummyVerify($password);
+        }
         if ($user) {
-            LoginThrottle::reset('admin', $ip);
-            AuthGuard::setAdmin((int)$user['id']);
+            LoginThrottle::reset('admin', $ip, $login);
+            AuthGuard::setAdmin((int)$user['id'], (int)($user['auth_version'] ?? 1));
             header('Location: /admin');
             exit;
         }
 
-        LoginThrottle::recordFailure('admin', $ip);
+        LoginThrottle::recordFailure('admin', $ip, $login);
         View::renderView('login', ['error' => 'Неверный логин или пароль'], 'kernel/Modules/Main/views', false);
     }
 
@@ -66,12 +71,13 @@ class Auth
         $user = $adminId !== null ? AdminUser::findById($adminId) : null;
         $hash = (string)($user['password_hash'] ?? '');
 
-        if ($hash === '' || !password_verify($current, $hash)) {
+        if ($hash === '' || !Password::verify($current, $hash)) {
             View::renderView('password', ['error' => 'Текущий пароль неверен', 'saved' => false], 'kernel/Modules/Main/views');
             return;
         }
-        if (strlen($new) < self::MIN_PASSWORD) {
-            View::renderView('password', ['error' => 'Новый пароль — минимум ' . self::MIN_PASSWORD . ' символов', 'saved' => false], 'kernel/Modules/Main/views');
+        $policyError = Password::validate($new);
+        if ($policyError !== null) {
+            View::renderView('password', ['error' => $policyError, 'saved' => false], 'kernel/Modules/Main/views');
             return;
         }
         if ($new !== $new2) {
@@ -79,9 +85,8 @@ class Auth
             return;
         }
 
-        AdminUser::updatePassword((int)$adminId, $new);
-
-        session_regenerate_id(true);
+        $version = AdminUser::updatePassword((int)$adminId, $new);
+        AuthGuard::setAdmin((int)$adminId, $version);
         header('Location: /admin/password?saved=1');
         exit;
     }

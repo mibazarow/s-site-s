@@ -1,6 +1,6 @@
 <?php
 /**
- * Страницы: список + модалка создания/редактирования (TinyMCE).
+ * Страницы: список + модалка создания/редактирования (Editor42, совместимый API tinymce).
  * Видимые страницы автоматически попадают в меню сайта.
  */
 ?>
@@ -88,8 +88,8 @@
     </div>
 </div>
 
-<script src="/assets/vendor/tinymce/tinymce.min.js"></script>
-<script>
+<script src="/assets/vendor/editor42/editor42.min.js"></script>
+<script nonce="<?= e(CSP_NONCE) ?>">
 document.addEventListener('DOMContentLoaded', function () {
     var modalEl = document.getElementById('pageModal');
     var modal = new bootstrap.Modal(modalEl);

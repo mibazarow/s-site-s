@@ -56,8 +56,8 @@ Main
 |---|---|---|
 | `Main\Http` | `classes/Http/` | `Request`, `Response`, `Router`, `ControllerHandler`, `MiddlewarePipeline`, интерфейсы и `Middleware/*` |
 | `Main\Auth` | `classes/Auth/` | `Auth`: сессия и идентичность админа/покупателя |
-| `Main\Security` | `classes/Security/` | `Csrf`, `LoginThrottle` |
-| `Main\Text` | `classes/Text/` | `HtmlSanitizer` (whitelist HTML), `Slug` (транслитерация), `Markdown` (GFM-рендер документации) |
+| `Main\Security` | `classes/Security/` | `Csrf`, `LoginThrottle`, `RateLimiter`, `Password`, `Secret` |
+| `Main\Text` | `classes/Text/` | `HtmlSanitizer` (whitelist HTML), `Slug` (транслитерация), `Markdown` (GFM-рендер документации), `Input` (безопасное чтение строк/чисел) |
 | `Main\Mail` | `classes/Mail/` | `Mailer`: PHPMailer/fallback и рендер шаблонов писем |
 | `Main\Database` | `classes/Database/` | `Database` (PDO, транзакции, дамп), `Model` (CRUD-база), `Query` (построитель запросов) |
 | `Main\View` | `classes/View/` | `View`: рендер вьюх и layout |
@@ -116,7 +116,7 @@ return [
 ];
 ```
 
-Ключи `db`, `debug` и `cache` читают `Database`, bootstrap и `Cache`. Секреты SMTP и пароли администраторов в конфиге не хранятся: SMTP-настройки лежат в `main_settings`, пароли в `main_users` в виде хешей.
+Ключи `db`, `debug` и `cache` читают `Database`, bootstrap и `Cache`. Пароли администраторов в конфиге не хранятся: в `main_users` лежат только хеши. SMTP-настройки живут в `main_settings`, а `smtp_pass` шифруется `Security\Secret` (AES-256-GCM); ключ выводится из данных подключения БД в `config/config.php`, поэтому дамп базы без конфига пароль не раскрывает.
 
 ## Путь запроса
 

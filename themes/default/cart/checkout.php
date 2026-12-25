@@ -66,6 +66,7 @@ foreach (($items ?? []) as $it) {
 
         <form class="checkout-form" method="post" action="/oformlenie">
             <input type="hidden" name="csrf" value="<?= \Kernel\Modules\Main\Security\Csrf::getToken() ?>">
+            <input type="hidden" name="checkout_token" value="<?= e($checkout_token ?? '') ?>">
 
             <h2>Контактные данные</h2>
             <div class="form-row">

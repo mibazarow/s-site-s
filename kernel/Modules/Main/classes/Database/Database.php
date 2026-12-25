@@ -112,6 +112,7 @@ class Database
         $sql = '-- Бэкап ' . date('c') . "\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n\n";
 
         foreach (self::tableNames() as $table) {
+            $table = self::safeIdentifier($table);
             $create = self::createTableSql($table);
             $sql .= "DROP TABLE IF EXISTS `$table`;\n" . $create . ";\n\n";
 

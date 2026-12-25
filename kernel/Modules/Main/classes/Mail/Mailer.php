@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Mail;
 
+use Kernel\Modules\Main\Security\Secret;
 use Kernel\Modules\Main\Settings\Settings;
 use PHPMailer\PHPMailer\Exception;
 use PHPMailer\PHPMailer\PHPMailer;
@@ -41,7 +42,7 @@ class Mailer
                 $mail->SMTPAuth = Settings::getSetting('smtp_user', '') !== '';
                 if ($mail->SMTPAuth) {
                     $mail->Username = Settings::getSetting('smtp_user', '');
-                    $mail->Password = Settings::getSetting('smtp_pass', '');
+                    $mail->Password = Secret::decrypt(Settings::getSetting('smtp_pass', ''));
                 }
                 $enc = Settings::getSetting('smtp_encryption', 'tls');
                 $mail->SMTPSecure = $enc !== '' ? $enc : PHPMailer::ENCRYPTION_STARTTLS;

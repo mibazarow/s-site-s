@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Kernel\Modules\Content\Controllers;
 
 use Kernel\Modules\Main\Caching\Cache;
+use Kernel\Modules\Main\Text\Input;
 use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Content\Models\Article;
 use Kernel\Modules\Content\Models\ArticleCategory;
@@ -69,7 +70,7 @@ class Articles
         if ($category) {
             Cache::addTag('article-cat:' . $category['id']);
         }
-        $page = max(1, (int)($_GET['page'] ?? 1));
+        $page = max(1, Input::int($_GET['page'] ?? 1));
         $categoryIds = $category ? ArticleCategory::getSubtreeIds((int)$category['id']) : [];
         $tagId = $tag ? (int)$tag['id'] : 0;
         $total = Article::countList($categoryIds, $tagId);

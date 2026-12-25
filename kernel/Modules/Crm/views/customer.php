@@ -174,7 +174,7 @@ $metricCards = [
                                 </div>
                                 <div class="crm-feed-side">
                                     <time class="crm-feed-date" datetime="<?= e($item['ts']) ?>"><?= e(date('d.m.Y H:i', strtotime($item['ts']))) ?></time>
-                                    <form method="post" action="/admin/customers/note-del" onsubmit="return confirm('Удалить заметку?')">
+                                    <form method="post" action="/admin/customers/note-del" data-confirm="Удалить заметку?">
                                         <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                         <input type="hidden" name="customer_id" value="<?= $id ?>">
                                         <input type="hidden" name="id" value="<?= (int)$n['id'] ?>">
@@ -260,7 +260,7 @@ $metricCards = [
                                             data-street="<?= e($a['street']) ?>"
                                             data-postal="<?= e((string)$a['postal_code']) ?>"
                                             data-default="<?= (int)$a['is_default'] ?>" aria-label="Изменить адрес" title="Изменить"><?= \Kernel\Modules\Main\Ui\Icon::render('edit') ?></button>
-                                    <form method="post" action="/admin/customers/address-del" onsubmit="return confirm('Удалить адрес?')">
+                                    <form method="post" action="/admin/customers/address-del" data-confirm="Удалить адрес?">
                                         <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                         <input type="hidden" name="customer_id" value="<?= $id ?>">
                                         <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
@@ -324,7 +324,7 @@ $metricCards = [
                                     <input type="hidden" name="back" value="<?= e($cardUrl) ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary"><?= $done ? 'Вернуть' : 'Готово' ?></button>
                                 </form>
-                                <form method="post" action="/admin/tasks/del" onsubmit="return confirm('Удалить задачу?')">
+                                <form method="post" action="/admin/tasks/del" data-confirm="Удалить задачу?">
                                     <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                     <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
                                     <input type="hidden" name="back" value="<?= e($cardUrl) ?>">

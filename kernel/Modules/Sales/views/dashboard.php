@@ -160,7 +160,7 @@ $csrf = \Kernel\Modules\Main\Security\Csrf::getToken();
 <?php endif; ?>
 
 <?php if ($view === 'table'): ?>
-<script>
+<script nonce="<?= e(CSP_NONCE) ?>">
 (function () {
     var KEY = 'crmCols';
     var hidden = null;
@@ -186,7 +186,7 @@ $csrf = \Kernel\Modules\Main\Security\Csrf::getToken();
 })();
 </script>
 <?php else: ?>
-<script>
+<script nonce="<?= e(CSP_NONCE) ?>">
 (function () {
     var csrf = document.querySelector('meta[name="csrf"]').content;
     document.querySelectorAll('.crm-card').forEach(function (card) {
@@ -318,7 +318,7 @@ $csrf = \Kernel\Modules\Main\Security\Csrf::getToken();
         </div>
     </div>
 </div>
-<script>
+<script nonce="<?= e(CSP_NONCE) ?>">
 // Бандл bootstrap в layout подключается после контента, поэтому вешаем слушатели
 // только на DOMContentLoaded — иначе window.bootstrap ещё не определён
 document.addEventListener('DOMContentLoaded', function () {

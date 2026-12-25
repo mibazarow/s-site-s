@@ -70,7 +70,7 @@ $csrf = \Kernel\Modules\Main\Security\Csrf::getToken();
                                 <input type="hidden" name="back" value="<?= e($backUrl) ?>">
                                 <button type="submit" class="btn btn-sm btn-outline-secondary"><?= $done ? 'Вернуть' : 'Готово' ?></button>
                             </form>
-                            <form method="post" action="/admin/tasks/del" onsubmit="return confirm('Удалить задачу?')">
+                            <form method="post" action="/admin/tasks/del" data-confirm="Удалить задачу?">
                                 <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                 <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
                                 <input type="hidden" name="back" value="<?= e($backUrl) ?>">

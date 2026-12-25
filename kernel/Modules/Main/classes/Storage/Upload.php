@@ -19,6 +19,16 @@ class Upload
 
     public const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
+    /** MIME, которые разрешено отдавать через /uploads (только растровые и ico). */
+    public const SERVABLE_MIMES = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        'image/gif' => 'gif',
+        'image/x-icon' => 'ico',
+        'image/vnd.microsoft.icon' => 'ico',
+    ];
+
     /**
      * Проверить и сохранить файл: ошибка загрузки, лимит размера, MIME по whitelist.
      * Имя файла генерируем сами — $FILES['name'] не доверяем.
