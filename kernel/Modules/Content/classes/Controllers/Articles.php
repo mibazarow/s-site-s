@@ -16,7 +16,12 @@ class Articles
 {
     public function showList(array $params = []): void
     {
-        $this->renderIndex('Журнал', 'Как выбрать декор, нарядить ёлку и создать настроение — рассказываем сами.', null, null);
+        $this->renderIndex(
+            'Журнал',
+            'Как выбрать декор, нарядить ёлку и создать настроение: рассказываем сами.',
+            null,
+            null
+        );
     }
 
     public function showArticle(array $params): void

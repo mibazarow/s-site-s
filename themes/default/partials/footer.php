@@ -1,8 +1,9 @@
 <?php
 /**
  * Низ страницы: подвал + подключение скриптов.
- * Категории и страницы берутся из $menu (см. layout.php); контакты — из настроек.
+ * Категории и страницы берутся из $menu (см. layout.php); контакты из настроек.
  */
+require_once __DIR__ . '/icons.php';
 $menuItems = $menu ?? [];
 $cats  = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/kategoriya/')));
 $pages = array_values(array_filter($menuItems, static fn($i) => str_starts_with($i['url'], '/stranica/')));
@@ -15,22 +16,20 @@ $address = \Kernel\Modules\Main\Settings\Settings::getSetting('address', '');
     <div class="container">
         <div class="footer-grid">
             <div class="footer-brand">
-                <a class="logo" href="/">
-                    <span class="logo-mark" aria-hidden="true">
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.5 5.5h-2.2l3.2 5h-2.3L17 17H7l2.8-4.5H7.5l3.2-5H8.5L12 2z"/><path d="M12 17v4"/></svg>
-                    </span>
-                    <?= e($siteName) ?>
+                <a class="logo" href="/" aria-label="<?= e($siteName) ?>, на главную">
+                    <span class="logo-mark" aria-hidden="true"><?= theme_icon('tree', 'icon--md') ?></span>
+                    <span class="logo-text"><?= e($siteName) ?></span>
                 </a>
-                <p>Мастерская праздничного декора: ёлочные игрушки, гирлянды, искусственные ёлки и интерьерный декор. Собираем новогоднее настроение вручную и с душой.</p>
+                <p>Мастерская праздничного декора: ёлочные игрушки, гирлянды, искусственные ёлки и интерьерный декор. Собираем новогоднее настроение вручную.</p>
                 <div class="footer-soc">
-                    <a href="#" aria-label="ВКонтакте" title="ВКонтакте">VK</a>
-                    <a href="#" aria-label="Telegram" title="Telegram">TG</a>
-                    <a href="#" aria-label="YouTube" title="YouTube">YT</a>
+                    <a href="#" aria-label="ВКонтакте">VK</a>
+                    <a href="#" aria-label="Telegram">TG</a>
+                    <a href="#" aria-label="YouTube">YT</a>
                 </div>
             </div>
 
-            <div>
-                <h4>Магазин</h4>
+            <div class="footer-col">
+                <h2>Магазин</h2>
                 <ul>
                     <?php foreach ($cats as $item): ?>
                         <li><a href="<?= e($item['url']) ?>"><?= e($item['title']) ?></a></li>
@@ -40,8 +39,8 @@ $address = \Kernel\Modules\Main\Settings\Settings::getSetting('address', '');
                 </ul>
             </div>
 
-            <div>
-                <h4>Покупателям</h4>
+            <div class="footer-col">
+                <h2>Покупателям</h2>
                 <ul>
                     <?php foreach ($pages as $item): ?>
                         <li><a href="<?= e($item['url']) ?>"><?= e($item['title']) ?></a></li>
@@ -50,15 +49,15 @@ $address = \Kernel\Modules\Main\Settings\Settings::getSetting('address', '');
                 </ul>
             </div>
 
-            <div>
-                <h4>Контакты</h4>
+            <div class="footer-col">
+                <h2>Контакты</h2>
                 <div class="footer-contacts">
                     <?php if ($phone !== ''): ?>
-                        <div><span class="ico">☎</span><a href="tel:<?= e(preg_replace('/\D+/', '', $phone)) ?>"><?= e($phone) ?></a></div>
+                        <div><span class="ico"><?= theme_icon('phone', 'icon--sm') ?></span><a href="tel:<?= e(preg_replace('/\D+/', '', $phone)) ?>"><?= e($phone) ?></a></div>
                     <?php endif; ?>
-                    <?php if ($email !== ''): ?><div><span class="ico">✉</span><span><?= e($email) ?></span></div><?php endif; ?>
-                    <?php if ($address !== ''): ?><div><span class="ico">📍</span><span><?= e($address) ?></span></div><?php endif; ?>
-                    <div><span class="ico">🕑</span><span>Ежедневно 10:00–20:00</span></div>
+                    <?php if ($email !== ''): ?><div><span class="ico"><?= theme_icon('mail', 'icon--sm') ?></span><span><?= e($email) ?></span></div><?php endif; ?>
+                    <?php if ($address !== ''): ?><div><span class="ico"><?= theme_icon('pin', 'icon--sm') ?></span><span><?= e($address) ?></span></div><?php endif; ?>
+                    <div><span class="ico"><?= theme_icon('clock', 'icon--sm') ?></span><span>Ежедневно с 10:00 до 20:00</span></div>
                 </div>
             </div>
         </div>

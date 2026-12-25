@@ -12,8 +12,9 @@ $menu = \Kernel\Modules\Content\Models\Menu::getItems();
 $cart_count = \Kernel\Modules\Sales\Models\Cart::getCount();
 require __DIR__ . '/partials/header.php';
 ?>
-<main class="<?= empty($full_width) ? 'container' : '' ?>">
+<main id="main-content" class="<?= empty($full_width) ? 'container' : '' ?>">
     <?= $content ?? '' ?>
 </main>
+<div id="cart-live" class="sr-only" aria-live="polite"></div>
 <?php
 require __DIR__ . '/partials/footer.php';
