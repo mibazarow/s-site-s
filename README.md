@@ -22,21 +22,22 @@
 
 Вся работа над репозиторием — код, рефакторинги, аудиты, публица — шла параллельно
 на YouTube-стримах: весь ход эксперимента от первого коммита до публичного репозитория.
-Ниже — **часть 1** стрима (превью кликабельно), полный список частей — под ней.
+Ниже — **день 1** стрима (превью кликабельно), полный список дней — под ним.
 
 <a href="https://www.youtube.com/live/UoUX9HuD77c" target="_blank" rel="noopener">
-  <img src="https://img.youtube.com/vi/UoUX9HuD77c/hqdefault.jpg" alt="YouTube — часть 1 стрима" width="480">
+  <img src="https://img.youtube.com/vi/UoUX9HuD77c/hqdefault.jpg" alt="YouTube — день 1 стрима" width="480">
 </a>
 
-**Стрим «Две недели на локальном Qwen4 — создание CMS/CRM с нуля»:**
+**Стрим «10 дней на локальном Qwen4 — создание CMS/CRM с нуля»:**
 
-1. <a href="https://www.youtube.com/watch?v=UoUX9HuD77c" target="_blank" rel="noopener">Часть 1</a>
-2. <a href="https://www.youtube.com/watch?v=QxQGRgBYkew" target="_blank" rel="noopener">Часть 2</a>
-3. <a href="https://www.youtube.com/watch?v=sXVqvYwl_Lo" target="_blank" rel="noopener">Часть 3</a>
-4. <a href="https://www.youtube.com/watch?v=_s7rGRXiGCk" target="_blank" rel="noopener">Часть 4</a>
-5. <a href="https://www.youtube.com/watch?v=8tSb3Fn6fOs" target="_blank" rel="noopener">Часть 5</a>
-6. <a href="https://www.youtube.com/watch?v=DM2agxXlieY" target="_blank" rel="noopener">Часть 6</a>
-7. <a href="https://www.youtube.com/watch?v=VUIgXg9KmkA" target="_blank" rel="noopener">Часть 7</a>
+1. <a href="https://www.youtube.com/watch?v=UoUX9HuD77c" target="_blank" rel="noopener">День 1</a>
+2. <a href="https://www.youtube.com/watch?v=QxQGRgBYkew" target="_blank" rel="noopener">День 2</a>
+3. <a href="https://www.youtube.com/watch?v=sXVqvYwl_Lo" target="_blank" rel="noopener">День 3</a>
+4. <a href="https://www.youtube.com/watch?v=_s7rGRXiGCk" target="_blank" rel="noopener">День 4</a>
+5. <a href="https://www.youtube.com/watch?v=8tSb3Fn6fOs" target="_blank" rel="noopener">День 5</a>
+6. <a href="https://www.youtube.com/watch?v=DM2agxXlieY" target="_blank" rel="noopener">День 6</a>
+7. <a href="https://www.youtube.com/watch?v=VUIgXg9KmkA" target="_blank" rel="noopener">День 7</a>
+8. <a href="https://www.youtube.com/watch?v=oD-cC8dA_ik" target="_blank" rel="noopener">День 8</a>
 
 ---
 
