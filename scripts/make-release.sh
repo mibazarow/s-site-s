@@ -16,7 +16,7 @@ git archive HEAD | tar -x -C "$TMP/site-s"
 # Служебные файлы стенда и внутренние заметки в поставку не входят.
 rm -rf "$TMP/site-s/AGENTS.md" "$TMP/site-s/SPEC.md" "$TMP/site-s/crm.md" \
   "$TMP/site-s/STRUCTURE.md" "$TMP/site-s/MEDIA_FILES_STRIM" "$TMP/site-s/stream_cover.png" \
-  "$TMP/site-s/scripts/deploy.sh" "$TMP/site-s/.gitignore" \
+  "$TMP/site-s/scripts/deploy.sh" "$TMP/site-s/scripts/make-release.sh" "$TMP/site-s/.gitignore" \
   "$TMP/site-s/public/assets/img/catalog" "$TMP/site-s/public/assets/img/categories" \
   "$TMP/site-s/install/lock" "$TMP/site-s/public/robots.txt" "$TMP/site-s/public/sitemap.xml"
 
