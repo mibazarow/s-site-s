@@ -33,6 +33,7 @@ Main/
     password.php      смена пароля
     settings/index.php настройки
     modules/index.php реестр модулей
+    partials/customer-modal.php общая модалка карточки клиента (фрагмент HTML, без iframe)
   scss/
     admin.scss        стили админки (сборка → public/assets/css/admin.min.css)
 ```

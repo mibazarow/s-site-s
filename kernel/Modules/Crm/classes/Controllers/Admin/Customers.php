@@ -40,9 +40,13 @@ class Customers
     public function showCard(array $params = []): void
     {
         $id = (int)($_GET['id'] ?? 0);
+        $isModal = !empty($_GET['fragment']);
         $customer = $id > 0 ? Customer::getCard($id) : null;
         if ($customer === null) {
             http_response_code(404);
+            if ($isModal) {
+                exit('Клиент не найден');
+            }
             View::renderWithLayout('errors/404', [], 'kernel/Modules/Crm/views', 'kernel/Modules/Main/views');
             return;
         }
@@ -60,7 +64,7 @@ class Customers
         }
         usort($feed, static fn(array $a, array $b): int => strcmp($b['ts'], $a['ts']));
 
-        View::renderWithLayout('customer', [
+        $data = [
             'customer' => $customer,
             'orders' => $orders,
             'feed' => $feed,
@@ -68,7 +72,14 @@ class Customers
             'customerTags' => Tag::forCustomer($id),
             'tasks' => Task::forCustomer($id),
             'allTags' => Tag::all(),
-        ], 'kernel/Modules/Crm/views', 'kernel/Modules/Main/views');
+            'isModal' => $isModal,
+        ];
+        if ($isModal) {
+            // Фрагмент для настоящей модалки: без layout, шапки и сайдбара админки
+            View::renderView('customer', $data, 'kernel/Modules/Crm/views', false);
+            return;
+        }
+        View::renderWithLayout('customer', $data, 'kernel/Modules/Crm/views', 'kernel/Modules/Main/views');
     }
 
     public function saveAddress(array $params = []): void
@@ -76,11 +87,11 @@ class Customers
         $customerId = (int)($_POST['customer_id'] ?? 0);
         $id = (int)($_POST['id'] ?? 0);
         $data = [
-            'recipient' => trim((string)($_POST['recipient'] ?? '')),
-            'phone' => trim((string)($_POST['phone'] ?? '')),
-            'city' => trim((string)($_POST['city'] ?? '')),
-            'street' => trim((string)($_POST['street'] ?? '')),
-            'postal_code' => trim((string)($_POST['postal_code'] ?? '')),
+            'recipient' => mb_substr(trim((string)($_POST['recipient'] ?? '')), 0, 255),
+            'phone' => mb_substr(trim((string)($_POST['phone'] ?? '')), 0, 50),
+            'city' => mb_substr(trim((string)($_POST['city'] ?? '')), 0, 255),
+            'street' => mb_substr(trim((string)($_POST['street'] ?? '')), 0, 500),
+            'postal_code' => mb_substr(trim((string)($_POST['postal_code'] ?? '')), 0, 20),
             'is_default' => isset($_POST['is_default']) ? 1 : 0,
         ];
         if ($customerId > 0 && $data['city'] !== '' && $data['street'] !== '') {
@@ -137,6 +148,10 @@ class Customers
      */
     private function redirectBack(int $customerId): void
     {
+        if (strcasecmp((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''), 'XMLHttpRequest') === 0) {
+            http_response_code(204);
+            exit;
+        }
         $back = (string)($_POST['back'] ?? '');
         if ($back !== '' && str_starts_with($back, '/admin')) {
             header('Location: ' . $back);

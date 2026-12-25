@@ -4,7 +4,12 @@
  * @var array $files
  */
 ?>
-<div class="admin-page-head"><h1 class="h3 mb-0">Медиа</h1></div>
+<div class="admin-page-head">
+    <div>
+        <h1 class="h3 mb-0">Медиа</h1>
+        <p class="admin-page-lead">Оригиналы изображений для страниц, статей и карточек товаров. Файл хранится без изменений, до 5 МБ.</p>
+    </div>
+</div>
 
 <form method="post" action="/admin/media/upload" class="card admin-form-card mb-3" enctype="multipart/form-data">
     <div class="card-body">
@@ -25,20 +30,30 @@
     <div class="empty-state">Библиотека пуста — загрузите первое изображение.</div>
 <?php else: ?>
     <p class="text-muted small">Скопируйте URL файла и вставьте в редактор страниц или в описание товара.</p>
-    <div class="card">
+    <div class="card admin-table-card">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                <tr><th>Превью</th><th>MIME</th><th>URL</th><th></th></tr>
+                <caption class="visually-hidden">Загруженные медиафайлы</caption>
+                <thead>
+                <tr><th>Превью</th><th>MIME</th><th>URL</th><th class="admin-col-actions"><span class="visually-hidden">Действия</span></th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($files as $f): ?>
                     <tr>
-                        <td><?php if (str_starts_with((string)$f['mime'], 'image/')): ?><img src="<?= e($f['path']) ?>" alt="" class="admin-thumb"><?php endif; ?></td>
-                        <td class="small text-muted"><?= e($f['mime']) ?></td>
-                        <td><input type="text" class="form-control form-control-sm font-monospace" readonly value="<?= e($f['path']) ?>" onclick="this.select()"></td>
                         <td>
-                            <form method="post" action="/admin/media/delete" class="d-inline" onsubmit="return confirm('Удалить файл?')">
+                            <?php if (str_starts_with((string)$f['mime'], 'image/')): ?>
+                                <img src="<?= e($f['path']) ?>" alt="" class="admin-thumb">
+                            <?php else: ?>
+                                <span class="text-muted">—</span>
+                            <?php endif; ?>
+                        </td>
+                        <td class="small text-muted"><?= e($f['mime']) ?></td>
+                        <td class="admin-media-url">
+                            <label class="visually-hidden" for="media-url-<?= (int)$f['id'] ?>">URL файла</label>
+                            <input type="text" class="form-control form-control-sm font-monospace" id="media-url-<?= (int)$f['id'] ?>" readonly value="<?= e($f['path']) ?>" onclick="this.select()">
+                        </td>
+                        <td class="text-end admin-col-actions">
+                            <form method="post" action="/admin/media/delete" onsubmit="return confirm('Удалить файл?')">
                                 <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                                 <input type="hidden" name="id" value="<?= (int)$f['id'] ?>">
                                 <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>

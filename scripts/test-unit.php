@@ -96,6 +96,16 @@ $assert($seg::classify(2, 5000.0, $old, $fresh, 90, 30000, $now) === 'regular', 
 $assert($seg::classify(2, 5000.0, $fresh, $old, 90, 30000, $now) === 'dormant', 'Segment: два заказа, последний старый — dormant');
 $assert($seg::classify(1, 50000.0, $fresh, $fresh, 90, 30000, $now) === 'vip', 'Segment: LTV выше порога — vip');
 $assert($seg::classify(1, 29999.0, $fresh, $fresh, 90, 30000, $now) === 'new', 'Segment: LTV ниже порога — не vip');
+$assert(array_keys($seg::BADGES) === array_keys($seg::TITLES), 'Segment: бейдж на каждый сегмент');
+
+// CRM: просрочка задачи.
+$task = \Kernel\Modules\Crm\Models\Task::class;
+$future = date('Y-m-d H:i:s', time() + 3600);
+$past = date('Y-m-d H:i:s', time() - 3600);
+$assert($task::isOverdue(['done_at' => null, 'due_at' => $past]) === true, 'Task: срок прошёл — просрочена');
+$assert($task::isOverdue(['done_at' => null, 'due_at' => $future]) === false, 'Task: срок впереди — не просрочена');
+$assert($task::isOverdue(['done_at' => $past, 'due_at' => $past]) === false, 'Task: выполненная — не просрочена');
+$assert($task::isOverdue(['done_at' => null, 'due_at' => null]) === false, 'Task: без срока — не просрочена');
 
 // CRM: токен гостевой корзины (Sales\GuestCart).
 $gc = \Kernel\Modules\Sales\Models\GuestCart::class;

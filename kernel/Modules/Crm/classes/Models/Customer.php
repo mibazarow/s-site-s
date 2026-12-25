@@ -33,7 +33,7 @@ class Customer
             . ' FROM customers_accounts a LEFT JOIN sales_orders o ON o.customer_id = a.id';
         $params = [];
         if ($search !== '') {
-            $sql .= ' WHERE a.name LIKE ? OR a.email LIKE ? OR a.phone LIKE ?';
+            $sql .= ' WHERE (a.name LIKE ? OR a.email LIKE ? OR a.phone LIKE ?)';
             $like = '%' . $search . '%';
             $params = [$like, $like, $like];
         }

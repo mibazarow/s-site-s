@@ -103,9 +103,9 @@ $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($f
         <main id="admin-content" class="admin-content" tabindex="-1">
             <?= $content ?? '' ?>
         </main>
+        <?php require __DIR__ . '/partials/customer-modal.php'; ?>
     </div>
 </div>
 <script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-<?php require __DIR__ . '/partials/customer-modal.php'; ?>
 </body>
 </html>

@@ -48,6 +48,9 @@ Crm/
 
 Админка: `/admin/customers`, `/admin/customers/view`, `/admin/customers/{address,address-del,note,note-del,tags}`,
 `/admin/analytics`, `/admin/carts`, `/admin/tasks`, `/admin/tasks/{add,done,del}`.
+Карточка клиента открывается в модалке (`Main/views/partials/customer-modal.php`): запрос
+`/admin/customers/view?id=...&fragment=1` отдаёт фрагмент без layout; AJAX-формы получают
+`204` (заголовок `X-Requested-With: XMLHttpRequest`) и перезагружают фрагмент с сохранением вкладки.
 Витрины нет — модуль только для бэк-офиса.
 
 ## Интеграция

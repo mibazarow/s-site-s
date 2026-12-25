@@ -8,26 +8,33 @@
  */
 $tabs = ['abandoned' => 'Брошенные', 'converted' => 'Конвертированные', '' => 'Все'];
 ?>
-<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h1 class="h3 mb-0">Корзины</h1>
-    <div class="btn-group btn-group-sm" role="group" aria-label="Состояние">
-        <?php foreach ($tabs as $key => $title): ?>
-            <a class="btn btn-outline-secondary <?= $state === $key ? 'active' : '' ?>" href="/admin/carts?state=<?= e($key) ?>"><?= e($title) ?></a>
-        <?php endforeach; ?>
+<div class="admin-page-head">
+    <div>
+        <h1 class="h3 mb-0">Корзины</h1>
+        <p class="admin-page-lead">Гостевые корзины без заказа: можно вовремя связаться с покупателем и вернуть продажу.</p>
+    </div>
+    <div class="admin-page-actions">
+        <div class="admin-filter-pills" role="group" aria-label="Состояние корзин">
+            <?php foreach ($tabs as $key => $title): ?>
+                <a class="admin-pill-link <?= $state === $key ? 'is-active' : '' ?>"
+                   href="/admin/carts?state=<?= e($key) ?>" <?= $state === $key ? 'aria-current="true"' : '' ?>><?= e($title) ?></a>
+            <?php endforeach; ?>
+        </div>
     </div>
 </div>
 
 <?php if ($state === 'abandoned'): ?>
-    <div class="alert alert-light border py-2 px-3 small">
+    <div class="admin-callout mb-3">
         В список попадают корзины без заказа, не менявшиеся больше <?= (int)$thresholdHours ?> часов.
         Позиции гостя сохраняются между визитами; после оформления заказа корзина помечается конвертированной.
     </div>
 <?php endif; ?>
 
-<div class="card">
+<div class="card admin-table-card">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+        <table class="table table-hover align-middle mb-0 admin-table-wide">
+            <caption class="visually-hidden">Гостевые корзины</caption>
+            <thead>
             <tr><th>Обновлена</th><th>Контакт</th><th>Содержимое</th><th class="text-end">Сумма</th><th>Статус</th></tr>
             </thead>
             <tbody>
@@ -42,12 +49,12 @@ $tabs = ['abandoned' => 'Брошенные', 'converted' => 'Конвертир
                     <td class="small text-nowrap"><?= e(date('d.m.Y H:i', strtotime((string)$c['updated_at']))) ?></td>
                     <td class="small">
                         <?php if (!empty($c['customer_id'])): ?>
-                            <a class="customer-link" data-customer-open="<?= (int)$c['customer_id'] ?>" href="/admin/customers/view?id=<?= (int)$c['customer_id'] ?>"><?= e((string)$c['customer_name']) ?></a>
+                            <a class="customer-link fw-semibold" data-customer-open="<?= (int)$c['customer_id'] ?>" href="/admin/customers/view?id=<?= (int)$c['customer_id'] ?>"><?= e((string)$c['customer_name']) ?></a>
                             <?php if ($c['email'] !== null && $c['email'] !== ''): ?><div class="text-muted"><?= e($c['email']) ?></div><?php endif; ?>
                         <?php elseif ($c['email'] !== null && $c['email'] !== ''): ?>
                             <?= e($c['email']) ?>
                         <?php else: ?>
-                            <span class="text-muted">гость (email не оставлен)</span>
+                            <span class="text-muted">Гость, email не оставлен</span>
                         <?php endif; ?>
                     </td>
                     <td class="small">
@@ -55,16 +62,16 @@ $tabs = ['abandoned' => 'Брошенные', 'converted' => 'Конвертир
                             <span class="text-muted"><?= $c['converted_order_id'] !== null ? 'позиции оформлены заказом' : 'пусто' ?></span>
                         <?php else: ?>
                             <?php foreach ($c['items'] as $item): ?>
-                                <div><?= e($item['name']) ?> × <?= (int)$item['qty'] ?><?= $item['is_active'] ? '' : ' <span class="badge text-bg-secondary">не активен</span>' ?></div>
+                                <div><?= e($item['name']) ?> <span class="text-muted">× <?= (int)$item['qty'] ?></span><?= $item['is_active'] ? '' : ' <span class="badge text-bg-secondary">не активен</span>' ?></div>
                             <?php endforeach; ?>
                         <?php endif; ?>
                     </td>
-                    <td class="text-end"><?= $c['items'] !== [] ? money($sum) : '—' ?></td>
+                    <td class="text-end fw-semibold"><?= $c['items'] !== [] ? money($sum) : '—' ?></td>
                     <td class="text-nowrap">
                         <?php if ($c['converted_order_id'] !== null): ?>
                             <span class="badge text-bg-success">конвертирована</span>
                             <?php if (!empty($c['order_number'])): ?>
-                                <a class="btn btn-outline-secondary btn-sm" href="/admin/orders/view?id=<?= (int)$c['converted_order_id'] ?>"><?= e($c['order_number']) ?></a>
+                                <a class="btn btn-outline-secondary btn-sm ms-1" href="/admin/orders/view?id=<?= (int)$c['converted_order_id'] ?>"><?= e($c['order_number']) ?></a>
                             <?php endif; ?>
                         <?php else: ?>
                             <span class="badge text-bg-warning">брошена</span>
@@ -74,7 +81,7 @@ $tabs = ['abandoned' => 'Брошенные', 'converted' => 'Конвертир
             <?php endforeach; ?>
             <?php if ($carts === []): ?>
                 <tr><td colspan="5" class="empty-state">
-                    <?= $state === 'abandoned' ? 'Брошенных корзин нет — это хорошая новость.' : 'Пусто.' ?>
+                    <?= $state === 'abandoned' ? 'Брошенных корзин нет — это хорошая новость.' : 'Корзин в этом состоянии нет.' ?>
                 </td></tr>
             <?php endif; ?>
             </tbody>

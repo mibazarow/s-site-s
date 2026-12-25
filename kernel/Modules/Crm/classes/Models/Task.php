@@ -48,6 +48,18 @@ class Task extends Model
         return $stmt->fetchAll() ?: [];
     }
 
+    /**
+     * Просрочена ли задача: срок прошёл, отметки «готово» нет.
+     */
+    public static function isOverdue(array $task): bool
+    {
+        if (($task['done_at'] ?? null) !== null || empty($task['due_at'])) {
+            return false;
+        }
+        $due = strtotime((string)$task['due_at']);
+        return $due !== false && $due < time();
+    }
+
     public static function add(?int $customerId, ?int $orderId, string $text, ?string $dueAt, int $authorId): void
     {
         self::insertRow([

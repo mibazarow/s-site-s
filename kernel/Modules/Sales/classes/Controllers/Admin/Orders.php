@@ -55,6 +55,7 @@ class Orders
             'order' => $order,
             'items' => Order::getItems($id),
             'customerNotes' => self::customerNotes($order),
+            'isFragment' => true,
         ], 'kernel/Modules/Sales/views', false);
     }
 

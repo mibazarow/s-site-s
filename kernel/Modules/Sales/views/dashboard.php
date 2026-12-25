@@ -15,16 +15,20 @@ if ($view === 'kanban') {
     }
     unset($list);
 }
+$csrf = \Kernel\Core\Csrf::getToken();
 ?>
-<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h1 class="h3 mb-0">Заказы</h1>
-    <div class="d-flex gap-2">
+<div class="admin-page-head">
+    <div>
+        <h1 class="h3 mb-0">Заказы</h1>
+        <p class="admin-page-lead">Список заказов и канбан по статусам. Откройте заказ, чтобы изменить контакты, состав или статус.</p>
+    </div>
+    <div class="admin-page-actions">
         <form method="post" action="/admin/seo/sitemap" class="d-inline">
-            <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+            <input type="hidden" name="csrf" value="<?= $csrf ?>">
             <button type="submit" class="btn btn-outline-secondary btn-sm">Обновить sitemap</button>
         </form>
         <form method="post" action="/admin/backup" class="d-inline">
-            <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+            <input type="hidden" name="csrf" value="<?= $csrf ?>">
             <button type="submit" class="btn btn-outline-secondary btn-sm">Создать бэкап</button>
         </form>
     </div>
@@ -34,41 +38,45 @@ if ($view === 'kanban') {
     <div class="alert alert-success py-2 px-3">Sitemap обновлён: <a href="/sitemap.xml" target="_blank">/sitemap.xml</a></div>
 <?php endif; ?>
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <h2 class="h5 mb-0">Список заказов</h2>
-    <div class="d-flex flex-wrap gap-2 align-items-center">
+<div class="admin-orders-toolbar mb-3">
+    <?php if ($view === 'table'): ?>
+        <div class="admin-filter-pills" role="group" aria-label="Фильтр по статусу">
+            <a class="admin-pill-link <?= ($filter ?? '') === '' ? 'is-active' : '' ?>" href="/admin">Все</a>
+            <?php foreach (($statuses ?? []) as $key): ?>
+                <a class="admin-pill-link <?= ($filter ?? '') === $key ? 'is-active' : '' ?>" href="/admin?status=<?= e($key) ?>" <?= ($filter ?? '') === $key ? 'aria-current="true"' : '' ?>><?= e(order_status($key)) ?></a>
+            <?php endforeach; ?>
+        </div>
+    <?php else: ?>
+        <span class="admin-page-lead">Перетаскивайте карточки между колонками — статус сохранится автоматически.</span>
+    <?php endif; ?>
+    <div class="admin-orders-toolbar-right">
         <?php if ($view === 'table'): ?>
-            <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Фильтр по статусу">
-                <a class="btn <?= ($filter ?? '') === '' ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="/admin">Все</a>
-                <?php foreach (($statuses ?? []) as $key): ?>
-                    <a class="btn <?= ($filter ?? '') === $key ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="/admin?status=<?= e($key) ?>"><?= e(order_status($key)) ?></a>
-                <?php endforeach; ?>
-            </div>
             <div class="dropdown">
-                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Колонки</button>
-                <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 210px">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Колонки</button>
+                <div class="dropdown-menu dropdown-menu-end p-2 admin-columns-menu">
                     <?php foreach (['date' => 'Дата', 'phone' => 'Телефон', 'email' => 'Email', 'address' => 'Адрес', 'comment' => 'Комментарий'] as $col => $label): ?>
                         <div class="form-check">
                             <input class="form-check-input crm-col-check" type="checkbox" id="col-<?= e($col) ?>" data-col="<?= e($col) ?>" checked>
                             <label class="form-check-label" for="col-<?= e($col) ?>"><?= e($label) ?></label>
                         </div>
                     <?php endforeach; ?>
-                    <div class="text-muted small px-1 pt-1">№, сумма, статус и действия — всегда.</div>
+                    <div class="text-muted small px-1 pt-1">№, клиент, сумма, статус и действия — всегда.</div>
                 </div>
             </div>
         <?php endif; ?>
         <div class="btn-group btn-group-sm" role="group" aria-label="Режим просмотра">
-            <a class="btn <?= $view === 'table' ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="/admin">Таблица</a>
-            <a class="btn <?= $view === 'kanban' ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="/admin?view=kanban">Канбан</a>
+            <a class="btn btn-outline-secondary <?= $view === 'table' ? 'active' : '' ?>" href="/admin" <?= $view === 'table' ? 'aria-current="true"' : '' ?>>Таблица</a>
+            <a class="btn btn-outline-secondary <?= $view === 'kanban' ? 'active' : '' ?>" href="/admin?view=kanban" <?= $view === 'kanban' ? 'aria-current="true"' : '' ?>>Канбан</a>
         </div>
     </div>
 </div>
 
 <?php if ($view === 'table'): ?>
-    <div class="card">
+    <div class="card admin-table-card">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0 admin-table-wide">
-                <thead class="table-light">
+                <caption class="visually-hidden">Список заказов</caption>
+                <thead>
                 <tr>
                     <th>№</th>
                     <th data-col="date">Дата</th>
@@ -79,13 +87,13 @@ if ($view === 'kanban') {
                     <th data-col="comment">Комментарий</th>
                     <th>Сумма</th>
                     <th>Статус</th>
-                    <th></th>
+                    <th class="admin-col-actions"><span class="visually-hidden">Действия</span></th>
                 </tr>
                 </thead>
                 <tbody>
                 <?php foreach (($orders ?? []) as $order): ?>
                     <tr class="crm-row" data-order-open="<?= (int)$order['id'] ?>">
-                        <td><?= e($order['number']) ?></td>
+                        <td><a class="fw-semibold" href="/admin/orders/view?id=<?= (int)$order['id'] ?>"><?= e($order['number']) ?></a></td>
                         <td data-col="date"><?= e(date('d.m.Y H:i', strtotime($order['created_at']))) ?></td>
                         <td>
                             <?php if (!empty($order['customer_id'])): ?>
@@ -98,56 +106,55 @@ if ($view === 'kanban') {
                         <td data-col="email"><?= e($order['email']) ?></td>
                         <td data-col="address"><?= e($order['address']) ?></td>
                         <td data-col="comment"><?= e($order['comment']) ?></td>
-                        <td><?= money($order['total']) ?></td>
+                        <td class="fw-semibold"><?= money($order['total']) ?></td>
                         <td><span class="badge <?= \Kernel\Modules\Sales\Controllers\Admin\Orders::BADGES[$order['status']] ?? 'text-bg-secondary' ?>"><?= e(order_status($order['status'])) ?></span></td>
-                        <td><a class="btn btn-outline-secondary btn-sm" href="/admin/orders/view?id=<?= (int)$order['id'] ?>">Открыть</a></td>
+                        <td class="text-end admin-col-actions"><a class="btn btn-outline-secondary btn-sm" href="/admin/orders/view?id=<?= (int)$order['id'] ?>">Открыть</a></td>
                     </tr>
                 <?php endforeach; ?>
+                <?php if (empty($orders)): ?>
+                    <tr><td colspan="10" class="empty-state">Заказов пока нет — они появятся после оформления на сайте.</td></tr>
+                <?php endif; ?>
                 </tbody>
             </table>
         </div>
     </div>
-    <?php if (empty($orders)): ?>
-        <div class="empty-state">Заказов пока нет — они появятся после оформления на сайте.</div>
-    <?php endif; ?>
 <?php else: ?>
     <div class="crm-kanban d-flex gap-3 overflow-auto pb-2">
         <?php foreach (($statuses ?? []) as $key): ?>
             <div class="crm-col" data-status="<?= e($key) ?>">
                 <div class="crm-col-head">
                     <span><?= e(order_status($key)) ?></span>
-                    <span class="text-bg-secondary"><?= count($byStatus[$key] ?? []) ?></span>
+                    <span class="badge text-bg-light"><?= count($byStatus[$key] ?? []) ?></span>
                 </div>
                 <div class="crm-col-body">
                     <?php foreach (($byStatus[$key] ?? []) as $order): ?>
                         <div class="card crm-card mb-2" data-id="<?= (int)$order['id'] ?>" data-order-open="<?= (int)$order['id'] ?>">
                             <div class="card-body py-2 px-3">
-                                <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
                                     <strong><?= e($order['number']) ?></strong>
                                     <span class="text-muted small"><?= e(date('d.m', strtotime($order['created_at']))) ?></span>
                                 </div>
-                                <div class="small">
+                                <div class="small mt-1">
                                     <?php if (!empty($order['customer_id'])): ?>
                                         <a class="customer-link" data-customer-open="<?= (int)$order['customer_id'] ?>" href="/admin/customers/view?id=<?= (int)$order['customer_id'] ?>"><?= e($order['customer_name']) ?></a>
                                     <?php else: ?>
                                         <?= e($order['customer_name']) ?>
                                     <?php endif; ?>
                                 </div>
-                                <div class="d-flex justify-content-between align-items-center mt-1">
+                                <div class="d-flex justify-content-between align-items-center mt-2">
                                     <span class="small fw-semibold"><?= money($order['total']) ?></span>
-                                    <a class="small" href="/admin/orders/view?id=<?= (int)$order['id'] ?>">открыть →</a>
+                                    <a class="small" href="/admin/orders/view?id=<?= (int)$order['id'] ?>">Открыть</a>
                                 </div>
                             </div>
                         </div>
                     <?php endforeach; ?>
                     <?php if (empty($byStatus[$key])): ?>
-                        <div class="text-muted small text-center py-3 crm-col-empty">пусто</div>
+                        <div class="text-muted small text-center py-3 crm-col-empty">Нет заказов</div>
                     <?php endif; ?>
                 </div>
             </div>
         <?php endforeach; ?>
     </div>
-    <p class="text-muted small mt-2">Перетаскивай карточки между колонками и внутри них — статус и порядок обновятся.</p>
 <?php endif; ?>
 
 <?php if ($view === 'table'): ?>
@@ -290,10 +297,23 @@ if ($view === 'kanban') {
 </script>
 <?php endif; ?>
 
-<!-- Модалка заказа: карточка подгружается fragment'ом, без перехода на страницу -->
-<div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-        <div class="modal-content" id="orderModalBody"></div>
+<!-- Модалка заказа: карточка подгружается HTML-фрагментом, без iframe и перехода на страницу -->
+<div class="modal fade" id="orderModal" tabindex="-1" aria-labelledby="orderModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable admin-modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header admin-modal-header">
+                <div class="admin-modal-heading">
+                    <h2 class="modal-title" id="orderModalTitle">Карточка заказа</h2>
+                    <div class="admin-modal-subtitle" id="orderModalSubtitle"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body" id="orderModalBody"></div>
+            <div class="modal-footer admin-modal-footer">
+                <a class="btn btn-sm btn-outline-secondary" id="orderModalFullLink" href="/admin">Открыть отдельной страницей</a>
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
     </div>
 </div>
 <script>
@@ -302,7 +322,11 @@ if ($view === 'kanban') {
 document.addEventListener('DOMContentLoaded', function () {
     var modalEl = document.getElementById('orderModal');
     var body = document.getElementById('orderModalBody');
+    var title = document.getElementById('orderModalTitle');
+    var subtitle = document.getElementById('orderModalSubtitle');
+    var fullLink = document.getElementById('orderModalFullLink');
     if (!modalEl || !body || !window.bootstrap) { return; }
+    var modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
 
     function open(id) {
         fetch('/admin/orders/fragment?id=' + encodeURIComponent(id))
@@ -311,12 +335,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 return r.text();
             })
             .then(function (html) {
-                // fragment — голая карточка, обёртку modal-body даёт Bootstrap
-                body.innerHTML = '<div class="modal-body">' + html + '</div>';
+                body.innerHTML = html;
+                var card = body.querySelector('.order-card');
+                title.textContent = (card && card.getAttribute('data-order-title')) || 'Карточка заказа';
+                subtitle.textContent = (card && card.getAttribute('data-order-subtitle')) || '';
+                fullLink.href = '/admin/orders/view?id=' + encodeURIComponent(id);
                 // форма правки знает, куда вернуться после сохранения
                 var back = body.querySelector('input[name="back"]');
                 if (back) { back.value = location.pathname + location.search; }
-                window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                modal.show();
             })
             .catch(function () { alert('Не удалось загрузить заказ'); });
     }

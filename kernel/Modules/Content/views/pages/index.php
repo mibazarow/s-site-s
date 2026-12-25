@@ -4,39 +4,41 @@
  * Видимые страницы автоматически попадают в меню сайта.
  */
 ?>
-<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h1 class="h3 mb-0">Страницы</h1>
-    <button type="button" class="btn btn-primary btn-sm page-new">+ Добавить страницу</button>
+<div class="admin-page-head">
+    <div>
+        <h1 class="h3 mb-0">Страницы</h1>
+        <p class="admin-page-lead">Статичные страницы с WYSIWYG-редактором. Видимые страницы автоматически попадают в меню сайта.</p>
+    </div>
+    <div class="admin-page-actions">
+        <button type="button" class="btn btn-primary btn-sm page-new"><?= admin_icon('plus') ?>Добавить страницу</button>
+    </div>
 </div>
 
 <?php if (!empty($cerr)): ?>
-    <div class="alert alert-danger py-2 px-3"><?= e($cerr) ?></div>
+    <div class="alert alert-danger py-2 px-3" role="alert"><?= e($cerr) ?></div>
 <?php endif; ?>
 
-<div class="card">
+<div class="card admin-table-card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-            <tr><th>Заголовок</th><th>Slug</th><th>Сорт.</th><th>В меню</th><th></th></tr>
+            <caption class="visually-hidden">Статичные страницы сайта</caption>
+            <thead>
+            <tr><th>Заголовок</th><th>Slug</th><th>Сорт.</th><th>В меню</th><th><span class="visually-hidden">Действия</span></th></tr>
             </thead>
             <tbody>
             <?php foreach (($pages ?? []) as $page): ?>
                 <tr>
-                    <td><a href="/stranica/<?= e($page['slug']) ?>" target="_blank"><?= e($page['title']) ?></a></td>
-                    <td><?= e($page['slug']) ?></td>
+                    <td><a href="/stranica/<?= e($page['slug']) ?>" target="_blank" rel="noopener"><?= e($page['title']) ?></a></td>
+                    <td class="small text-muted">/stranica/<?= e($page['slug']) ?></td>
                     <td><?= (int)$page['sort'] ?></td>
                     <td>
-                        <?php if ($page['is_visible']): ?>
-                            <span class="text-bg-success">да</span>
-                        <?php else: ?>
-                            <span class="text-bg-secondary">нет</span>
-                        <?php endif; ?>
+                        <span class="badge <?= $page['is_visible'] ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= $page['is_visible'] ? 'показывать' : 'скрыта' ?></span>
                     </td>
-                    <td><button type="button" class="btn btn-outline-secondary btn-sm" data-page-edit data-id="<?= (int)$page['id'] ?>">Изменить</button></td>
+                    <td class="text-end text-nowrap"><button type="button" class="btn btn-outline-secondary btn-sm" data-page-edit data-id="<?= (int)$page['id'] ?>">Изменить</button></td>
                 </tr>
             <?php endforeach; ?>
             <?php if (empty($pages)): ?>
-                <tr><td colspan="5" class="empty-state">Страниц пока нет.</td></tr>
+                <tr><td colspan="5" class="empty-state">Страниц пока нет — добавьте первую.</td></tr>
             <?php endif; ?>
             </tbody>
         </table>
@@ -47,7 +49,7 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <form method="post" action="/admin/pages/save" class="modal-content" id="page-form">
             <div class="modal-header">
-                <h5 class="modal-title" id="pageModalTitle">Страница</h5>
+                <h2 class="modal-title" id="pageModalTitle">Страница</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body">

@@ -70,6 +70,10 @@ class Tasks
      */
     private function back(): void
     {
+        if (strcasecmp((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''), 'XMLHttpRequest') === 0) {
+            http_response_code(204);
+            exit;
+        }
         $back = (string)($_POST['back'] ?? '');
         if ($back !== '' && str_starts_with($back, '/admin')) {
             header('Location: ' . $back);

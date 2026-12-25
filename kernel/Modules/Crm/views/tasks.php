@@ -5,35 +5,46 @@
  * @var array $tasks
  * @var string $filter
  */
+use Kernel\Modules\Crm\Models\Task;
+
 $tabs = ['active' => 'Активные', 'overdue' => 'Просроченные', 'done' => 'Выполненные', '' => 'Все'];
+$csrf = \Kernel\Core\Csrf::getToken();
 ?>
-<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h1 class="h3 mb-0">Задачи</h1>
-    <div class="btn-group btn-group-sm" role="group" aria-label="Фильтр">
-        <?php foreach ($tabs as $key => $title): ?>
-            <a class="btn btn-outline-secondary <?= $filter === $key ? 'active' : '' ?>" href="/admin/tasks?state=<?= e($key) ?>"><?= e($title) ?></a>
-        <?php endforeach; ?>
+<div class="admin-page-head">
+    <div>
+        <h1 class="h3 mb-0">Задачи</h1>
+        <p class="admin-page-lead">Напоминания по клиентам и заказам. Новые задачи создаются в карточке клиента или заказа.</p>
+    </div>
+    <div class="admin-page-actions">
+        <div class="admin-filter-pills" role="group" aria-label="Фильтр задач">
+            <?php foreach ($tabs as $key => $title): ?>
+                <a class="admin-pill-link <?= $filter === $key ? 'is-active' : '' ?>"
+                   href="/admin/tasks?state=<?= e($key) ?>" <?= $filter === $key ? 'aria-current="true"' : '' ?>><?= e($title) ?></a>
+            <?php endforeach; ?>
+        </div>
     </div>
 </div>
 
-<div class="alert alert-light border py-2 px-3 small">
-    Задачи создаются в карточке клиента или заказа. Просроченные — с прошедшим сроком и без отметки «готово».
+<div class="admin-callout mb-3">
+    Просроченные — открытые задачи с прошедшим сроком. Выполненные остаются в архиве и могут быть возвращены в работу.
 </div>
 
-<div class="card">
+<div class="card admin-table-card">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-            <tr><th>Задача</th><th>Клиент</th><th>Заказ</th><th>Срок</th><th>Автор</th><th>Создана</th><th></th></tr>
+        <table class="table table-hover align-middle mb-0 admin-table-wide admin-table-nowrap">
+            <caption class="visually-hidden">Задачи менеджера</caption>
+            <thead>
+            <tr><th>Задача</th><th>Клиент</th><th>Заказ</th><th>Срок</th><th>Автор</th><th>Создана</th><th class="admin-col-actions"><span class="visually-hidden">Действия</span></th></tr>
             </thead>
             <tbody>
             <?php foreach ($tasks as $t): ?>
                 <?php
-                $overdue = $t['done_at'] === null && $t['due_at'] !== null && strtotime((string)$t['due_at']) < time();
+                $overdue = Task::isOverdue($t);
                 $done = $t['done_at'] !== null;
+                $backUrl = '/admin/tasks?state=' . $filter;
                 ?>
                 <tr class="<?= $done ? 'text-muted' : '' ?>">
-                    <td><?= $done ? '<s>' : '' ?><?= e($t['text']) ?><?= $done ? '</s>' : '' ?></td>
+                    <td class="<?= $done ? 'crm-task-done' : '' ?>"><?= e($t['text']) ?></td>
                     <td class="small">
                         <?php if ($t['customer_id']): ?>
                             <a class="customer-link" data-customer-open="<?= (int)$t['customer_id'] ?>" href="/admin/customers/view?id=<?= (int)$t['customer_id'] ?>"><?= e((string)($t['customer_name'] ?: $t['customer_email'] ?: '№' . $t['customer_id'])) ?></a>
@@ -49,28 +60,30 @@ $tabs = ['active' => 'Активные', 'overdue' => 'Просроченные'
                             <span class="badge <?= $overdue ? 'text-bg-danger' : 'text-bg-light' ?>"><?= e(date('d.m.Y H:i', strtotime((string)$t['due_at']))) ?></span>
                         <?php else: ?>—<?php endif; ?>
                     </td>
-                    <td class="small"><?= e((string)($t['author'] ?? '')) ?></td>
+                    <td class="small"><?= e((string)($t['author'] ?? '')) !== '' ? e((string)$t['author']) : '—' ?></td>
                     <td class="small text-nowrap"><?= e(date('d.m.Y', strtotime((string)$t['created_at']))) ?></td>
-                    <td class="text-nowrap">
-                        <div class="d-inline-flex gap-1">
+                    <td class="text-end admin-col-actions">
+                        <div class="crm-inline-actions justify-content-end">
                             <form method="post" action="/admin/tasks/done">
-                                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                                <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                 <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
-                                <input type="hidden" name="back" value="/admin/tasks?state=<?= e($filter) ?>">
+                                <input type="hidden" name="back" value="<?= e($backUrl) ?>">
                                 <button type="submit" class="btn btn-sm btn-outline-secondary"><?= $done ? 'Вернуть' : 'Готово' ?></button>
                             </form>
                             <form method="post" action="/admin/tasks/del" onsubmit="return confirm('Удалить задачу?')">
-                                <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
+                                <input type="hidden" name="csrf" value="<?= $csrf ?>">
                                 <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
-                                <input type="hidden" name="back" value="/admin/tasks?state=<?= e($filter) ?>">
-                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Удалить задачу" title="Удалить">&#10005;</button>
+                                <input type="hidden" name="back" value="<?= e($backUrl) ?>">
+                                <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" aria-label="Удалить задачу" title="Удалить"><?= admin_icon('trash') ?></button>
                             </form>
                         </div>
                     </td>
                 </tr>
             <?php endforeach; ?>
             <?php if ($tasks === []): ?>
-                <tr><td colspan="7" class="empty-state">Задач нет.</td></tr>
+                <tr><td colspan="7" class="empty-state">
+                    <?= $filter === 'overdue' ? 'Просроченных задач нет.' : 'Задач в этом списке нет.' ?>
+                </td></tr>
             <?php endif; ?>
             </tbody>
         </table>

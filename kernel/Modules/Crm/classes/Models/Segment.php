@@ -8,7 +8,8 @@ use Kernel\Core\Settings;
 /**
  * Автосегментация клиентов по статистике заказов (crm.md п.3.3).
  * Сегменты не пересекаются и в БД не хранятся — вычисляются на лету.
- * Приоритет: VIP > Разовый > Новый > Уснувший > Постоянный > Нет заказов.
+ * LTV ≥ порога VIP важнее срока; для одного заказа новый/разовый решает дата первого,
+ * для двух и более — дата последнего.
  */
 class Segment
 {
@@ -19,6 +20,15 @@ class Segment
         'dormant' => 'Уснувший',
         'regular' => 'Постоянный',
         'none' => 'Без заказов',
+    ];
+
+    public const BADGES = [
+        'vip' => 'text-bg-warning',
+        'one_time' => 'text-bg-light',
+        'new' => 'text-bg-info',
+        'dormant' => 'text-bg-secondary',
+        'regular' => 'text-bg-success',
+        'none' => 'text-bg-light',
     ];
 
     /**

@@ -102,16 +102,6 @@ class Tag extends Model
         if ($id !== false) {
             return (int)$id;
         }
-        // коллизия slug (разные написания) — добавляем числовой суффикс
-        $base = $slug;
-        $n = 2;
-        while (true) {
-            $stmt->execute([$slug]);
-            if ($stmt->fetchColumn() === false) {
-                break;
-            }
-            $slug = $base . '-' . $n++;
-        }
         $pdo->prepare('INSERT INTO crm_tags (name, slug) VALUES (?, ?)')->execute([$name, $slug]);
         return (int)$pdo->lastInsertId();
     }

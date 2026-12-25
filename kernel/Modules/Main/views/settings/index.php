@@ -9,18 +9,29 @@ $titles = [
     'crm' => 'Настройки CRM',
 ];
 $title = $titles[$section] ?? $titles['site'];
+$leads = [
+    'site' => 'Название магазина, контакты, доставка, акцентный цвет, логотип и favicon.',
+    'smtp' => 'Параметры почтового ящика для уведомлений о заказах и писем покупателям.',
+    'crm' => 'Пороги автоматических сегментов клиентов: новизна заказа и сумма VIP.',
+];
 ?>
-<div class="admin-page-head"><h1 class="h3 mb-0"><?= e($title) ?></h1></div>
+<div class="admin-page-head">
+    <div>
+        <h1 class="h3 mb-0"><?= e($title) ?></h1>
+        <p class="admin-page-lead"><?= e($leads[$section] ?? $leads['site']) ?></p>
+    </div>
+</div>
 
 <?php if (!empty($saved)): ?>
-    <div class="alert alert-success py-2 px-3">Настройки сохранены.</div>
+    <div class="alert alert-success py-2 px-3" role="status">Настройки сохранены.</div>
 <?php endif; ?>
 <?php if (($test ?? '') === 'ok'): ?>
-    <div class="alert alert-success py-2 px-3">Тестовое письмо отправлено — проверьте почту <?= e(\Kernel\Core\Settings::getSetting('site_email', '')) ?>.</div>
+    <div class="alert alert-success py-2 px-3" role="status">Тестовое письмо отправлено — проверьте почту <?= e(\Kernel\Core\Settings::getSetting('site_email', '')) ?>.</div>
 <?php elseif (($test ?? '') === 'error'): ?>
-    <div class="alert alert-danger py-2 px-3">Почта не работает: <?= e($testMsg ?: 'неизвестная ошибка') ?>. Проверьте SMTP-настройки или логов.</div>
+    <div class="alert alert-danger py-2 px-3" role="alert">Почта не работает: <?= e($testMsg ?: 'неизвестная ошибка') ?>. Проверьте SMTP-настройки или логов.</div>
 <?php endif; ?>
 
+<div class="admin-form-wrap">
 <form method="post" action="/admin/settings/save" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
     <input type="hidden" name="section" value="<?= e($section) ?>">
@@ -47,14 +58,14 @@ $title = $titles[$section] ?? $titles['site'];
                     <div class="col-md-6">
                         <label class="form-label" for="set-logo">Логотип (png/jpg/webp/gif, до 5 МБ)</label>
                         <?php if (!empty($values['logo_path'])): ?>
-                            <img src="<?= e($values['logo_path']) ?>" alt="Логотип" class="d-block mb-2" style="max-height:40px">
+                            <img src="<?= e($values['logo_path']) ?>" alt="Логотип" class="admin-logo-preview">
                         <?php endif; ?>
                         <input type="file" class="form-control" id="set-logo" name="logo" accept="image/png,image/jpeg,image/webp,image/gif">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="set-favicon">Favicon (png/ico, до 5 МБ)</label>
                         <?php if (!empty($values['favicon_path'])): ?>
-                            <img src="<?= e($values['favicon_path']) ?>" alt="Favicon" class="d-block mb-2" style="max-height:24px">
+                            <img src="<?= e($values['favicon_path']) ?>" alt="Favicon" class="admin-favicon-preview">
                         <?php endif; ?>
                         <input type="file" class="form-control" id="set-favicon" name="favicon" accept="image/png,image/x-icon,image/vnd.microsoft.icon">
                     </div>
@@ -78,3 +89,4 @@ $title = $titles[$section] ?? $titles['site'];
         </div>
     </div>
 <?php endif; ?>
+</div>

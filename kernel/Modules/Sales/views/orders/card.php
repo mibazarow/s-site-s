@@ -5,15 +5,28 @@
  *
  * @var array $order
  * @var array $items
+ * @var bool $isFragment
  */
+$isFragment = !empty($isFragment);
+$createdAt = date('d.m.Y H:i', strtotime($order['created_at']));
+$statusBadge = \Kernel\Modules\Sales\Controllers\Admin\Orders::BADGES[$order['status']] ?? 'text-bg-secondary';
+$statusTitle = order_status($order['status']);
 ?>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <h2 class="h5 mb-0">
-        Заказ <?= e($order['number']) ?>
-        <span class="badge <?= \Kernel\Modules\Sales\Controllers\Admin\Orders::BADGES[$order['status']] ?? 'text-bg-secondary' ?>"><?= e(order_status($order['status'])) ?></span>
-    </h2>
-    <span class="text-muted small">Создан: <?= e(date('d.m.Y H:i', strtotime($order['created_at']))) ?></span>
-</div>
+<div class="order-card"
+     data-order-title="Заказ <?= e($order['number']) ?>"
+     data-order-subtitle="<?= e('Создан ' . $createdAt . ' · ' . $statusTitle) ?>">
+    <?php if (!$isFragment): ?>
+        <div class="admin-page-head">
+            <div>
+                <a class="admin-back-link" href="/admin"><?= admin_icon('chevron-left') ?>К списку заказов</a>
+                <h1 class="h3 mb-0">
+                    Заказ <?= e($order['number']) ?>
+                    <span class="badge <?= $statusBadge ?>"><?= e($statusTitle) ?></span>
+                </h1>
+                <div class="admin-page-lead">Создан: <?= e($createdAt) ?></div>
+            </div>
+        </div>
+    <?php endif; ?>
 
 <div class="card mb-3">
     <div class="card-body py-3">
@@ -42,9 +55,9 @@
     ?>
     <div class="card mb-3">
         <div class="card-body py-3">
-            <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                 <span class="fw-semibold small">Заметки клиента</span>
-                <a class="small" href="/admin/customers/view?id=<?= $custId ?>">Карточка клиента →</a>
+                <a class="small customer-link" data-customer-open="<?= $custId ?>" href="/admin/customers/view?id=<?= $custId ?>">Карточка клиента →</a>
             </div>
             <?php if (!empty($customerNotes)): ?>
                 <ul class="list-group list-group-flush mb-2">
@@ -63,7 +76,8 @@
                 <input type="hidden" name="customer_id" value="<?= $custId ?>">
                 <input type="hidden" name="back" value="<?= e($backUrl) ?>">
                 <div class="col-md-9">
-                    <input type="text" class="form-control form-control-sm" name="text" placeholder="Быстрая заметка о клиенте" required>
+                    <label class="visually-hidden" for="order-note-text">Быстрая заметка о клиенте</label>
+                    <input type="text" class="form-control form-control-sm" id="order-note-text" name="text" placeholder="Быстрая заметка о клиенте" required>
                 </div>
                 <div class="col-md-3">
                     <button type="submit" class="btn btn-outline-primary btn-sm w-100">Добавить заметку</button>
@@ -75,10 +89,12 @@
                 <input type="hidden" name="order_id" value="<?= (int)$order['id'] ?>">
                 <input type="hidden" name="back" value="<?= e($backUrl) ?>">
                 <div class="col-md-5">
-                    <input type="text" class="form-control form-control-sm" name="text" placeholder="Задача: перезвонить, проверить оплату…" required>
+                    <label class="visually-hidden" for="order-task-text">Задача по заказу</label>
+                    <input type="text" class="form-control form-control-sm" id="order-task-text" name="text" placeholder="Задача: перезвонить, проверить оплату…" required>
                 </div>
                 <div class="col-md-4">
-                    <input type="datetime-local" class="form-control form-control-sm" name="due_at">
+                    <label class="visually-hidden" for="order-task-due">Срок задачи</label>
+                    <input type="datetime-local" class="form-control form-control-sm" id="order-task-due" name="due_at">
                 </div>
                 <div class="col-md-3">
                     <button type="submit" class="btn btn-outline-primary btn-sm w-100">Поставить задачу</button>
@@ -154,3 +170,4 @@
         <button type="submit" class="btn btn-primary btn-sm">Сохранить</button>
     </div>
 </form>
+</div>

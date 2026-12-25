@@ -10,19 +10,19 @@ foreach (($flat ?? []) as $row) {
 }
 $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $cat): void {
     foreach (($tree[$parentId] ?? []) as $item): ?>
-        <div class="d-flex align-items-center gap-1 py-1 border-bottom" style="padding-left: <?= 8 + $depth * 16 ?>px">
-            <a class="flex-grow-1 text-decoration-none small <?= $cat === (int)$item['id'] ? 'text-primary fw-semibold' : 'text-reset' ?>"
+        <div class="admin-tree-row<?= $cat === (int)$item['id'] ? ' is-active' : '' ?>" style="--tree-depth: <?= (int)$depth ?>">
+            <a class="admin-tree-link"
                href="/admin/articles?cat=<?= (int)$item['id'] ?>"><?= e($item['name']) ?></a>
-            <span class="text-bg-light"><?= $counts[(int)$item['id']] ?? 0 ?></span>
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Изменить" aria-label="Изменить категорию"
+            <span class="badge text-bg-light"><?= $counts[(int)$item['id']] ?? 0 ?></span>
+            <button type="button" class="btn btn-icon btn-outline-secondary btn-sm" title="Изменить" aria-label="Изменить категорию"
                     data-cat-edit data-id="<?= (int)$item['id'] ?>" data-name="<?= e($item['name']) ?>"
                     data-slug="<?= e($item['slug']) ?>" data-sort="<?= (int)$item['sort'] ?>"
-                    data-parent="<?= (int)($item['parent_id'] ?? 0) ?>">&#9998;</button>
-            <form method="post" action="/admin/article-cats/delete" class="d-inline"
-                  onsubmit="return confirm('Удалить категорию «<?= e($item['name']) ?>»? Статии останутся без категории.')">
+                    data-parent="<?= (int)($item['parent_id'] ?? 0) ?>"><?= admin_icon('edit') ?></button>
+            <form method="post" action="/admin/article-cats/delete" class="admin-tree-action-form"
+                  onsubmit="return confirm('Удалить категорию «<?= e($item['name']) ?>»? Статьи останутся без категории.')">
                 <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                 <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
-                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="Удалить" aria-label="Удалить категорию">&#10005;</button>
+                <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" title="Удалить" aria-label="Удалить категорию"><?= admin_icon('trash') ?></button>
             </form>
         </div>
     <?php
@@ -30,40 +30,44 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
     endforeach;
 };
 ?>
-<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h1 class="h3 mb-0">Блог</h1>
-    <div class="d-flex gap-2">
-        <button type="button" class="btn btn-outline-secondary btn-sm" id="cat-new">+ Категория</button>
-        <button type="button" class="btn btn-primary btn-sm art-new">+ Статья</button>
+<div class="admin-page-head">
+    <div>
+        <h1 class="h3 mb-0">Блог</h1>
+        <p class="admin-page-lead">Статьи и их категории. Черновики не видны на сайте, опубликованные доступны в журнале.</p>
+    </div>
+    <div class="admin-page-actions">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="cat-new"><?= admin_icon('plus') ?>Категория</button>
+        <button type="button" class="btn btn-primary btn-sm art-new"><?= admin_icon('plus') ?>Статья</button>
     </div>
 </div>
 
 <?php if (!empty($cerr)): ?>
-    <div class="alert alert-danger py-2 px-3"><?= e($cerr) ?></div>
+    <div class="alert alert-danger py-2 px-3" role="alert"><?= e($cerr) ?></div>
 <?php endif; ?>
 
 <div class="row g-3">
     <div class="col-lg-3">
         <div class="card h-100">
             <div class="card-header fw-semibold">Категории</div>
-            <div class="card-body p-2" style="max-height: 78vh; overflow-y: auto">
-                <a class="d-flex align-items-center gap-1 py-1 border-bottom text-decoration-none small <?= $cat === 0 ? 'text-primary fw-semibold' : 'text-reset' ?>" href="/admin/articles">
-                    <span class="flex-grow-1">Все статьи</span>
+            <div class="card-body p-2 admin-tree-body">
+                <a class="admin-tree-row admin-tree-root<?= $cat === 0 ? ' is-active' : '' ?>" href="/admin/articles">
+                    <span class="admin-tree-link">Все статьи</span>
                 </a>
                 <?php $render(0, 0); ?>
             </div>
         </div>
     </div>
     <div class="col-lg-9">
-        <div class="card">
+        <div class="card admin-table-card">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span class="fw-semibold">Статьи<?= $catName !== null ? ': ' . e($catName) : '' ?> <span class="text-bg-light"><?= count($articles ?? []) ?></span></span>
-                <button type="button" class="btn btn-outline-secondary btn-sm art-new">+ Добавить статью</button>
+                <span class="fw-semibold">Статьи<?= $catName !== null ? ': ' . e($catName) : '' ?> <span class="badge text-bg-light"><?= count($articles ?? []) ?></span></span>
+                <button type="button" class="btn btn-outline-secondary btn-sm art-new"><?= admin_icon('plus') ?>Добавить статью</button>
             </div>
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 admin-table-wide">
-                    <thead class="table-light">
-                    <tr><th></th><th>Заголовок</th><th>Категория</th><th>Теги</th><th>Статус</th><th>Дата</th><th></th></tr>
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Статьи блога</caption>
+                    <thead>
+                    <tr><th><span class="visually-hidden">Обложка</span></th><th>Заголовок</th><th>Категория</th><th>Теги</th><th>Статус</th><th>Дата</th><th class="admin-col-actions"><span class="visually-hidden">Действия</span></th></tr>
                     </thead>
                     <tbody>
                     <?php foreach (($articles ?? []) as $a): ?>
@@ -73,21 +77,17 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
                                     <img src="<?= e($a['cover_path']) ?>" alt="" class="admin-thumb">
                                 <?php endif; ?>
                             </td>
-                            <td><a href="/stati/<?= e($a['slug']) ?>" target="_blank"><?= e($a['title']) ?></a></td>
+                            <td><a href="/stati/<?= e($a['slug']) ?>" target="_blank" rel="noopener"><?= e($a['title']) ?></a></td>
                             <td class="small"><?= e($catNames[(int)$a['category_id']] ?? '—') ?></td>
-                            <td class="small"><?= e($a['tags_line'] ?? '') ?></td>
+                            <td class="small"><?= e($a['tags_line'] ?? '') !== '' ? e($a['tags_line']) : '—' ?></td>
                             <td>
-                                <?php if ($a['status'] === 'published'): ?>
-                                    <span class="text-bg-success">опубл.</span>
-                                <?php else: ?>
-                                    <span class="text-bg-secondary">черновик</span>
-                                <?php endif; ?>
+                                <span class="badge <?= $a['status'] === 'published' ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= $a['status'] === 'published' ? 'опубликована' : 'черновик' ?></span>
                             </td>
                             <td class="small"><?= e(date('d.m.Y', strtotime((string)$a['published_at']))) ?></td>
-                            <td class="text-nowrap">
-                                <div class="d-inline-flex gap-1">
+                            <td class="text-end admin-col-actions">
+                                <div class="crm-inline-actions justify-content-end">
                                     <button type="button" class="btn btn-outline-secondary btn-sm" data-art-edit data-id="<?= (int)$a['id'] ?>">Изменить</button>
-                                    <form method="post" action="/admin/articles/delete" class="d-inline" onsubmit="return confirm('Удалить статью «<?= e($a['title']) ?>»?')">
+                                    <form method="post" action="/admin/articles/delete" onsubmit="return confirm('Удалить статью «<?= e($a['title']) ?>»?')">
                                         <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                                         <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
                                         <input type="hidden" name="cat" value="<?= (int)$a['category_id'] ?>">
@@ -111,7 +111,7 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
     <div class="modal-dialog">
         <form method="post" action="/admin/article-cats/save" class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="catModalTitle">Категория</h5>
+                <h2 class="modal-title" id="catModalTitle">Категория</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body">
@@ -153,7 +153,7 @@ $render = function (int $parentId, int $depth) use (&$render, $tree, $counts, $c
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <form method="post" action="/admin/articles/save" enctype="multipart/form-data" id="art-form" class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="artModalTitle">Статья</h5>
+                <h2 class="modal-title" id="artModalTitle">Статья</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body">

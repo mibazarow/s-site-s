@@ -6,19 +6,19 @@ $cat = (int)($cat ?? 0);
 $total = array_sum($counts ?? []);
 $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, &$cat): void {
     foreach (($tree[$parentId] ?? []) as $item): ?>
-        <div class="d-flex align-items-center gap-1 py-1 border-bottom" style="padding-left: <?= 8 + $depth * 16 ?>px">
-            <a class="flex-grow-1 text-decoration-none small <?= $cat === (int)$item['id'] ? 'text-primary fw-semibold' : 'text-reset' ?>"
+        <div class="admin-tree-row<?= $cat === (int)$item['id'] ? ' is-active' : '' ?>" style="--tree-depth: <?= (int)$depth ?>">
+            <a class="admin-tree-link"
                href="/admin/catalog?cat=<?= (int)$item['id'] ?>"><?= e($item['name']) ?></a>
-            <span class="text-bg-light"><?= $counts[(int)$item['id']] ?? 0 ?></span>
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Изменить" aria-label="Изменить категорию"
+            <span class="badge text-bg-light"><?= $counts[(int)$item['id']] ?? 0 ?></span>
+            <button type="button" class="btn btn-icon btn-outline-secondary btn-sm" title="Изменить" aria-label="Изменить категорию"
                     data-cat-edit data-id="<?= (int)$item['id'] ?>" data-name="<?= e($item['name']) ?>"
                     data-slug="<?= e($item['slug']) ?>" data-sort="<?= (int)$item['sort'] ?>"
-                    data-parent="<?= (int)($item['parent_id'] ?? 0) ?>">&#9998;</button>
-            <form method="post" action="/admin/categories/delete" class="d-inline"
+                    data-parent="<?= (int)($item['parent_id'] ?? 0) ?>"><?= admin_icon('edit') ?></button>
+            <form method="post" action="/admin/categories/delete" class="admin-tree-action-form"
                   onsubmit="return confirm('Удалить категорию «<?= e($item['name']) ?>» вместе с подразделами и товарами?')">
                 <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                 <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
-                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="Удалить" aria-label="Удалить категорию">&#10005;</button>
+                <button type="submit" class="btn btn-icon btn-outline-danger btn-sm" title="Удалить" aria-label="Удалить категорию"><?= admin_icon('trash') ?></button>
             </form>
         </div>
     <?php
@@ -26,41 +26,45 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
     endforeach;
 };
 ?>
-<div class="admin-page-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h1 class="h3 mb-0">Каталог</h1>
-    <div class="d-flex gap-2">
-        <button type="button" class="btn btn-outline-secondary btn-sm" id="cat-new">+ Категория</button>
-        <button type="button" class="btn btn-primary btn-sm prod-new">+ Товар</button>
+<div class="admin-page-head">
+    <div>
+        <h1 class="h3 mb-0">Каталог</h1>
+        <p class="admin-page-lead">Дерево категорий и товары выбранного раздела. Нажмите на категорию, чтобы отфильтровать список.</p>
+    </div>
+    <div class="admin-page-actions">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="cat-new"><?= admin_icon('plus') ?>Категория</button>
+        <button type="button" class="btn btn-primary btn-sm prod-new"><?= admin_icon('plus') ?>Товар</button>
     </div>
 </div>
 
 <?php if (!empty($cerr)): ?>
-    <div class="alert alert-danger py-2 px-3"><?= e($cerr) ?></div>
+    <div class="alert alert-danger py-2 px-3" role="alert"><?= e($cerr) ?></div>
 <?php endif; ?>
 
 <div class="row g-3">
     <div class="col-lg-3">
         <div class="card h-100">
             <div class="card-header fw-semibold">Категории</div>
-            <div class="card-body p-2" style="max-height: 78vh; overflow-y: auto">
-                <a class="d-flex align-items-center gap-1 py-1 border-bottom text-decoration-none small <?= $cat === 0 ? 'text-primary fw-semibold' : 'text-reset' ?>" href="/admin/catalog">
-                    <span class="flex-grow-1">Все товары</span>
-                    <span class="text-bg-light"><?= $total ?></span>
+            <div class="card-body p-2 admin-tree-body">
+                <a class="admin-tree-row admin-tree-root<?= $cat === 0 ? ' is-active' : '' ?>" href="/admin/catalog">
+                    <span class="admin-tree-link">Все товары</span>
+                    <span class="badge text-bg-light"><?= $total ?></span>
                 </a>
                 <?php $render(0, 0); ?>
             </div>
         </div>
     </div>
     <div class="col-lg-9">
-        <div class="card">
+        <div class="card admin-table-card">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span class="fw-semibold">Товары<?= $catName !== null ? ': ' . e($catName) : '' ?> <span class="text-bg-light"><?= count($products ?? []) ?></span></span>
-                <button type="button" class="btn btn-outline-secondary btn-sm prod-new">+ Добавить товар</button>
+                <span class="fw-semibold">Товары<?= $catName !== null ? ': ' . e($catName) : '' ?> <span class="badge text-bg-light"><?= count($products ?? []) ?></span></span>
+                <button type="button" class="btn btn-outline-secondary btn-sm prod-new"><?= admin_icon('plus') ?>Добавить товар</button>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                    <tr><th></th><th>Название</th><th>Цена</th><th>Остаток</th><th>Активен</th><th></th></tr>
+                    <caption class="visually-hidden">Товары выбранной категории</caption>
+                    <thead>
+                    <tr><th><span class="visually-hidden">Фото</span></th><th>Название</th><th>Цена</th><th>Остаток</th><th>Активен</th><th class="admin-col-actions"><span class="visually-hidden">Действия</span></th></tr>
                     </thead>
                     <tbody>
                     <?php foreach (($products ?? []) as $product): ?>
@@ -70,20 +74,16 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
                                     <img src="<?= e($product['image']) ?>" alt="" class="admin-thumb">
                                 <?php endif; ?>
                             </td>
-                            <td><a href="/tovar/<?= e($product['slug']) ?>" target="_blank"><?= e($product['name']) ?></a></td>
-                            <td><?= money($product['price']) ?></td>
+                            <td><a href="/tovar/<?= e($product['slug']) ?>" target="_blank" rel="noopener"><?= e($product['name']) ?></a></td>
+                            <td class="fw-semibold"><?= money($product['price']) ?></td>
                             <td><?= (int)$product['quantity'] ?></td>
                             <td>
-                                <?php if ($product['is_active']): ?>
-                                    <span class="text-bg-success">да</span>
-                                <?php else: ?>
-                                    <span class="text-bg-secondary">нет</span>
-                                <?php endif; ?>
+                                <span class="badge <?= $product['is_active'] ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= $product['is_active'] ? 'да' : 'нет' ?></span>
                             </td>
-                            <td class="text-nowrap">
-                                <div class="d-inline-flex gap-1">
+                            <td class="text-end text-nowrap admin-col-actions">
+                                <div class="crm-inline-actions justify-content-end">
                                     <button type="button" class="btn btn-outline-secondary btn-sm" data-prod-edit data-id="<?= (int)$product['id'] ?>">Изменить</button>
-                                    <form method="post" action="/admin/products/delete" class="d-inline" onsubmit="return confirm('Удалить товар?')">
+                                    <form method="post" action="/admin/products/delete" onsubmit="return confirm('Удалить товар?')">
                                         <input type="hidden" name="csrf" value="<?= \Kernel\Core\Csrf::getToken() ?>">
                                         <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
                                         <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
@@ -106,7 +106,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
     <div class="modal-dialog">
         <form method="post" action="/admin/categories/save" class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="catModalTitle">Категория</h5>
+                <h2 class="modal-title" id="catModalTitle">Категория</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body">
@@ -148,7 +148,7 @@ $render = function (int $parentId, int $depth) use (&$render, &$tree, &$counts, 
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <form method="post" action="/admin/products/save" enctype="multipart/form-data" class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="prodModalTitle">Товар</h5>
+                <h2 class="modal-title" id="prodModalTitle">Товар</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body">
@@ -297,6 +297,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ---- Свойства: селект из справочника, значения по типу, создание на месте ----
     var PROPS = <?= json_encode($propsDict ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    var ICON_TRASH = <?= json_encode(admin_icon('trash'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
     var csrfToken = document.querySelector('#prodModal input[name="csrf"]').value;
 
     function escAttr(s) {
@@ -321,7 +322,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         row.innerHTML = '<div class="col-md-5"><select class="form-select form-select-sm">' + opts + '</select></div>'
             + '<div class="col-md-6 prop-val"></div>'
-            + '<div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" title="Убрать" aria-label="Убрать свойство">&times;</button></div>';
+            + '<div class="col-md-1 text-end"><button type="button" class="btn btn-icon btn-outline-danger btn-sm" title="Убрать" aria-label="Убрать свойство">' + ICON_TRASH + '</button></div>';
         var sel = row.querySelector('select');
         var valBox = row.querySelector('.prop-val');
 
