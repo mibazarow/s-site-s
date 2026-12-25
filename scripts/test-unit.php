@@ -69,7 +69,10 @@ $assert($orderStatus::label('cancelled') === 'Отменён', 'OrderStatus: can
 $assert($orderStatus::label('zzz') === 'zzz', 'OrderStatus: fallback к ключу');
 $assert(\Kernel\Modules\Sales\Models\Order::STATUSES === $orderStatus::ALL, 'OrderStatus: статусы заказа совпадают с моделью');
 $assert($orderStatus::badge('new') === 'text-bg-warning' && $orderStatus::badge('zzz') === 'text-bg-secondary', 'OrderStatus: бейджи статусов');
-$assert(\Kernel\Modules\Main\Text\Slug::make('Ёлка') === 'elka', 'Slug: translit ё -> e');
+$slugHelper = \Kernel\Modules\Main\Text\Slug::class;
+$assert($slugHelper::make('Ёлка') === 'elka', 'Slug: translit ё -> e');
+$assert($slugHelper::normalize(' Test Slug ', 'tovar') === 'test-slug', 'Slug: нормализация готового slug');
+$assert($slugHelper::normalize('', 'tovar') === 'tovar', 'Slug: запасное имя при пустом slug');
 $assert(str_contains(money(1234.5), '1'), 'money: форматирует');
 
 // Платформа Main: текст, иконки, шаблоны писем.

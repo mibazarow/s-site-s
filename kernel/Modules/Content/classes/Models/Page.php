@@ -44,7 +44,7 @@ class Page extends Model
     public static function getVisibleSlugs(): array
     {
         return array_column(
-            \Kernel\Modules\Main\Database\Database::getConnection()->query('SELECT slug FROM content_pages WHERE is_visible = 1 ORDER BY sort')->fetchAll(),
+            Database::getConnection()->query('SELECT slug FROM content_pages WHERE is_visible = 1 ORDER BY sort')->fetchAll(),
             'slug'
         );
     }

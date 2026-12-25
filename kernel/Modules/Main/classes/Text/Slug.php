@@ -23,4 +23,15 @@ final class Slug
         $text = preg_replace('/[^a-z0-9]+/', '-', $text);
         return trim((string)$text, '-');
     }
+
+    /**
+     * Нормализация уже подготовленного slug'а (латиница/цифры/дефис) с запасным именем.
+     */
+    public static function normalize(string $text, string $fallback): string
+    {
+        $text = mb_strtolower(trim($text));
+        $text = strtr($text, ['ё' => 'e', 'ъ' => '', 'ь' => '', ' ' => '-', '—' => '-']);
+        $text = (string)preg_replace('/[^a-z0-9-]+/', '-', $text);
+        return trim($text, '-') ?: $fallback;
+    }
 }

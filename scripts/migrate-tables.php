@@ -8,6 +8,11 @@ declare(strict_types=1);
  * Идемпотентно: переименовывает только таблицы, которые ещё со старым именем.
  * MariaDB/MySQL при RENAME TABLE автоматически правит внешние ключи в других таблицах.
  */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit;
+}
+
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
 use Kernel\Modules\Main\Database\Database;

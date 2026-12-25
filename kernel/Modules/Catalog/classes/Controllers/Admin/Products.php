@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Controllers\Admin;
 
+use Kernel\Modules\Main\Caching\Cache;
 use Kernel\Modules\Main\Storage\Upload;
+use Kernel\Modules\Main\Text\Slug;
 use Kernel\Modules\Catalog\Models\Product;
 use Kernel\Modules\Catalog\Models\Property;
 
@@ -12,8 +14,6 @@ use Kernel\Modules\Catalog\Models\Property;
  */
 class Products
 {
-    private const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-
     /**
      * Данные товара для модалки каталога (JSON).
      */
@@ -40,10 +40,11 @@ class Products
     {
         $id = (int)($_POST['id'] ?? 0);
         $name = trim($_POST['name'] ?? '');
+        $slugSource = trim((string)($_POST['slug'] ?? '')) !== '' ? (string)$_POST['slug'] : Slug::make($name);
         $data = [
             'category_id' => (int)($_POST['category_id'] ?? 0),
             'name' => $name,
-            'slug' => trim($_POST['slug'] ?? '') !== '' ? $this->buildSlug((string)($_POST['slug'] ?? '')) : $this->buildSlug(\Kernel\Modules\Main\Text\Slug::make($name)),
+            'slug' => Slug::normalize($slugSource, 'tovar'),
             'price' => (float)str_replace(',', '.', (string)($_POST['price'] ?? '0')),
             'quantity' => (int)($_POST['quantity'] ?? 0),
             'description_short' => trim($_POST['description_short'] ?? ''),
@@ -93,7 +94,7 @@ class Products
             Product::setProperties($id, $entries);
 
             // кеш: товар, его категория и все списки устарели
-            \Kernel\Modules\Main\Caching\Cache::invalidateTags('product:' . $id, 'category:' . $data['category_id'], 'catalog');
+            Cache::invalidateTags('product:' . $id, 'category:' . $data['category_id'], 'catalog');
 
             header('Location: /admin/catalog?cat=' . $data['category_id']);
             exit;
@@ -107,21 +108,19 @@ class Products
         $id = (int)($_POST['id'] ?? 0);
         Product::deleteRow($id);
         // кеш: страница товара удалена, списки устарели
-        \Kernel\Modules\Main\Caching\Cache::invalidateTags('product:' . $id, 'catalog');
+        Cache::invalidateTags('product:' . $id, 'catalog');
         header('Location: /admin/catalog');
         exit;
     }
 
     private function uploadImages(int $productId, array $files): void
     {
-        $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-
         $count = count($files['name']);
         for ($i = 0; $i < $count; $i++) {
             $saved = Upload::accept(
                 ['error' => $files['error'][$i], 'size' => $files['size'][$i], 'tmp_name' => $files['tmp_name'][$i]],
-                $allowed,
-                self::MAX_UPLOAD_BYTES,
+                Upload::IMAGE_MIMES,
+                Upload::IMAGE_MAX_BYTES,
                 'products',
                 'product-' . $productId . '-'
             );
@@ -129,14 +128,6 @@ class Products
                 Product::addImage($productId, $saved['path'], $i);
             }
         }
-    }
-
-    private function buildSlug(string $text): string
-    {
-        $text = mb_strtolower(trim($text));
-        $text = strtr($text, ['ё' => 'e', 'ъ' => '', 'ь' => '', ' ' => '-', '—' => '-']);
-        $text = (string)preg_replace('/[^a-z0-9-]+/', '-', $text);
-        return trim($text, '-') ?: 'tovar';
     }
 
     private function rerenderWithError(string $error): void

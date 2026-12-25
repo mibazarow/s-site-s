@@ -16,7 +16,7 @@ use Kernel\Modules\Sales\Models\Cart;
 /**
  * Витрина Customers: регистрация, вход, выход, сброс пароля, профиль кабинета.
  * История заказов и повтор — зона модуля Sales (маршруты /account/orders, /account/reorder).
- * При входе/регистрации гостевая корзина мигрирует в аккаунт (Cart::migrateGuestToCustomer).
+ * При входе/регистрации гостевая корзина мигрирует в аккаунт (Sales\Models\Cart::migrateGuestCart).
  */
 class Account
 {
@@ -53,11 +53,7 @@ class Account
 
         $id = Customer::registerCustomer($email, $password, $name, $phone);
         Consent::logConsent($id, null, 'registration');
-        Auth::setCustomer($id);
-        Cart::migrateGuestCart($id);
-
-        header('Location: /account');
-        exit;
+        $this->completeLogin($id);
     }
 
     public function loginCustomer(array $params = []): void
@@ -71,10 +67,7 @@ class Account
         $customer = Customer::verifyPassword(trim($_POST['email'] ?? ''), (string)($_POST['password'] ?? ''));
         if ($customer) {
             LoginThrottle::reset('customer', $ip);
-            Auth::setCustomer((int)$customer['id']);
-            Cart::migrateGuestCart((int)$customer['id']);
-            header('Location: /account');
-            exit;
+            $this->completeLogin((int)$customer['id']);
         }
 
         LoginThrottle::recordFailure('customer', $ip);
@@ -140,15 +133,23 @@ class Account
             return;
         }
         Customer::updatePassword((int)$customer['id'], $password);
-        Auth::setCustomer((int)$customer['id']);
-        Cart::migrateGuestCart((int)$customer['id']);
-        header('Location: /account');
-        exit;
+        $this->completeLogin((int)$customer['id']);
     }
 
     public function showAccount(array $params = []): void
     {
         $customer = Customer::findById((int)Auth::getCustomerId());
         View::renderView('account/index', ['customer' => $customer]);
+    }
+
+    /**
+     * Общий вход после регистрации/логина/сброса: сессия, перенос гостевой корзины, редирект.
+     */
+    private function completeLogin(int $customerId): void
+    {
+        Auth::setCustomer($customerId);
+        Cart::migrateGuestCart($customerId);
+        header('Location: /account');
+        exit;
     }
 }

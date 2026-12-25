@@ -6,9 +6,15 @@ declare(strict_types=1);
  * Запуск: php scripts/import-catalog.php /путь/к/manifest.json
  * Сносит товары, категории и теги, вставляет разделы и товары с фотографиями.
  */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit;
+}
+
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
 use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Text\Slug;
 
 $manifestPath = $argv[1] ?? '';
 $manifest = json_decode((string)file_get_contents($manifestPath), true);
@@ -36,11 +42,11 @@ try {
     $nProd = 0;
     $nImg = 0;
     foreach ($manifest['sections'] as $section) {
-        $insCat->execute([$section['title'], \Kernel\Modules\Main\Text\Slug::make($section['title']), ++$sortCat]);
+        $insCat->execute([$section['title'], Slug::make($section['title']), ++$sortCat]);
         $catId = (int)$pdo->lastInsertId();
 
         foreach ($section['products'] as $product) {
-            $base = \Kernel\Modules\Main\Text\Slug::make($product['title']);
+            $base = Slug::make($product['title']);
             $slug = $base;
             $i = 2;
             while (isset($used[$slug])) {

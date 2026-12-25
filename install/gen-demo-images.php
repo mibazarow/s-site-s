@@ -5,7 +5,10 @@
  */
 
 $dir = __DIR__ . '/../public/assets/img/demo';
-@mkdir($dir, 0775, true);
+if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+    fwrite(STDERR, "Не удалось создать каталог: $dir\n");
+    exit(1);
+}
 
 $colors = [
     1 => ['#c62828', '#8e0000'], 2 => ['#1565c0', '#0d47a1'], 3 => ['#eceff1', '#b0bec5'],

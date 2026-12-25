@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Веб-установщик: требования → БД → схема → админ + демо → готово.
  * Запускается до появления config.php; после установки блокируется lock-файлом.
@@ -119,7 +121,9 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
             $hostHeader = $_SERVER['HTTP_HOST'] ?? 'localhost';
             $robots = "User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: $scheme://$hostHeader/sitemap.xml\n";
-            @file_put_contents($root . '/public/robots.txt', $robots);
+            if (file_put_contents($root . '/public/robots.txt', $robots) === false) {
+                error_log('[install] не удалось записать public/robots.txt');
+            }
 
             // Блокировка установщика (критично: без lock установщик reste доступен)
             if (file_put_contents($lockFile, 'installed at ' . date('c')) === false) {

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Controllers;
 
+use Kernel\Modules\Main\Caching\Cache;
 use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Catalog\Models\Category;
 use Kernel\Modules\Catalog\Models\Product;
@@ -21,8 +22,8 @@ class Catalog
             $this->renderNotFound();
             return;
         }
-        \Kernel\Modules\Main\Caching\Cache::addTag('catalog');
-        \Kernel\Modules\Main\Caching\Cache::addTag('category:' . $category['id']);
+        Cache::addTag('catalog');
+        Cache::addTag('category:' . $category['id']);
 
         $perPage = self::PER_PAGE;
         $page = max(1, (int)($_GET['page'] ?? 1));
@@ -60,9 +61,9 @@ class Catalog
             $this->renderNotFound();
             return;
         }
-        \Kernel\Modules\Main\Caching\Cache::addTag('product:' . $product['id']);
-        \Kernel\Modules\Main\Caching\Cache::addTag('category:' . $product['category_id']);
-        \Kernel\Modules\Main\Caching\Cache::addTag('catalog');
+        Cache::addTag('product:' . $product['id']);
+        Cache::addTag('category:' . $product['category_id']);
+        Cache::addTag('catalog');
 
         // Похожие: та же категория, кроме текущего товара
         $related = array_values(array_filter(
@@ -85,9 +86,9 @@ class Catalog
     {
         $query = trim((string)($_GET['q'] ?? ''));
         $products = $query !== '' ? Product::searchProducts($query) : [];
-        \Kernel\Modules\Main\Caching\Cache::addTag('catalog');
+        Cache::addTag('catalog');
         foreach ($products as $p) {
-            \Kernel\Modules\Main\Caching\Cache::addTag('product:' . $p['id']);
+            Cache::addTag('product:' . $p['id']);
         }
 
         View::renderView('catalog/search', [

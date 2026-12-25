@@ -5,7 +5,6 @@ namespace Kernel\Modules\Catalog\Models;
 
 use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
-use Kernel\Modules\Catalog\Models\Category;
 
 /**
  * Модель товаров (модуль Catalog): выборки для каталога, поиска, главной.
@@ -33,7 +32,7 @@ class Product extends Model
     }
 
     /**
-     * Товары по списку id (для корзины/заказа). Ключ — id товара.
+     * Активные товары по списку id (для корзины/заказа). Возвращает плоский список строк.
      */
     public static function getByIds(array $ids): array
     {

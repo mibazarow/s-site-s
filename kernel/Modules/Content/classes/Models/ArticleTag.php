@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Models;
 
+use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
 
 /**
@@ -35,9 +36,11 @@ class ArticleTag extends Model
      */
     public static function ensureTag(string $name, string $slug): int
     {
-        $pdo = \Kernel\Modules\Main\Database\Database::getConnection();
+        $pdo = Database::getConnection();
         $pdo->prepare('INSERT INTO content_article_tags (name, slug) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)')
             ->execute([$name, $slug]);
-        return (int)$pdo->query('SELECT id FROM content_article_tags WHERE slug = ' . $pdo->quote($slug))->fetchColumn();
+        $stmt = $pdo->prepare('SELECT id FROM content_article_tags WHERE slug = ?');
+        $stmt->execute([$slug]);
+        return (int)$stmt->fetchColumn();
     }
 }

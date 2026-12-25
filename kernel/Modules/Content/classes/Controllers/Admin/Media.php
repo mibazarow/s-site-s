@@ -13,9 +13,7 @@ use Kernel\Modules\Content\Models\Media as MediaModel;
  */
 class Media
 {
-    private const ALLOWED = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
     private const LIST_LIMIT = 300;
-    private const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
     public function showMedia(array $params = []): void
     {
@@ -26,7 +24,7 @@ class Media
     public function uploadMedia(array $params = []): void
     {
         if (!empty($_FILES['file']['name'])) {
-            $saved = Upload::accept($_FILES['file'], self::ALLOWED, self::MAX_UPLOAD_BYTES, 'media', 'media-');
+            $saved = Upload::accept($_FILES['file'], Upload::IMAGE_MIMES, Upload::IMAGE_MAX_BYTES, 'media', 'media-');
             if ($saved !== null) {
                 MediaModel::insertRow(['path' => $saved['path'], 'mime' => $saved['mime']]);
             }
@@ -42,9 +40,13 @@ class Media
         if ($id) {
             $row = MediaModel::findById($id);
             if ($row) {
-                $file = APP_ROOT . '/storage' . $row['path']; // /uploads/media/x → storage/uploads/media/x
-                if (is_file($file)) {
-                    @unlink($file);
+                // Удаляем только файлы своей библиотеки: /uploads/media/<имя> → storage/uploads/media/<имя>
+                $relative = (string)$row['path'];
+                if (preg_match('#^/uploads/media/[A-Za-z0-9._-]+$#', $relative) === 1) {
+                    $file = APP_ROOT . '/storage' . $relative;
+                    if (is_file($file) && !unlink($file)) {
+                        error_log('[Media] не удалось удалить файл: ' . $file);
+                    }
                 }
                 MediaModel::deleteRow($id);
             }

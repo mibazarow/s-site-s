@@ -4,8 +4,9 @@ declare(strict_types=1);
 namespace Kernel\Modules\Content\Controllers\Admin;
 
 use Kernel\Modules\Main\Caching\Cache;
-use Kernel\Modules\Main\Text\HtmlSanitizer;
 use Kernel\Modules\Main\Storage\Upload;
+use Kernel\Modules\Main\Text\HtmlSanitizer;
+use Kernel\Modules\Main\Text\Slug;
 use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Content\Models\Article;
 use Kernel\Modules\Content\Models\ArticleCategory;
@@ -16,8 +17,6 @@ use Kernel\Modules\Content\Models\ArticleTag;
  */
 class Articles
 {
-    private const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-
     public function showArticles(array $params = []): void
     {
         $cat = (int)($_GET['cat'] ?? 0);
@@ -48,7 +47,6 @@ class Articles
             'flat' => $flat,
             'counts' => $counts,
             'articles' => $articles,
-            'tags' => ArticleTag::getAllTags(),
             'cerr' => $_GET['cerr'] ?? '',
         ], 'kernel/Modules/Content/views', 'kernel/Modules/Main/views');
     }
@@ -72,10 +70,11 @@ class Articles
     {
         $id = (int)($_POST['id'] ?? 0);
         $title = trim((string)($_POST['title'] ?? ''));
+        $slugSource = trim((string)($_POST['slug'] ?? '')) !== '' ? (string)$_POST['slug'] : Slug::make($title);
         $data = [
             'category_id' => (int)($_POST['category_id'] ?? 0) ?: null,
             'title' => $title,
-            'slug' => trim((string)($_POST['slug'] ?? '')) !== '' ? $this->buildSlug((string)($_POST['slug'] ?? '')) : $this->buildSlug(\Kernel\Modules\Main\Text\Slug::make($title)),
+            'slug' => Slug::normalize($slugSource, 'statya'),
             'excerpt' => trim((string)($_POST['excerpt'] ?? '')),
             'content_html' => HtmlSanitizer::sanitize((string)($_POST['content_html'] ?? '')),
             'meta_title' => trim((string)($_POST['meta_title'] ?? '')),
@@ -108,7 +107,7 @@ class Articles
                 if ($name === '') {
                     continue;
                 }
-                $tagIds[] = ArticleTag::ensureTag($name, $this->buildSlug($name));
+                $tagIds[] = ArticleTag::ensureTag($name, Slug::normalize($name, 'statya'));
             }
             Article::attachTags($id, $tagIds);
 
@@ -135,7 +134,7 @@ class Articles
         $id = (int)($_POST['id'] ?? 0);
         $name = trim((string)($_POST['name'] ?? ''));
         $parentId = (int)($_POST['parent_id'] ?? 0) ?: null;
-        $slug = trim((string)($_POST['slug'] ?? '')) !== '' ? \Kernel\Modules\Main\Text\Slug::make((string)($_POST['slug'] ?? '')) : \Kernel\Modules\Main\Text\Slug::make($name);
+        $slug = trim((string)($_POST['slug'] ?? '')) !== '' ? Slug::make((string)$_POST['slug']) : Slug::make($name);
         $sort = (int)($_POST['sort'] ?? 0);
 
         if ($name === '') {
@@ -174,17 +173,8 @@ class Articles
      */
     private function uploadCover(int $articleId, array $file): ?string
     {
-        $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-        $saved = Upload::accept($file, $allowed, self::MAX_UPLOAD_BYTES, 'articles', 'article-' . $articleId . '-');
+        $saved = Upload::accept($file, Upload::IMAGE_MIMES, Upload::IMAGE_MAX_BYTES, 'articles', 'article-' . $articleId . '-');
         return $saved['path'] ?? null;
-    }
-
-    private function buildSlug(string $text): string
-    {
-        $text = mb_strtolower(trim($text));
-        $text = strtr($text, ['ё' => 'e', 'ъ' => '', 'ь' => '', ' ' => '-', '—' => '-']);
-        $text = (string)preg_replace('/[^a-z0-9-]+/', '-', $text);
-        return trim($text, '-') ?: 'statya';
     }
 
     private function rerenderWithError(string $error): void

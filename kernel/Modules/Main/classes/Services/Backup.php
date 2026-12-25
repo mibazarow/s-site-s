@@ -23,8 +23,8 @@ class Backup
     public static function createBackup(): string
     {
         $dir = APP_ROOT . '/storage/backups';
-        if (!is_dir($dir)) {
-            mkdir($dir, 0775, true);
+        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+            throw new RuntimeException('Не удалось создать каталог для бэкапов: ' . $dir);
         }
         $name = 'backup-' . date('Ymd-His') . '.zip';
         $path = $dir . '/' . $name;

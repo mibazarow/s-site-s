@@ -13,12 +13,12 @@ class PasswordResetMailer
 {
     public static function send(string $to, string $name, string $link): bool
     {
-        $hello = $name !== '' ? '<p>Здравствуйте, ' . htmlspecialchars($name) . '!</p>' : '';
+        $hello = $name !== '' ? '<p>Здравствуйте, ' . e($name) . '!</p>' : '';
         $content = Mailer::render(
             __DIR__ . '/../../resources/mail-templates/password-reset.html',
             [
                 '{name}' => $hello,
-                '{link}' => htmlspecialchars($link),
+                '{link}' => e($link),
             ]
         );
         return Mailer::sendMail(

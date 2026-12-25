@@ -16,6 +16,7 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
+use Kernel\Modules\Main\Caching\Cache;
 use Kernel\Modules\Main\Database\Database;
 
 $pdo = Database::getConnection();
@@ -79,10 +80,12 @@ $cats = [
     ['Мастерская', 'masterskaya', 2],
 ];
 $catStmt = $pdo->prepare('INSERT INTO content_article_categories (name, slug, sort) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)');
+$catIdStmt = $pdo->prepare('SELECT id FROM content_article_categories WHERE slug = ?');
 $catIds = [];
 foreach ($cats as [$name, $slug, $sort]) {
     $catStmt->execute([$name, $slug, $sort]);
-    $catIds[$slug] = (int)$pdo->query('SELECT id FROM content_article_categories WHERE slug = ' . $pdo->quote($slug))->fetchColumn();
+    $catIdStmt->execute([$slug]);
+    $catIds[$slug] = (int)$catIdStmt->fetchColumn();
 }
 echo "категории журнала: " . implode(', ', $catIds) . "\n";
 
@@ -92,10 +95,12 @@ $tags = [
     ['Мастерская', 'masterskaya-tag'],
 ];
 $tagStmt = $pdo->prepare('INSERT INTO content_article_tags (name, slug) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)');
+$tagIdStmt = $pdo->prepare('SELECT id FROM content_article_tags WHERE slug = ?');
 $tagIds = [];
 foreach ($tags as [$name, $slug]) {
     $tagStmt->execute([$name, $slug]);
-    $tagIds[$slug] = (int)$pdo->query('SELECT id FROM content_article_tags WHERE slug = ' . $pdo->quote($slug))->fetchColumn();
+    $tagIdStmt->execute([$slug]);
+    $tagIds[$slug] = (int)$tagIdStmt->fetchColumn();
 }
 echo "теги: " . implode(', ', $tagIds) . "\n";
 
@@ -121,8 +126,10 @@ $migrate = [
     ],
 ];
 
+$articleExistsStmt = $pdo->prepare('SELECT id FROM content_articles WHERE slug = ?');
 foreach ($migrate as $m) {
-    $exists = $pdo->query('SELECT id FROM content_articles WHERE slug = ' . $pdo->quote($m['slug']))->fetchColumn();
+    $articleExistsStmt->execute([$m['slug']]);
+    $exists = $articleExistsStmt->fetchColumn();
     if ($exists) {
         echo 'статья уже в журнале: ' . $m['slug'] . "\n";
         continue;
@@ -158,5 +165,5 @@ foreach ($migrate as $m) {
 echo "миграция статей завершена\n";
 
 // контент главной и списки страниц изменились — сбрасываем соответствующие теги кеша
-\Kernel\Modules\Main\Caching\Cache::invalidateTags('catalog', 'articles', 'menu', 'settings');
+Cache::invalidateTags('catalog', 'articles', 'menu', 'settings');
 echo "кеш сброшен по тегам\n";

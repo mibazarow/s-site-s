@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers;
 
+use Kernel\Modules\Main\Caching\Cache;
 use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Content\Models\Article;
 use Kernel\Modules\Content\Models\Page as PageModel;
@@ -14,7 +15,7 @@ class Page
 {
     public function showPage(array $params): void
     {
-        \Kernel\Modules\Main\Caching\Cache::addTag('page:' . $params['slug']);
+        Cache::addTag('page:' . $params['slug']);
         $page = PageModel::getBySlug($params['slug']);
         if (!$page) {
             // старые URL перенесённых статей — 301 в журнал (SEO)

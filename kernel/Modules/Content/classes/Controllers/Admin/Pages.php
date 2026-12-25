@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Content\Controllers\Admin;
 
+use Kernel\Modules\Main\Caching\Cache;
 use Kernel\Modules\Main\Text\HtmlSanitizer;
+use Kernel\Modules\Main\Text\Slug;
 use Kernel\Modules\Main\View\View;
 use Kernel\Modules\Content\Models\Page as PageModel;
 
@@ -37,7 +39,7 @@ class Pages
     {
         $id = (int)($_POST['id'] ?? 0);
         $title = trim($_POST['title'] ?? '');
-        $slug = trim($_POST['slug'] ?? '') !== '' ? \Kernel\Modules\Main\Text\Slug::make($_POST['slug']) : \Kernel\Modules\Main\Text\Slug::make($title);
+        $slug = trim($_POST['slug'] ?? '') !== '' ? Slug::make($_POST['slug']) : Slug::make($title);
         $content = HtmlSanitizer::sanitize((string)($_POST['content_html'] ?? ''));
         $sort = (int)($_POST['sort'] ?? 0);
         $visible = isset($_POST['is_visible']) ? 1 : 0;
@@ -54,7 +56,7 @@ class Pages
         }
 
         // кеш: страница и меню (страницы входят в подвал)
-        \Kernel\Modules\Main\Caching\Cache::invalidateTags('page:' . $slug, 'menu');
+        Cache::invalidateTags('page:' . $slug, 'menu');
 
         header('Location: /admin/pages');
         exit;

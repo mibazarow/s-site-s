@@ -95,7 +95,7 @@ class Mailer
         return self::render(APP_ROOT . '/kernel/Modules/Main/resources/mail-templates/mail-layout.html', [
             '{title}' => $title,
             '{content}' => $content,
-            '{sitename}' => htmlspecialchars(Settings::getSetting('site_name', '')),
+            '{sitename}' => e(Settings::getSetting('site_name', '')),
         ]);
     }
 }

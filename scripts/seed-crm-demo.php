@@ -20,6 +20,7 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__) . '/kernel/bootstrap.php';
 
 use Kernel\Modules\Main\Database\Database;
+use Kernel\Modules\Main\Text\Slug;
 
 mt_srand(1313); // детерминированность демо-набора
 
@@ -111,7 +112,7 @@ $fakeIp = static function (): string {
     return '10.' . mt_rand(0, 255) . '.' . mt_rand(0, 255) . '.' . mt_rand(1, 254);
 };
 $fakeEmail = static function (string $name, int $i): string {
-    $local = (string)preg_replace('/[^a-z0-9]+/', '.', \Kernel\Modules\Main\Text\Slug::make($name));
+    $local = (string)preg_replace('/[^a-z0-9]+/', '.', Slug::make($name));
     return trim($local, '.') . '.' . $i . '@fairytale.invalid';
 };
 
@@ -219,7 +220,7 @@ try {
     $tagIds = [];
     $tagStmt = $pdo->prepare('INSERT INTO crm_tags (name, slug) VALUES (?, ?)');
     foreach ($tagNames as $tagName) {
-        $tagStmt->execute([$tagName, \Kernel\Modules\Main\Text\Slug::make($tagName)]);
+        $tagStmt->execute([$tagName, Slug::make($tagName)]);
         $tagIds[$tagName] = (int)$pdo->lastInsertId();
     }
     $linkStmt = $pdo->prepare('INSERT INTO crm_tag_link (customer_id, tag_id) VALUES (?, ?)');

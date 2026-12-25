@@ -9,6 +9,16 @@ namespace Kernel\Modules\Main\Storage;
  */
 class Upload
 {
+    /** Разрешённые растровые изображения: MIME => расширение (SVG не принимаем — XSS). */
+    public const IMAGE_MIMES = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        'image/gif' => 'gif',
+    ];
+
+    public const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
     /**
      * Проверить и сохранить файл: ошибка загрузки, лимит размера, MIME по whitelist.
      * Имя файла генерируем сами — $FILES['name'] не доверяем.

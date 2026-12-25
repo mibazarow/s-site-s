@@ -5,6 +5,7 @@ namespace Kernel\Modules\Crm\Models;
 
 use Kernel\Modules\Main\Database\Database;
 use Kernel\Modules\Main\Database\Model;
+use Kernel\Modules\Main\Text\Slug;
 
 /**
  * Ручные теги клиентов (crm.md п.3.3): справочник + привязка, по образцу тегов статей.
@@ -60,7 +61,7 @@ class Tag extends Model
 
     /**
      * Замена тегов клиента строкой «имя1, имя2»: новые имена создаются в справочнике
-     * (slug — транслит, при коллизии — с числовым суффиксом), лишние отвязываются.
+     * (slug — транслит; при совпадении slug тег переиспользуется), лишние отвязываются.
      */
     public static function setForCustomer(int $customerId, string $namesLine): void
     {
@@ -92,9 +93,7 @@ class Tag extends Model
 
     private static function ensure(\PDO $pdo, string $name): int
     {
-        $slug = \Kernel\Modules\Main\Text\Slug::make($name);
-        $slug = preg_replace('/[^a-z0-9-]+/', '-', $slug) ?: 'teg';
-        $slug = trim($slug, '-') ?: 'teg';
+        $slug = Slug::make($name) ?: 'teg';
 
         $stmt = $pdo->prepare('SELECT id FROM crm_tags WHERE slug = ?');
         $stmt->execute([$slug]);

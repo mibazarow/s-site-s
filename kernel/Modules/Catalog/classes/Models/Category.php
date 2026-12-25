@@ -46,11 +46,17 @@ class Category extends Model
     public static function getBreadcrumbs(array $category): array
     {
         $path = [$category];
+        $seen = [(int)$category['id'] => true];
         while (!empty($path[0]['parent_id'])) {
-            $parent = self::getById((int)$path[0]['parent_id']);
+            $parentId = (int)$path[0]['parent_id'];
+            if (isset($seen[$parentId])) {
+                break; // защита от цикла в parent_id
+            }
+            $parent = self::getById($parentId);
             if (!$parent) {
                 break;
             }
+            $seen[$parentId] = true;
             array_unshift($path, $parent);
         }
         return $path;

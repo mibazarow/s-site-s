@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Catalog\Controllers\Admin;
 
+use Kernel\Modules\Main\Caching\Cache;
+use Kernel\Modules\Main\Text\Slug;
 use Kernel\Modules\Catalog\Models\Category;
 
 /**
@@ -15,7 +17,7 @@ class Categories
         $id = (int)($_POST['id'] ?? 0);
         $name = trim($_POST['name'] ?? '');
         $parentId = (int)($_POST['parent_id'] ?? 0) ?: null;
-        $slug = trim($_POST['slug'] ?? '') !== '' ? \Kernel\Modules\Main\Text\Slug::make($_POST['slug']) : \Kernel\Modules\Main\Text\Slug::make($name);
+        $slug = trim($_POST['slug'] ?? '') !== '' ? Slug::make($_POST['slug']) : Slug::make($name);
         $sort = (int)($_POST['sort'] ?? 0);
 
         if ($name === '') {
@@ -36,7 +38,7 @@ class Categories
         }
 
         // кеш: категория и меню (категории входят в меню)
-        \Kernel\Modules\Main\Caching\Cache::invalidateTags('category:' . $id, 'menu', 'catalog');
+        Cache::invalidateTags('category:' . $id, 'menu', 'catalog');
 
         header('Location: /admin/catalog');
         exit;
@@ -47,7 +49,7 @@ class Categories
         $id = (int)($_POST['id'] ?? 0);
         // CASCADE удалит поддерево и товары в нём
         Category::deleteRow($id);
-        \Kernel\Modules\Main\Caching\Cache::invalidateTags('category:' . $id, 'menu', 'catalog');
+        Cache::invalidateTags('category:' . $id, 'menu', 'catalog');
         header('Location: /admin/catalog');
         exit;
     }

@@ -44,12 +44,12 @@ class OrderMailer
                 return;
             }
             $title = OrderStatus::label($status);
-            $content = '<p>Здравствуйте! Статус вашего заказа <strong>' . htmlspecialchars((string)$order['number'])
-                . '</strong>: <strong>' . htmlspecialchars($title) . '</strong>.</p>';
+            $content = '<p>Здравствуйте! Статус вашего заказа <strong>' . e((string)$order['number'])
+                . '</strong>: <strong>' . e($title) . '</strong>.</p>';
             Mailer::sendMail(
                 $order['email'],
                 'Заказ ' . $order['number'] . ' — ' . $title,
-                Mailer::renderLayout('Статус заказа ' . htmlspecialchars((string)$order['number']), $content)
+                Mailer::renderLayout('Статус заказа ' . e((string)$order['number']), $content)
             );
         } catch (\Throwable $ex) {
             error_log('[Mailer] notifyStatusChange: ' . $ex->getMessage());
@@ -61,38 +61,38 @@ class OrderMailer
         $rows = '';
         foreach ($items as $item) {
             $sum = (float)$item['price_snapshot'] * (int)$item['qty'];
-            $rows .= '<tr><td style="padding:6px;border-bottom:1px solid #eee">' . htmlspecialchars((string)$item['name_snapshot']) . '</td>'
+            $rows .= '<tr><td style="padding:6px;border-bottom:1px solid #eee">' . e((string)$item['name_snapshot']) . '</td>'
                 . '<td style="padding:6px;border-bottom:1px solid #eee">' . (int)$item['qty'] . ' шт</td>'
                 . '<td style="padding:6px;border-bottom:1px solid #eee">' . number_format($sum, 0, '', ' ') . ' ₽</td></tr>';
         }
         $comment = !empty($order['comment'])
-            ? '<p><strong>Комментарий:</strong> ' . htmlspecialchars((string)$order['comment']) . '</p>'
+            ? '<p><strong>Комментарий:</strong> ' . e((string)$order['comment']) . '</p>'
             : '';
         $content = self::renderTemplate('order-seller', [
-            '{number}' => htmlspecialchars((string)$order['number']),
-            '{customer}' => htmlspecialchars((string)$order['customer_name']),
-            '{phone}' => htmlspecialchars((string)$order['phone']),
-            '{email}' => htmlspecialchars((string)$order['email']),
-            '{address}' => htmlspecialchars((string)$order['address']),
+            '{number}' => e((string)$order['number']),
+            '{customer}' => e((string)$order['customer_name']),
+            '{phone}' => e((string)$order['phone']),
+            '{email}' => e((string)$order['email']),
+            '{address}' => e((string)$order['address']),
             '{comment}' => $comment,
             '{items}' => $rows,
             '{total}' => number_format((float)$order['total'], 0, '', ' ') . ' ₽',
         ]);
-        return Mailer::renderLayout('Новый заказ ' . htmlspecialchars((string)$order['number']), $content);
+        return Mailer::renderLayout('Новый заказ ' . e((string)$order['number']), $content);
     }
 
     private static function buildBuyerTemplate(array $order, array $items): string
     {
         $rows = '';
         foreach ($items as $item) {
-            $rows .= '<li>' . htmlspecialchars((string)$item['name_snapshot']) . ' — ' . (int)$item['qty'] . ' шт</li>';
+            $rows .= '<li>' . e((string)$item['name_snapshot']) . ' — ' . (int)$item['qty'] . ' шт</li>';
         }
         $content = self::renderTemplate('order-buyer', [
-            '{number}' => htmlspecialchars((string)$order['number']),
+            '{number}' => e((string)$order['number']),
             '{items}' => $rows,
             '{total}' => number_format((float)$order['total'], 0, '', ' ') . ' ₽',
         ]);
-        return Mailer::renderLayout('Заказ ' . htmlspecialchars((string)$order['number']) . ' принят', $content);
+        return Mailer::renderLayout('Заказ ' . e((string)$order['number']) . ' принят', $content);
     }
 
     /**

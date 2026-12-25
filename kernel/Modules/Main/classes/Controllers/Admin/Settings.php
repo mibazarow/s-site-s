@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Kernel\Modules\Main\Controllers\Admin;
 
+use Kernel\Modules\Main\Caching\Cache;
 use Kernel\Modules\Main\Mail\Mailer;
 use Kernel\Modules\Main\Settings\Settings as SettingsStore;
 use Kernel\Modules\Main\Storage\Upload;
@@ -14,8 +15,6 @@ use Kernel\Modules\Main\View\View;
  */
 class Settings
 {
-    private const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-
     /**
      * Поля каждого экрана настроек. Ключи совпадают с main_settings.
      */
@@ -98,7 +97,7 @@ class Settings
 
         SettingsStore::clearCache();
         // кеш: настройки видны во всех публичных страницах (шапка, подвал, мета)
-        \Kernel\Modules\Main\Caching\Cache::invalidateTags('settings');
+        Cache::invalidateTags('settings');
         $locations = [
             'site' => '/admin/settings',
             'smtp' => '/admin/settings/smtp',
@@ -117,12 +116,8 @@ class Settings
         if (empty($_FILES[$field]['name'])) {
             return;
         }
-        // SVG не принимается (риск XSS при отдаче из того же домена)
-        $allowed = [
-            'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif',
-            'image/x-icon' => 'ico', 'image/vnd.microsoft.icon' => 'ico',
-        ];
-        $saved = Upload::accept($_FILES[$field], $allowed, self::MAX_UPLOAD_BYTES, 'settings', $field . '-');
+        $allowed = Upload::IMAGE_MIMES + ['image/x-icon' => 'ico', 'image/vnd.microsoft.icon' => 'ico'];
+        $saved = Upload::accept($_FILES[$field], $allowed, Upload::IMAGE_MAX_BYTES, 'settings', $field . '-');
         if ($saved !== null) {
             SettingsStore::saveValue($settingKey, $saved['path']);
         }
