@@ -70,6 +70,7 @@ $address = \Kernel\Modules\Main\Settings\Settings::getSetting('address', '');
         </div>
     </div>
 </footer>
-<script src="/assets/js/main.min.js"></script>
+<?php $mainJsFile = APP_ROOT . '/public/assets/js/main.min.js'; ?>
+<script src="/assets/js/main.min.js?v=<?= (int)(is_file($mainJsFile) ? filemtime($mainJsFile) : 0) ?>"></script>
 </body>
 </html>

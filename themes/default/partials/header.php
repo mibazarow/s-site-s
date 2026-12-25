@@ -40,7 +40,8 @@ $cartLabel = $cartCount > 0 ? 'Корзина, товаров: ' . $cartCount : 
     <link rel="icon" type="<?= $favType ?>" href="<?= e($favicon) ?>">
     <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/playfair-display-cyrillic-700.woff2" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-cyrillic-400.woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/css/main.min.css">
+    <?php $mainCssFile = APP_ROOT . '/public/assets/css/main.min.css'; ?>
+    <link rel="stylesheet" href="/assets/css/main.min.css?v=<?= (int)(is_file($mainCssFile) ? filemtime($mainCssFile) : 0) ?>">
     <?php
     // Акцентная тема (SPEC п.5): настройка accent_color применяется,
     // только если это hex-цвет. Некорректное значение игнорируется на выводе — CSS-инъекции нет.
