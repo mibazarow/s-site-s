@@ -43,7 +43,14 @@ $leads = [
                 <?php foreach (($labels ?? []) as $key => $label): ?>
                     <div class="col-md-6">
                         <label class="form-label" for="set-<?= e($key) ?>"><?= e($label) ?></label>
-                        <input type="<?= $key === 'smtp_pass' ? 'password' : 'text' ?>" class="form-control" id="set-<?= e($key) ?>" name="<?= e($key) ?>" value="<?= $key === 'smtp_pass' ? '' : e($values[$key] ?? '') ?>"<?= $key === 'smtp_pass' ? ' placeholder="оставьте пустым, чтобы не менять"' : '' ?> autocomplete="off">
+                        <?php if ($key === 'mail_enabled'): ?>
+                            <select class="form-select" id="set-mail_enabled" name="mail_enabled">
+                                <option value="0" <?= ($values[$key] ?? '0') !== '1' ? 'selected' : '' ?>>Выключена</option>
+                                <option value="1" <?= ($values[$key] ?? '0') === '1' ? 'selected' : '' ?>>Включена</option>
+                            </select>
+                        <?php else: ?>
+                            <input type="<?= $key === 'smtp_pass' ? 'password' : 'text' ?>" class="form-control" id="set-<?= e($key) ?>" name="<?= e($key) ?>" value="<?= $key === 'smtp_pass' ? '' : e($values[$key] ?? '') ?>"<?= $key === 'smtp_pass' ? ' placeholder="оставьте пустым, чтобы не менять"' : '' ?> autocomplete="off">
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
             </div>

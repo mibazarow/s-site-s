@@ -23,6 +23,7 @@ class Settings
     {
         return match ($section) {
             'smtp' => [
+                'mail_enabled' => 'Отправка писем',
                 'smtp_host' => 'SMTP-хост (пусто — fallback на mail())',
                 'smtp_port' => 'SMTP-порт',
                 'smtp_user' => 'SMTP-логин',
@@ -93,6 +94,9 @@ class Settings
                     continue; // пустое поле означает «не менять сохранённый пароль»
                 }
                 $value = Secret::encrypt($value);
+            }
+            if ($key === 'mail_enabled') {
+                $value = $value === '1' ? '1' : '0';
             }
             $pairs[$key] = $value;
         }

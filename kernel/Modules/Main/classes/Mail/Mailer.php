@@ -12,14 +12,20 @@ use RuntimeException;
 /**
  * Почтовый транспорт CMS: PHPMailer (vendored) + fallback на mail().
  * Настройки — в main_settings (SPEC п.4.9). Составление писем — в сервисах модулей.
- * ВРЕМЕННО ОТЛОЖЕНА (решение 22 от 21.12.2026): сайт живёт без почты.
+ * По умолчанию почта выключена (mail_enabled = 0), включается в Настройки → SMTP.
  */
 class Mailer
 {
-    /** Почта отложена решением владельца (21.12.2026). При подключении SMTP — true и креды в конфиг сервера. */
-    public const ENABLED = false;
-
     private static string $lastError = '';
+
+    public static function isEnabled(): bool
+    {
+        try {
+            return Settings::getSetting('mail_enabled', '0') === '1';
+        } catch (\Throwable) {
+            return false;
+        }
+    }
 
     /**
      * Отправить письмо. true — успех; иначе false и Mailer::getLastError().
@@ -27,9 +33,8 @@ class Mailer
     public static function sendMail(string $to, string $subject, string $html): bool
     {
         self::$lastError = '';
-        if (!self::ENABLED) {
-            // отложенная почта: не дёргаем PHPMailer и не засоряем лог
-            self::$lastError = 'Почта временно отключена (Mailer::ENABLED = false)';
+        if (!self::isEnabled()) {
+            self::$lastError = 'Почта отключена в настройках (Настройки → SMTP → Включить отправку писем)';
             return false;
         }
         $mail = new PHPMailer(true);

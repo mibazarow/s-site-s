@@ -61,7 +61,7 @@ Crm/
 - **Page cache**: обход по cookie гостевой корзины `SSITE_CART` (`Main\Caching\Cache`).
 - **Пороги сегментов**: настройки `crm_new_days`, `crm_vip_sum` (админка → Настройки → CRM).
 - **Уведомления**: смена статуса заказа → `Sales\Services\OrderMailer::notifyStatusChange`
-  (молчит при `Mailer::ENABLED = false`, решение 22).
+  (молчит при выключенной почте, `mail_enabled = 0`, решения 22/43).
 
 ## Зависимости
 

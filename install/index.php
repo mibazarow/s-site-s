@@ -163,6 +163,7 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 'site_name' => $siteName,
                 'site_email' => $email,
                 'site_url' => $scheme . '://' . $hostHeader,
+                'mail_enabled' => '0',
                 'delivery_price' => '300',
                 'delivery_method' => 'courier',
                 'accent_color' => '#2e7d32',
@@ -201,7 +202,7 @@ if ($step === 3 && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ---- Шаг 1: проверка требований ----
 $checks = [
-    'PHP 8.5+' => version_compare(PHP_VERSION, '8.5.0', '>='),
+    'PHP 8.3+' => version_compare(PHP_VERSION, '8.3.0', '>='),
     'pdo_mysql' => extension_loaded('pdo_mysql'),
     'gd' => extension_loaded('gd'),
     'mbstring' => extension_loaded('mbstring'),

@@ -130,4 +130,4 @@ require dirname(__DIR__, 2) . '/kernel/bootstrap.php';
 | Пустая страница админки | Ошибка во вьюхе или контроллере | `storage/logs/php-error.log`, `APP_DEBUG` локально |
 | Модуль не виден | Нет `module.php` или имя папки не совпадает с namespace | `ModuleRegistry::getManifests()`, PSR-4 тест |
 | Не загружается фото | MIME не в whitelist, файл больше 5 МБ или это SVG | `Upload::accept`, расширение и реальный MIME |
-| Письмо не уходит | `Mailer::ENABLED = false` или SMTP не настроен | `Mailer::getLastError()`, настройки SMTP |
+| Письмо не уходит | Почта выключена (`mail_enabled = 0`) или SMTP не настроен | `Mailer::isEnabled()`, `Mailer::getLastError()`, настройки SMTP |

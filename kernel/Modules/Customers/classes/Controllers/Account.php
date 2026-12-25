@@ -118,8 +118,8 @@ class Account
 
     public function requestReset(array $params = []): void
     {
-        // почта отложена (решение 22): токены не создаём, показываем честную заглушку
-        if (!Mailer::ENABLED) {
+        // почта выключена в настройках: токены не создаём, показываем честную заглушку
+        if (!Mailer::isEnabled()) {
             View::renderView('account/forgot', ['sent' => false, 'error' => 'Почта временно недоступна: сброс по email приостановлен. Попробуйте позже.']);
             return;
         }
