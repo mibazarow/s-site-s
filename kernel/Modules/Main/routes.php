@@ -24,6 +24,12 @@ return [
     '/admin/password'      => [Controllers\Admin\Auth::class, 'showPasswordForm', ['admin']],
     '/admin/password/save' => [Controllers\Admin\Auth::class, 'changePassword', ['admin', 'post', 'csrf']],
 
+    // Бэк-офис: встроенная документация (Markdown-файлы в /docs)
+    '/admin/docs'                  => [Controllers\Admin\Docs::class, 'showUser', ['admin']],
+    '/admin/docs/user/{section}'   => [Controllers\Admin\Docs::class, 'showUser', ['admin']],
+    '/admin/docs/developer'        => [Controllers\Admin\Docs::class, 'showDeveloper', ['admin']],
+    '/admin/docs/developer/{section}' => [Controllers\Admin\Docs::class, 'showDeveloper', ['admin']],
+
     // Бэк-офис: настройки
     '/admin/settings'           => [Controllers\Admin\Settings::class, 'showSettings', ['admin']],
     '/admin/settings/smtp'      => [Controllers\Admin\Settings::class, 'showSmtpSettings', ['admin']],

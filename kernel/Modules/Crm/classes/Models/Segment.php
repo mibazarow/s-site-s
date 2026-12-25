@@ -38,8 +38,10 @@ class Segment
      */
     public static function thresholds(): array
     {
-        $days = (int)Settings::getSetting('crm_new_days', '90');
-        $sum = (float)str_replace(',', '.', Settings::getSetting('crm_vip_sum', '30000'));
+        $daysRaw = trim(Settings::getSetting('crm_new_days', '90'));
+        $days = $daysRaw === '' ? 90 : (int)$daysRaw;
+        $sumRaw = trim(Settings::getSetting('crm_vip_sum', '30000'));
+        $sum = $sumRaw === '' ? 30000.0 : (float)str_replace(',', '.', $sumRaw);
         return [max(1, $days), max(0.0, $sum)];
     }
 

@@ -32,6 +32,8 @@ $isGroupActive = static function (array $item) use ($isActive): bool {
     }
     return false;
 };
+$isDevDocs = str_starts_with($path, '/admin/docs/developer');
+$isUserDocs = str_starts_with($path, '/admin/docs') && !$isDevDocs;
 $favicon = Settings::getSetting('favicon_path', '') ?: '/assets/img/favicon.svg';
 $favType = str_ends_with($favicon, '.svg') ? 'image/svg+xml' : (str_ends_with($favicon, '.png') ? 'image/png' : 'image/x-icon');
 $adminCssFile = APP_ROOT . '/public/assets/css/admin.min.css';
@@ -86,6 +88,16 @@ $adminCssUrl = '/assets/css/admin.min.css?v=' . (int)(is_file($adminCssFile) ? f
                 <?php endforeach; ?>
             </nav>
             <div class="mt-auto admin-sidebar-footer">
+                <div class="admin-sidebar-docs" aria-label="Документация">
+                    <a class="<?= $isUserDocs ? 'is-active' : '' ?>" href="/admin/docs" <?= $isUserDocs ? 'aria-current="page"' : '' ?>>
+                        <?= $icon('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>') ?>
+                        <span>Документация для пользователей</span>
+                    </a>
+                    <a class="<?= $isDevDocs ? 'is-active' : '' ?>" href="/admin/docs/developer" <?= $isDevDocs ? 'aria-current="page"' : '' ?>>
+                        <?= $icon('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>') ?>
+                        <span>Документация для разработчиков</span>
+                    </a>
+                </div>
                 <a href="/admin/password">Сменить пароль</a>
                 <a href="/" target="_blank" rel="noopener">Открыть сайт <span aria-hidden="true">↗</span></a>
                 <form method="post" action="/admin/logout">

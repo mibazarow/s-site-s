@@ -15,7 +15,7 @@ kernel/               загрузка приложения и модули CMS 
                       интерфейсы + Middleware/ (AdminAuth, CustomerAuth, PostMiddleware, CsrfMiddleware)
       classes/Auth/   Auth (сессия и идентичность)
       classes/Security/ Csrf, LoginThrottle
-      classes/Text/   HtmlSanitizer (whitelist HTML), Slug (транслитерация)
+      classes/Text/   HtmlSanitizer (whitelist HTML), Slug (транслитерация), Markdown (GFM-рендер документации)
       classes/Mail/   Mailer (транспорт писем PHPMailer/fallback, рендер шаблонов)
       classes/Database/ Database (PDO/транзакции/дамп), Model (микро-ORM), Query (построитель запросов)
       classes/View/   View
@@ -26,7 +26,7 @@ kernel/               загрузка приложения и модули CMS 
       classes/Ui/     Icon (inline-SVG админки)
       classes/Controllers/ Home, Checkout, Uploads, Admin/ (Auth, Settings, Backup, Modules, Orders, Privacy)
       classes/Models/ AdminUser
-      classes/Services/ Backup, PrivacyService
+      classes/Services/ Backup, PrivacyService, Docs (главы из docs/), Admin/Docs (контроллер)
       resources/mail-templates/mail-layout.html
       views/, scss/   оболочка админки, заказы, персональные данные, общая модалка клиента
     Catalog/          товары, категории, цены, остатки, фото, свойства, поиск, Services/ProductBadges
@@ -41,6 +41,7 @@ themes/default/       тема витрины: вьюхи по подпапка�
   home/ catalog/ cart/ account/ content/ errors/ partials/
 public/               веб-рут: index.php (единая точка входа), assets/ (css, js, img, vendor)
 install/              установщик: index.php, schema.sql, demo-data.sql, nginx.conf.example
+docs/                 встроенная документация в Markdown: user/ (главы для пользователей), developer/ (для разработчиков)
 scripts/              инструменты: deploy.sh, build-assets.sh, smoke.sh, test-unit.php,
                       import-catalog.php, migrate-tables.php, cron/sitemap.php
 storage/              logs/, uploads/, backups/ — вне git

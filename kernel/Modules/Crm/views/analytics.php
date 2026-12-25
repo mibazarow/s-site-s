@@ -62,7 +62,7 @@ $clientCards = [
 
 <div class="row g-3">
     <div class="col-lg-7">
-        <div class="card h-100 admin-table-card">
+        <div class="card h-100 admin-table-card admin-table-fit">
             <div class="card-header"><?= $report['by_day'] ? 'По дням' : 'По месяцам' ?> за период</div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0 admin-table-nowrap">
@@ -84,7 +84,7 @@ $clientCards = [
         </div>
     </div>
     <div class="col-lg-5">
-        <div class="card h-100 admin-table-card">
+        <div class="card h-100 admin-table-card admin-table-fit">
             <div class="card-header">Конверсия по статусам за период</div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0 admin-table-nowrap">

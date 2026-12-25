@@ -198,6 +198,28 @@ try {
 $assert($rejectedOperator, 'ORM: недопустимый оператор отклонён');
 $assert($query::table('catalog_products')->whereIn('id', [])->toSql() === 'SELECT * FROM `catalog_products` WHERE 1 = 0', 'ORM: пустой whereIn не ломает запрос');
 
+// Встроенная документация: Markdown-рендер и чтение глав из /docs.
+$markdown = \Kernel\Modules\Main\Text\Markdown::class;
+$parsedMd = $markdown::parse("## Раздел\n\nТекст с **жирным** и `кодом`.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n![Скрин](/assets/img/docs/user/dashboard.webp \"Подпись\")\n\n<script>alert(1)</script>");
+$assert(
+    str_contains($parsedMd['html'], '<h2 id="h-1">Раздел</h2>')
+    && str_contains($parsedMd['html'], '<strong>жирным</strong>')
+    && str_contains($parsedMd['html'], '<code>кодом</code>')
+    && str_contains($parsedMd['html'], '<table>')
+    && str_contains($parsedMd['html'], '<figcaption>Подпись</figcaption>')
+    && !str_contains($parsedMd['html'], '<script>')
+    && $parsedMd['headings'] === [['level' => 2, 'title' => 'Раздел', 'id' => 'h-1']],
+    'Markdown: заголовки, таблица, figure, экранирование HTML'
+);
+$assert(!str_contains($markdown::render('[опасная ссылка](javascript:alert(1))'), 'href="javascript:'), 'Markdown: опасные ссылки отклоняются');
+$docsService = \Kernel\Modules\Main\Services\Docs::class;
+$userChapters = $docsService::chapters('user');
+$assert(count($userChapters) >= 8 && $userChapters[0]['slug'] === '01-obzor-paneli', 'Docs: пользовательские главы из Markdown-файлов');
+$userChapter = $docsService::chapter('user', '03-klienty-i-crm');
+$assert($userChapter !== null && str_contains($userChapter['html'], 'customer-card.webp') && $userChapter['prev'] !== null, 'Docs: глава CRM с картинкой и навигацией');
+$assert($docsService::chapter('user', '../user/01-obzor-paneli') === null, 'Docs: защита от обхода пути');
+$assert($docsService::chapter('developer') !== null, 'Docs: раздел для разработчиков доступен');
+
 // Архитектура: прямой SQL/PDO только в Main\Database (и установщике до config.php).
 $sqlOffenders = [];
 $modulesRoot = APP_ROOT . '/kernel/Modules';
