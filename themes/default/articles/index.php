@@ -6,6 +6,8 @@
  * @var array $tags
  */
 require_once APP_ROOT . '/themes/' . APP_THEME . '/partials/icons.php';
+$category = $category ?? null;
+$tag = $tag ?? null;
 $base = $category
     ? '/stati/kategoriya/' . $category['slug']
     : ($tag ? '/stati/tag/' . $tag['slug'] : '/stati');

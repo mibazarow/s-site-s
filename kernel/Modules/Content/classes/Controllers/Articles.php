@@ -76,6 +76,8 @@ class Articles
         View::renderView('articles/index', [
             'heading' => $heading,
             'subtitle' => $subtitle,
+            'category' => $category,
+            'tag' => $tag,
             'articles' => Article::getList($categoryIds, $tagId, Article::PER_PAGE, ($page - 1) * Article::PER_PAGE),
             'page' => $page,
             'pages' => max(1, (int)ceil($total / Article::PER_PAGE)),
